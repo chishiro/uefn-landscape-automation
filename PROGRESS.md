@@ -4,7 +4,7 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
-- Phase 7 roads and bridges first increment complete: grade-limited A* paths and water-crossing bridge span records implemented with 97 tests passing. Remaining Phase 7 items are settlements and biomes. Next task: biomes from elevation, slope and water distance.
+- Phase 7 complete: roads, bridges, biomes and settlements implemented with 101 tests passing. Next task: Phase 8 incremental update (affected-object detection after an edit of terrain or water).
 
 - Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented.
 

@@ -15,6 +15,8 @@ from terrain_generator import generate_heightmap
 from world_model import Bounds, Frame, WorldRecord
 from caves import Capsule, Cave, cave_surfaces
 from roads import build_roads
+from biomes import classify_cells, slope_deg, water_distance_m, _COLOURS
+from settlements import place_settlement
 
 
 def _bounds(value):
@@ -77,6 +79,24 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
     bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
     objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, config["sea_level_sample"], protected, frame=frame)
+    settlements_report = None
+    if "settlements" in config:
+        settlement_items = []
+        settlement_index = 1
+        for index, item in enumerate(config["settlements"]):
+            records, summary = place_settlement(ground, item["center_xy"], item["radius_cm"], item["house_count"],
+                                                config["seed"] + index, config["sea_level_sample"], protected,
+                                                item.get("min_spacing_cm", 500.0))
+            records = [record.__class__(f"settlement-building-{settlement_index + offset:04d}", record.kind,
+                                        record.position_cm, record.rotation_deg, record.scale, record.pivot_offset_cm,
+                                        record.footprint_half_extent_cm, record.fixed, record.depends_on, record.protected)
+                       for offset, record in enumerate(records)]
+            settlement_index += len(records)
+            objects.extend(records)
+            settlement_items.append({"requested": summary["requested"], "placed": summary["placed"]})
+        settlements_report = {"settlements": settlement_items,
+                              "requested": sum(item["requested"] for item in settlement_items),
+                              "placed": sum(item["placed"] for item in settlement_items)}
     before = validate_world(objects, ground, config["sea_level_sample"], protected)
     corrected = correct_world(objects, samples, transform, frame, config["sea_level_sample"], {record.id: TOLERANCES_BY_KIND.get(record.kind) for record in objects}, protected)
     final_objects = corrected.get("records", objects)
@@ -87,6 +107,19 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
     report = {"placement": placement, "before_validation": before, "after_validation": after,
               "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
+    biomes_report = None
+    if "biomes" in config:
+        settings = config["biomes"] if isinstance(config["biomes"], dict) else {}
+        heights_m = [[(value - 32768) * transform["scale_xyz_cm"][2] / 128 / 100 for value in row] for row in samples]
+        water_mask = [[value <= config["sea_level_sample"] for value in row] for row in samples]
+        distances = water_distance_m(water_mask, transform.get("unit_cm", 100.0) / 100)
+        slopes = slope_deg(heights_m, (transform["scale_xyz_cm"][0] / 100, transform["scale_xyz_cm"][1] / 100))
+        labels, counts = classify_cells(heights_m, slopes, distances, config["sea_level_sample"] * transform["scale_xyz_cm"][2] / 128 / 100, settings.get("elevation_bands", {}), settings.get("moisture"))
+        rows = [bytes(channel for label in row for channel in _COLOURS[label]) for row in labels]
+        write_rgb(output / "biomes.png", rows, config["width"])
+        biomes_report = {"counts": counts, "thresholds": settings.get("elevation_bands", {}), "distance_no_water_value_m": 1e9}
+        report["biomes"] = biomes_report
+    if settlements_report is not None: report["settlements"] = settlements_report
     roads_report = None
     if "roads" in config:
         heights_cm = [[transform["location_z_cm"] + (value - 32768) * transform["scale_xyz_cm"][2] / 128 for value in row] for row in samples]
@@ -111,6 +144,10 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     if roads_report is not None:
         summary = report["roads"]
         markdown += "\n## Roads\n\n" + "\n".join(f"- {key}: {value}" for key, value in summary.items()) + "\n- Terrain flattening along roads is not applied.\n"
+    if biomes_report is not None:
+        markdown += "\n## Biomes\n\n" + "\n".join(f"- {key}: {value}" for key, value in biomes_report["counts"].items()) + "\n"
+    if settlements_report is not None:
+        markdown += "\n## Settlements\n\n" + "\n".join(f"- {key}: {value}" for key, value in settlements_report.items() if key != "settlements") + "\n"
     (output / "report.md").write_text(markdown + "\nNot verified in UEFN.\n", encoding="utf-8")
     digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
     (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
