@@ -5,9 +5,11 @@ Newest entries first. Each entry records what was done, how it was verified, and
 ## Current work
 
 - Phase 16 first increment complete: parametric building and cave voxel-boundary
-  OBJ meshes are implemented with tests. Next Phase 16 items: smoothed cave
-  surfaces (marching cubes or a measured smoothing pass), road and bridge
-  meshes, and lake surface meshes.
+  OBJ meshes are implemented with tests. Next Phase 16 item: smoothed cave
+  surfaces (measured), then Phase 17 starter.
+
+- Phase 16 road, bridge and lake meshes complete with 161 tests passing. Next
+  Phase 16 item: smoothed cave surfaces (measured), then Phase 17 starter.
 
 - Phase 14 complete: slope-aware foundation and retaining-wall planning,
   bounded correction/re-validation, packaging coverage, and documentation are
