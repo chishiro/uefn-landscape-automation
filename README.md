@@ -258,6 +258,17 @@ For multiple synthetic or private jobs, create a manifest whose paths are relati
 
 Run `python src/landscape_tool.py batch --manifest batch.json --output-root outputs/batch` to generate each job and write comparison reports. A failed job does not stop the remaining jobs; the command exits 1 if any job fails.
 
+For the offline world pipeline, use [`docs/MVP_WORKFLOW.md`](docs/MVP_WORKFLOW.md) for `build-world`, [`docs/WORLD_MODEL.md`](docs/WORLD_MODEL.md) for `query`, and [`docs/UEFN_EXPORT.md`](docs/UEFN_EXPORT.md) for `export-uefn` and `verify-uefn`:
+
+```bash
+python src/landscape_tool.py build-world --world-config world.json --output-dir build/world
+python src/landscape_tool.py query --build-dir build/world --op get_height --x-cm 0 --y-cm 0
+python src/landscape_tool.py export-uefn --build-dir build/world --package-dir build/package
+python src/landscape_tool.py verify-uefn --package-dir build/package
+```
+
+These outputs remain unverified in UEFN and require human inspection before any manual import.
+
 Do not assume that successful *offline sample validation* proves the result is correct in a live Fortnite island. Protected regions may need manually measured coordinates, and UEFN's landscape orientation, dimensions and transforms must be checked on-screen.
 
 ## 5. Run tests and contribute
