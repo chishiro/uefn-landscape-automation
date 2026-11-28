@@ -1,0 +1,165 @@
+"""Small, explicit shared spatial model for offline world records."""
+
+from dataclasses import dataclass, field
+from enum import Enum
+import re
+from typing import Any
+
+
+WORLD_MODEL_VERSION = 1
+_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _tuple(values: Any, length: int, name: str) -> tuple[float, ...]:
+    result = tuple(float(value) for value in values)
+    if len(result) != length:
+        raise ValueError(f"{name} must contain {length} values")
+    return result
+
+
+@dataclass(frozen=True)
+class Frame:
+    origin_xy_cm: tuple[float, float]
+    unit_cm: float = 100.0
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "origin_xy_cm", _tuple(self.origin_xy_cm, 2, "origin_xy_cm"))
+        if self.unit_cm <= 0:
+            raise ValueError("unit_cm must be positive")
+        object.__setattr__(self, "unit_cm", float(self.unit_cm))
+
+    def world_to_local(self, x_cm: float, y_cm: float) -> tuple[float, float]:
+        return ((x_cm - self.origin_xy_cm[0]) / self.unit_cm,
+                (y_cm - self.origin_xy_cm[1]) / self.unit_cm)
+
+    def local_to_world(self, u: float, v: float) -> tuple[float, float]:
+        return (self.origin_xy_cm[0] + u * self.unit_cm,
+                self.origin_xy_cm[1] + v * self.unit_cm)
+
+
+@dataclass(frozen=True)
+class Bounds:
+    min_xyz: tuple[float, float, float]
+    max_xyz: tuple[float, float, float]
+
+    def __post_init__(self) -> None:
+        minimum = _tuple(self.min_xyz, 3, "min_xyz")
+        maximum = _tuple(self.max_xyz, 3, "max_xyz")
+        if any(a > b for a, b in zip(minimum, maximum)):
+            raise ValueError("min_xyz must not be greater than max_xyz")
+        object.__setattr__(self, "min_xyz", minimum)
+        object.__setattr__(self, "max_xyz", maximum)
+
+    def contains(self, point: tuple[float, float, float]) -> bool:
+        point = _tuple(point, 3, "point")
+        return all(a <= p <= b for a, p, b in zip(self.min_xyz, point, self.max_xyz))
+
+    def intersects(self, other: "Bounds") -> bool:
+        return all(a <= d and c <= b for a, b, c, d in zip(
+            self.min_xyz, self.max_xyz, other.min_xyz, other.max_xyz))
+
+    def union(self, other: "Bounds") -> "Bounds":
+        return Bounds(tuple(min(a, c) for a, c in zip(self.min_xyz, other.min_xyz)),
+                      tuple(max(b, d) for b, d in zip(self.max_xyz, other.max_xyz)))
+
+    def expanded(self, margin_cm: float) -> "Bounds":
+        if margin_cm < 0:
+            raise ValueError("margin_cm must not be negative")
+        return Bounds(tuple(value - margin_cm for value in self.min_xyz),
+                      tuple(value + margin_cm for value in self.max_xyz))
+
+
+class SurfaceKind(str, Enum):
+    GROUND = "ground"
+    CAVE_FLOOR = "cave_floor"
+    CAVE_WALL = "cave_wall"
+    CAVE_CEILING = "cave_ceiling"
+    BUILDING_FLOOR = "building_floor"
+    BUILDING_ROOF = "building_roof"
+    BRIDGE_DECK = "bridge_deck"
+    WATER_SURFACE = "water_surface"
+    WATER_BED = "water_bed"
+
+
+@dataclass(frozen=True)
+class ObjectRecord:
+    id: str
+    kind: str
+    position_cm: tuple[float, float, float]
+    rotation_deg: tuple[float, float, float]
+    scale: tuple[float, float, float]
+    pivot_offset_cm: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    footprint_half_extent_cm: tuple[float, float] = (0.0, 0.0)
+    fixed: bool = False
+    depends_on: tuple[str, ...] = ()
+    protected: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not self.id or not _ID_RE.fullmatch(self.id):
+            raise ValueError("id must be a non-empty string containing only letters, digits, dash, or underscore")
+        object.__setattr__(self, "position_cm", _tuple(self.position_cm, 3, "position_cm"))
+        object.__setattr__(self, "rotation_deg", _tuple(self.rotation_deg, 3, "rotation_deg"))
+        scale = _tuple(self.scale, 3, "scale")
+        if any(value <= 0 for value in scale):
+            raise ValueError("scale values must be positive")
+        object.__setattr__(self, "scale", scale)
+        object.__setattr__(self, "pivot_offset_cm", _tuple(self.pivot_offset_cm, 3, "pivot_offset_cm"))
+        extent = _tuple(self.footprint_half_extent_cm, 2, "footprint_half_extent_cm")
+        if any(value < 0 for value in extent):
+            raise ValueError("footprint half extents must be non-negative")
+        object.__setattr__(self, "footprint_half_extent_cm", extent)
+        dependencies = tuple(self.depends_on)
+        if any(not isinstance(value, str) or not value or not _ID_RE.fullmatch(value) for value in dependencies):
+            raise ValueError("depends_on must contain valid object IDs")
+        object.__setattr__(self, "depends_on", dependencies)
+
+    def bounds_xy(self) -> tuple[float, float, float, float]:
+        x, y, _ = self.position_cm
+        hx, hy = self.footprint_half_extent_cm
+        return (x - hx, y - hy, x + hx, y + hy)
+
+
+@dataclass
+class WorldRecord:
+    frame: Frame
+    objects: list[ObjectRecord] = field(default_factory=list)
+    version: int = WORLD_MODEL_VERSION
+
+    def __post_init__(self) -> None:
+        if self.version != WORLD_MODEL_VERSION:
+            raise ValueError(f"Unknown world model version: {self.version}")
+        ids = [record.id for record in self.objects]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Object IDs must be unique")
+        known = set(ids)
+        missing = sorted({dependency for record in self.objects for dependency in record.depends_on if dependency not in known})
+        if missing:
+            raise ValueError(f"Dependencies reference unknown IDs: {', '.join(missing)}")
+
+    def get(self, object_id: str) -> ObjectRecord:
+        for record in self.objects:
+            if record.id == object_id:
+                return record
+        raise KeyError(object_id)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": self.version,
+            "frame": {"origin_xy_cm": list(self.frame.origin_xy_cm), "unit_cm": self.frame.unit_cm},
+            "objects": [{
+                "id": record.id, "kind": record.kind, "position_cm": list(record.position_cm),
+                "rotation_deg": list(record.rotation_deg), "scale": list(record.scale),
+                "pivot_offset_cm": list(record.pivot_offset_cm),
+                "footprint_half_extent_cm": list(record.footprint_half_extent_cm),
+                "fixed": record.fixed, "depends_on": list(record.depends_on), "protected": record.protected,
+            } for record in self.objects],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "WorldRecord":
+        version = data.get("version")
+        if version != WORLD_MODEL_VERSION:
+            raise ValueError(f"Unknown world model version: {version}")
+        frame_data = data["frame"]
+        objects = [ObjectRecord(**item) for item in data.get("objects", [])]
+        return cls(Frame(tuple(frame_data["origin_xy_cm"]), frame_data.get("unit_cm", 100.0)), objects, version)
