@@ -16,10 +16,12 @@ def squared_distance_1d(costs: list[float], spacing_m: float) -> list[float]:
     if spacing_m <= 0 or not math.isfinite(spacing_m):
         raise ValueError("Pixel spacing must be a positive finite number")
     n = len(costs)
-    sites = [i for i, cost in enumerate(costs) if math.isfinite(cost)]
+    isfinite = math.isfinite
+    sites = [i for i, cost in enumerate(costs) if isfinite(cost)]
     if not sites:
         return [INF] * n
     a = spacing_m * spacing_m
+    costs_get = costs.__getitem__
     v = [0] * len(sites)
     z = [0.0] * (len(sites) + 1)
     k = 0
@@ -27,20 +29,22 @@ def squared_distance_1d(costs: list[float], spacing_m: float) -> list[float]:
     z[0] = -INF
     z[1] = INF
     for q in sites[1:]:
-        s = ((costs[q] + a*q*q) - (costs[v[k]] + a*v[k]*v[k])) / (2*a*(q-v[k]))
+        vk = v[k]
+        s = ((costs_get(q) + a*q*q) - (costs_get(vk) + a*vk*vk)) / (2*a*(q-vk))
         while s <= z[k]:
             k -= 1
-            s = ((costs[q] + a*q*q) - (costs[v[k]] + a*v[k]*v[k])) / (2*a*(q-v[k]))
+            vk = v[k]
+            s = ((costs_get(q) + a*q*q) - (costs_get(vk) + a*vk*vk)) / (2*a*(q-vk))
         k += 1
         v[k] = q
         z[k] = s
         z[k+1] = INF
-    out = []
+    out = [0.0] * n
     k = 0
     for i in range(n):
         while z[k+1] < i:
             k += 1
-        out.append(a*(i-v[k])**2 + costs[v[k]])
+        out[i] = a*(i-v[k])**2 + costs_get(v[k])
     return out
 
 
@@ -53,8 +57,10 @@ def euclidean_distance_to_land(land: list[list[bool]], step_x_m: float,
         raise ValueError("Land mask must be rectangular and at least 2x2")
     if not any(any(row) for row in land):
         raise ValueError("No land pixels found above configured water cutoff")
-    horizontal = [squared_distance_1d([0.0 if cell else INF for cell in row], step_x_m)
-                  for row in land]
+    horizontal = []
+    for row in land:
+        costs = [0.0 if cell else INF for cell in row]
+        horizontal.append(squared_distance_1d(costs, step_x_m))
     squared = [[0.0] * width for _ in range(height)]
     for u in range(width):
         column = squared_distance_1d([horizontal[v][u] for v in range(height)], step_y_m)
