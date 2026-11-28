@@ -1,10 +1,13 @@
 import json
+from pathlib import Path
 
 from landscape_tool import dimension_diagnostics, verify_orientation
 
+ROOT = Path(__file__).resolve().parents[1]
+
 
 def test_orientation_details_include_configured_and_opposite_errors():
-    config = json.loads(open('examples/demo_config.json', encoding='utf-8').read())
+    config = json.loads((ROOT / 'examples' / 'demo_config.json').read_text(encoding='utf-8'))
     config['landscape']['transform']['origin_xy_cm'] = [-200, -200]
     config['orientation_checks'] = [{
         'world_xy_cm': [-100, -200],

@@ -346,35 +346,37 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
         f"opposite error {detail['opposite_error_cm']} cm, tolerance {detail['tolerance_cm']} cm\n"
         for index, detail in enumerate(orient.get("details", []), 1)
     )
-    return (f"# Heightmap generation report\n\n"
-            f"- Job: {config.get('name', 'Unnamed job')}\n"
-            f"- Status: **{status}**\n"
-            f"- Input SHA-256: `{report['input_sha256']}`\n"
-            f"- Input dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n"
-            f"- Output dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n"
-            + dimensions_line
-            + f"- Row-0 direction: **{config['landscape']['row_zero_world_y']} world Y**\n"
-            + f"- Orientation verification: **{orient['status']}** ({orient['checks']} checks)\n"
-            + orientation_details
-            + f"- Sea level: sample {sea}; world Z {(_world_height(sea, config)):.3f} cm according to configured transform\n"
-            f"- Input samples: {s['source_range']}\n"
-            f"- Output samples: {s['output_range']}\n"
-            f"- Changed samples: {s['changed_samples']}\n"
-            f"- Editable water samples: {s['editable_water_samples']}\n"
-            f"- Max deepening: {s['max_deepening_samples']} samples\n"
-            f"- Protected samples: {s['protected_samples']}; changed: {s['protected_changed_samples']}\n"
-            f"- Source land samples modified: {s['land_changed_samples']}\n"
-            f"- Samples accidentally raised: {s['raised_samples']}\n"
-            f"- Edge sample range: {s['edge_sample_range']}; strictly below sea: {s['edges_below_sea']}\n"
-            f"- Failures: {failures}\n\n"
-            "## Interpretation and limits\n\n"
+    return "".join([
+        f"# Heightmap generation report\n\n",
+            f"- Job: {config.get('name', 'Unnamed job')}\n",
+            f"- Status: **{status}**\n",
+            f"- Input SHA-256: `{report['input_sha256']}`\n",
+            f"- Input dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n",
+            f"- Output dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n",
+            dimensions_line,
+            f"- Row-0 direction: **{config['landscape']['row_zero_world_y']} world Y**\n",
+            f"- Orientation verification: **{orient['status']}** ({orient['checks']} checks)\n",
+            orientation_details,
+            f"- Sea level: sample {sea}; world Z {(_world_height(sea, config)):.3f} cm according to configured transform\n",
+            f"- Input samples: {s['source_range']}\n",
+            f"- Output samples: {s['output_range']}\n",
+            f"- Changed samples: {s['changed_samples']}\n",
+            f"- Editable water samples: {s['editable_water_samples']}\n",
+            f"- Max deepening: {s['max_deepening_samples']} samples\n",
+            f"- Protected samples: {s['protected_samples']}; changed: {s['protected_changed_samples']}\n",
+            f"- Source land samples modified: {s['land_changed_samples']}\n",
+            f"- Samples accidentally raised: {s['raised_samples']}\n",
+            f"- Edge sample range: {s['edge_sample_range']}; strictly below sea: {s['edges_below_sea']}\n",
+            f"- Failures: {failures}\n\n",
+            "## Interpretation and limits\n\n",
             "- Euclidean shoreline distances are measured to nearest **land sample centre**, "
-            "using the configured XY pixel scales.\n"
-            "- If control points fit both directions, row orientation remains **ambiguous**.\n"
-            "- Without orientation control points, row direction is **configured, not independently verified**.\n"
-            "- This report verifies PNG samples, not live UEFN actors, proxies, materials, or water height.\n"
-            "- Preview and difference files are for review only; import `heightmap.png`, not the RGB previews.\n"
-            "- Back up the island and check dimensions, transform, protected areas, and coastline before manual re-import.\n")
+            "using the configured XY pixel scales.\n",
+            "- If control points fit both directions, row orientation remains **ambiguous**.\n",
+            "- Without orientation control points, row direction is **configured, not independently verified**.\n",
+            "- This report verifies PNG samples, not live UEFN actors, proxies, materials, or water height.\n",
+            "- Preview and difference files are for review only; import `heightmap.png`, not the RGB previews.\n",
+            "- Back up the island and check dimensions, transform, protected areas, and coastline before manual re-import.\n",
+    ])
 
 
 def _get_context(input_path, config_path):
