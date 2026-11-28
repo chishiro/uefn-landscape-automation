@@ -10,6 +10,8 @@ These are heightmap edits only. They do not create, modify, import, or launch UE
 
 ## Feature history and CLI
 
+The preview feature panel lists mountain and lake features and exports `feature_edits.json` as `{ "schema_version": 1, "features": [...] }`. It edits only centres, radii and amounts; no feature can be added or removed in write-back. Run `apply-feature-writeback --build-dir BUILD --edits FILE --output-dir NEW_BUILD` to recompute from the same feature code as `build-world` and revalidate objects. This is not verified in UEFN.
+
 `FeatureHistory` provides feature-level undo/redo without storing sample grids. Each patch is a small dictionary containing `operation`, `before`, and `after`; the before and after values contain only the one feature affected (or `null` for add/remove). History JSON uses schema version 1 and stores the current `FeatureSet` plus undo and redo patch stacks.
 
 The offline editor is invoked as `python src/landscape_tool.py edit-features --features FILE --history FILE COMMAND`. Commands are `add --json '{...}'`, `remove --id ID`, `move --id ID --x-cm X --y-cm Y`, `resize --id ID --radius-cm R`, `modify --id ID --amount-samples N`, `undo`, `redo`, and `show`. Mutating commands atomically replace the feature file and save the history file. Errors are returned as JSON with an `error` key and exit status 1.

@@ -26,6 +26,10 @@ The brush edits the decimated grid and `apply-height-edits` spreads each changed
 
 ## Writing an edited document back
 
+## Feature panel
+
+Builds with `features.json` show mountain and lake features in the preview panel. Their centre, radius and amount can be edited and exported as `feature_edits.json` with schema version 1. The bounded history makes feature edits undoable. Only these values are editable: features cannot be added or removed. `apply-feature-writeback` recomputes the heightmap using the same feature code as `build-world` and validates objects offline; it is not verified in UEFN.
+
 Use `writeback-edit` with the build directory, exported document, a new output
 directory, and the sea-level sample. This writes object placements and the
 write-back reports only; heightmap edits are not supported. Added and removed

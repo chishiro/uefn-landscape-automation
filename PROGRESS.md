@@ -2,9 +2,13 @@
 
 Newest entries first. Each entry records what was done, how it was verified, and what is left.
 
+## Phase 17 feature write-back complete
+
+Feature panel export and offline feature write-back are implemented. The final test count is recorded by the suite result. Phase 17 is complete except the deferred UEFN check.
+
 ## Phase 17 in-page height editing complete
 
-The offline preview now has a decimated-grid height brush, sparse `height_edits.json` export, and the `apply-height-edits` CLI with offline object re-validation. The full suite has 199 tests passing. The remaining Phase 17 item is terrain feature edits from the page (mountains and lakes) written back through `src/features.py`.
+The offline preview has a decimated-grid height brush, sparse `height_edits.json` export, and the `apply-height-edits` CLI with offline object re-validation. Feature edits and write-back are complete; the final suite has 202 tests passing. UEFN verification remains deferred.
 
 ## Current work
 
