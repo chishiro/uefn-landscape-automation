@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase closeout and hand-off to Phase 20 — 2026-11-29
+
+- Test result: `202 passed in 38.21s` from `python -m pytest -p no:cacheprovider`.
+- Handed off to Phase 20: NumPy/SciPy availability and numeric vectorisation; large-heightmap and 4096×4096 measurement; incremental update/cache; spatial-index, CLI/API, batch-edit and Agent Skills efficiency; concise structured JSON; token/speed benchmarks; wheel and clean-environment installation verification.
+- Known issues: NumPy is not importable in the current environment; the 4096 benchmark is not done; the wheel build is not verified because pip hangs in this environment; UEFN import/editor verification remains deferred to the user.
+- User manual steps: (a) run `python -m pip wheel --no-deps .` in an environment where pip works and record the result; (b) run the UEFN import checklist written by `write-editor-checklist` and record results in `UEFN_EDITOR_CHECKLIST.md` (deferred to the user); (c) install NumPy into a venv and report the version to unblock Phase 20 vectorisation.
+
 Newest entries first. Each entry records what was done, how it was verified, and what is left.
 
 ## Phase 17 feature write-back complete
