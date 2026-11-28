@@ -1,0 +1,64 @@
+"""End-to-end offline Phase 4 world build pipeline."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from constraints import TOLERANCES_BY_KIND, validate_world
+from correction import correct_world
+from heightmap_png import write_heightmap, write_rgb
+from placement import place_objects
+from surface_query import HeightmapGround
+from terrain_generator import generate_heightmap
+from world_model import Bounds, Frame, WorldRecord
+
+
+def _bounds(value):
+    if len(value) == 4:
+        return Bounds((value[0], value[1], -1e9), (value[2], value[3], 1e9))
+    return Bounds(tuple(value[:3]), tuple(value[3:6]))
+
+
+def _preview(samples, objects, frame):
+    low, high = min(map(min, samples)), max(map(max, samples))
+    pixels = []
+    marks = {"building": (220, 60, 50), "tree": (40, 170, 70), "rock": (150, 100, 50)}
+    for row in samples:
+        pixels.append([tuple([int(30 + 180 * (value - low) / max(1, high - low))] * 3) for value in row])
+    for record in objects:
+        x, y, _ = record.position_cm
+        u, v = round((x - frame.origin_xy_cm[0]) / frame.unit_cm), round((y - frame.origin_xy_cm[1]) / frame.unit_cm)
+        if 0 <= v < len(pixels) and 0 <= u < len(pixels[0]):
+            pixels[v][u] = marks.get(record.kind, (255, 255, 255))
+    return [[bytes(channel for pixel in row for channel in pixel) for row in pixels]][0]
+
+
+def build_world(config: dict, output_dir: str | Path) -> dict:
+    output = Path(output_dir)
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("output directory must not exist or must be empty")
+    output.mkdir(parents=True, exist_ok=True)
+    terrain = config["terrain"]
+    samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"], terrain.get("params"))
+    transform = config["transform"]
+    frame = Frame(tuple(transform["origin_xy_cm"]), transform.get("unit_cm", 100.0))
+    ground = HeightmapGround(samples, {"scale_xyz_cm": transform["scale_xyz_cm"], "location_z_cm": transform["location_z_cm"]}, frame)
+    protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
+    bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
+    objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, config["sea_level_sample"], protected, frame=frame)
+    before = validate_world(objects, ground, config["sea_level_sample"], protected)
+    corrected = correct_world(objects, samples, transform, frame, config["sea_level_sample"], {record.id: TOLERANCES_BY_KIND.get(record.kind) for record in objects}, protected)
+    final_objects = corrected.get("records", objects)
+    after = validate_world(final_objects, ground, config["sea_level_sample"], protected)
+    world = WorldRecord(frame, final_objects)
+    write_heightmap(output / "heightmap.png", samples)
+    write_rgb(output / "preview.png", _preview(samples, final_objects, frame), config["width"])
+    (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
+    report = {"placement": placement, "before_validation": before, "after_validation": after,
+              "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output / "report.md").write_text("# World build report\n\n" + f"- Objects requested: {placement['requested']}\n- Objects placed: {placement['placed']}\n- Before violations: {sum(before['counts'].values())}\n- After violations: {sum(after['counts'].values())}\n- Passed: {after['passed']}\n\nNot verified in UEFN.\n", encoding="utf-8")
+    digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
+    (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
+    return report

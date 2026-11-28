@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 4 MVP complete: placement and end-to-end world workflow added; 79 tests passed and the measured CLI run took 1.911 s. Next task: Phase 5 water.
+
 - Phase 3 complete: spatial constraint detection and correction (move, flatten, re-validate), with 75 tests passing. Next task: Phase 4 placement of trees, rocks and simple buildings.
 - Phase 2 terrain types are complete: seabed, coast, cliffs, desert, snow, volcano and archipelago are generated deterministically with 62 tests passing. Next Phase 2 task: erosion, to be considered only if a measurement shows it is needed.
 - Phase 2, first increment: seeded parametric terrain generation (plains, hills, mountains, valley and island) implemented with CLI output and benchmarked. Next: feed generated terrain into the validate workflow; consider erosion only if future measurements justify it.

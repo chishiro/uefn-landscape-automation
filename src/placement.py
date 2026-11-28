@@ -1,0 +1,86 @@
+"""Deterministic procedural object placement for the offline world MVP."""
+from __future__ import annotations
+
+import math
+from typing import Iterable, Mapping
+
+from constraints import TOLERANCES_BY_KIND, Tolerance, check_object_on_ground, check_protected
+from world_model import Bounds, Frame, ObjectRecord
+
+
+def _hash_value(index: int, seed: int) -> int:
+    value = (index * 0x9E3779B1 + seed * 0xC2B2AE3D) & 0xFFFFFFFF
+    value ^= value >> 16
+    value = (value * 0x7FEB352D) & 0xFFFFFFFF
+    value ^= value >> 15
+    value = (value * 0x846CA68B) & 0xFFFFFFFF
+    return (value ^ (value >> 16)) & 0xFFFFFFFF
+
+
+def _tolerance(kind: str, spec: Mapping[str, object]) -> Tolerance:
+    base = TOLERANCES_BY_KIND.get(kind, Tolerance())
+    return Tolerance(base.max_penetration_cm, base.max_float_cm, base.min_contact_ratio,
+                     float(spec.get("max_slope_deg", base.max_slope_deg)),
+                     base.allow_submersion, base.allow_float)
+
+
+def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
+                  bounds_xy: tuple[float, float, float, float], sea_level_cm: float,
+                  protected_regions: Iterable[Bounds], *, frame: Frame | None = None) -> tuple[list[ObjectRecord], dict]:
+    """Place objects with deterministic dart throwing and return records plus summary."""
+    min_x, min_y, max_x, max_y = map(float, bounds_xy)
+    placed: list[ObjectRecord] = []
+    requested, by_kind = 0, {}
+    protected_regions = tuple(protected_regions)
+    frame = frame or ground.surface_set.frame
+    for spec_index, spec in enumerate(specs):
+        kind = str(spec["kind"])
+        count = int(spec.get("count", 0))
+        hx, hy = spec.get("footprint_half_extent_cm", (0.0, 0.0))
+        if isinstance(spec.get("footprint_half_extent_cm"), (int, float)):
+            hx = hy = float(spec["footprint_half_extent_cm"])
+        hx, hy = float(hx), float(hy)
+        spacing = float(spec.get("min_spacing_cm", 0.0))
+        max_slope = float(spec.get("max_slope_deg", TOLERANCES_BY_KIND.get(kind, Tolerance()).max_slope_deg))
+        min_height = float(spec.get("min_height_cm", float("-inf")))
+        max_height = float(spec.get("max_height_cm", float("inf")))
+        water_margin = float(spec.get("min_water_margin_cm", 0.0))
+        requested += count
+        by_kind.setdefault(kind, {"requested": 0, "placed": 0})["requested"] += count
+        attempts = max(100, count * 200)
+        accepted = 0
+        for attempt in range(attempts):
+            if accepted >= count:
+                break
+            h1 = _hash_value(seed + spec_index * 0x51ED270B + attempt * 2, seed)
+            h2 = _hash_value(seed + spec_index * 0x51ED270B + attempt * 2 + 1, seed ^ 0xA5A5A5A5)
+            # Ground queries are defined on the configured integer local grid.
+            min_u, min_v = map(round, frame.world_to_local(min_x, min_y))
+            max_u, max_v = map(round, frame.world_to_local(max_x, max_y))
+            u = min_u + h1 % max(1, max_u - min_u + 1)
+            v = min_v + h2 % max(1, max_v - min_v + 1)
+            x, y = frame.local_to_world(u, v)
+            if x - hx < min_x or x + hx > max_x or y - hy < min_y or y + hy > max_y:
+                continue
+            try:
+                surface = ground.query_at(x, y)[0]
+            except (IndexError, ValueError):
+                continue
+            if not min_height <= surface.height_cm <= max_height:
+                continue
+            if surface.height_cm < sea_level_cm + water_margin:
+                continue
+            if any(math.hypot(x - old.position_cm[0], y - old.position_cm[1]) < spacing for old in placed):
+                continue
+            record = ObjectRecord(f"{kind}-{accepted + 1:04d}", kind, (x, y, surface.height_cm),
+                                  (0.0, 0.0, 0.0), (1.0, 1.0, 1.0),
+                                  footprint_half_extent_cm=(hx, hy))
+            tolerance = _tolerance(kind, spec)
+            if check_object_on_ground(record, ground, tolerance, sea_level_cm) or check_protected(record, protected_regions):
+                continue
+            placed.append(record)
+            accepted += 1
+        by_kind[kind]["placed"] += accepted
+    summary = {"requested": requested, "placed": len(placed), "by_kind": by_kind,
+               "unplaced": requested - len(placed), "attempt_budget": "fixed per object"}
+    return placed, summary

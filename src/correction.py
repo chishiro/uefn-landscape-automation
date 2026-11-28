@@ -94,4 +94,5 @@ def correct_world(records: Iterable[ObjectRecord], samples: list[list[int]], tra
               for action in ("none", "moved", "flattened", "unresolved")}
     unresolved = [result.record.id for result in results if result.action == "unresolved"]
     return {"actions": actions, "count": counts, "before": before, "after": after,
+            "records": corrected,
             "unresolved": unresolved, "passed": after["passed"] and not unresolved}

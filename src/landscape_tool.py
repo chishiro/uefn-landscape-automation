@@ -619,6 +619,9 @@ def main(argv=None) -> int:
     terrain.add_argument("--output", required=True, help="New output PNG path")
     terrain.add_argument("--sidecar-output", help="Optional sidecar JSON path")
     terrain.add_argument("--force", action="store_true", help="Overwrite generated output")
+    world = commands.add_parser("build-world", help="Build an offline terrain and object world")
+    world.add_argument("--world-config", required=True, help="World build JSON config")
+    world.add_argument("--output-dir", required=True, help="New output directory")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -634,6 +637,12 @@ def main(argv=None) -> int:
                 print(path.stem)
         elif args.command == "generate-terrain":
             _run_generate_terrain(args)
+        elif args.command == "build-world":
+            from world_build import build_world
+            report = build_world(json.loads(Path(args.world_config).read_text(encoding="utf-8")), args.output_dir)
+            print(json.dumps({"output_dir": str(args.output_dir), "passed": report["passed"]}, ensure_ascii=False))
+            if not report["passed"]:
+                return 1
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
