@@ -18,6 +18,7 @@ from heightmap_png import read_heightmap, write_heightmap, write_rgb
 from shore_distance import euclidean_distance_to_land
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
+RECOMMENDED_DIMENSIONS = (505, 1009)
 
 
 def _object(value: Any, name: str) -> dict[str, Any]:
@@ -139,6 +140,7 @@ def verify_orientation(source: list[list[int]], config: dict[str, Any]) -> dict[
     chosen_errors = []
     opposite_errors = []
     opposite_passes = []
+    details = []
     for check in checks:
         x, y = check["world_xy_cm"]
         for reverse, results in ((False, chosen_errors), (True, opposite_errors)):
@@ -149,6 +151,13 @@ def verify_orientation(source: list[list[int]], config: dict[str, Any]) -> dict[
             z_cm = _world_height(source[vi][ui], config)
             results.append(abs(z_cm - check["expected_z_cm"]))
         opposite_passes.append(opposite_errors[-1] <= check["tolerance_cm"])
+        details.append({
+            "world_xy_cm": [round(x, 3), round(y, 3)],
+            "expected_z_cm": round(check["expected_z_cm"], 3),
+            "configured_error_cm": round(chosen_errors[-1], 3),
+            "opposite_error_cm": round(opposite_errors[-1], 3),
+            "tolerance_cm": round(check["tolerance_cm"], 3),
+        })
         if chosen_errors[-1] > check["tolerance_cm"]:
             raise ValueError(f"Orientation check failed at ({x}, {y}) cm: error "
                              f"{chosen_errors[-1]:.3f} cm > {check['tolerance_cm']} cm")
@@ -157,7 +166,20 @@ def verify_orientation(source: list[list[int]], config: dict[str, Any]) -> dict[
               if all(opposite_passes) else "verified_against_supplied_control_points")
     return {"status": status, "checks": len(checks),
             "max_error_cm": max(chosen_errors),
-            "opposite_orientation_max_error_cm": max(opposite_errors)}
+            "opposite_orientation_max_error_cm": max(opposite_errors),
+            "details": details}
+
+
+def dimension_diagnostics(width: int, height: int) -> dict[str, Any]:
+    """Report dimension guidance without affecting job pass/fail status."""
+    warnings = []
+    if width != height:
+        warnings.append("Heightmap is not square.")
+    if width != height or width not in RECOMMENDED_DIMENSIONS:
+        warnings.append("Dimensions are not one of the recommended UEFN sizes: "
+                        f"{', '.join(map(str, RECOMMENDED_DIMENSIONS))}.")
+    return {"width": width, "height": height,
+            "recommended": not warnings, "warnings": warnings}
 
 
 def protection_mask(width: int, height: int, config: dict[str, Any]) -> list[list[bool]]:
@@ -314,15 +336,27 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
     sea = config["ocean"]["sea_level_sample"]
     status = "PASS" if s["passed"] else "FAIL"
     failures = ", ".join(s["failures"]) if s["failures"] else "None"
+    dimensions = report["dimensions"]
+    dimensions_line = (f"- Dimensions: **{'recommended' if dimensions['recommended'] else 'not recommended'}**"
+                       + (f" ({'; '.join(dimensions['warnings'])})" if dimensions["warnings"] else "")
+                       + "\n")
+    orientation_details = "".join(
+        f"  - Check {index}: world XY {detail['world_xy_cm']}, expected Z "
+        f"{detail['expected_z_cm']} cm, configured error {detail['configured_error_cm']} cm, "
+        f"opposite error {detail['opposite_error_cm']} cm, tolerance {detail['tolerance_cm']} cm\n"
+        for index, detail in enumerate(orient.get("details", []), 1)
+    )
     return (f"# Heightmap generation report\n\n"
             f"- Job: {config.get('name', 'Unnamed job')}\n"
             f"- Status: **{status}**\n"
             f"- Input SHA-256: `{report['input_sha256']}`\n"
             f"- Input dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n"
             f"- Output dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n"
-            f"- Row-0 direction: **{config['landscape']['row_zero_world_y']} world Y**\n"
-            f"- Orientation verification: **{orient['status']}** ({orient['checks']} checks)\n"
-            f"- Sea level: sample {sea}; world Z {(_world_height(sea, config)):.3f} cm according to configured transform\n"
+            + dimensions_line
+            + f"- Row-0 direction: **{config['landscape']['row_zero_world_y']} world Y**\n"
+            + f"- Orientation verification: **{orient['status']}** ({orient['checks']} checks)\n"
+            + orientation_details
+            + f"- Sea level: sample {sea}; world Z {(_world_height(sea, config)):.3f} cm according to configured transform\n"
             f"- Input samples: {s['source_range']}\n"
             f"- Output samples: {s['output_range']}\n"
             f"- Changed samples: {s['changed_samples']}\n"
@@ -361,7 +395,9 @@ def _run_generate(args):
     result = generate(source, config, land, distance, mask)
     statistics = validate(source, result, config, land, mask)
     _fail_on_invalid(statistics)
+    dimensions = dimension_diagnostics(statistics["width"], statistics["height"])
     report = {"input_sha256": digest, "orientation": orientation, "statistics": statistics,
+              "dimensions": dimensions,
               "operation": config["operation"], "row_zero_world_y": config["landscape"]["row_zero_world_y"]}
     if args.dry_run:
         print(json.dumps(report, ensure_ascii=False, indent=2))
