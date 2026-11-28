@@ -19,6 +19,8 @@ from shore_distance import euclidean_distance_to_land
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
 RECOMMENDED_DIMENSIONS = (505, 1009)
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PRESETS_DIR = REPO_ROOT / "examples" / "presets"
 
 
 def _object(value: Any, name: str) -> dict[str, Any]:
@@ -112,6 +114,23 @@ def load_config(path: str | Path) -> dict[str, Any]:
     if not isinstance(validation.get("require_all_edges_below_sea", True), bool):
         raise ValueError("validation.require_all_edges_below_sea must be bool")
     return raw
+
+
+def _preset_path(name: str) -> Path:
+    if not isinstance(name, str) or not name or any(
+        not (char.isascii() and (char.isalnum() or char in "-_")) for char in name
+    ):
+        raise ValueError("Preset name must contain only letters, digits, '-' and '_'")
+    return PRESETS_DIR / f"{name}.json"
+
+
+def _config_path_from_args(args) -> str | Path:
+    if args.config is not None:
+        return args.config
+    path = _preset_path(args.preset)
+    if not path.is_file():
+        raise ValueError(f"Unknown preset: {args.preset}")
+    return path
 
 
 def _world_to_pixel(x: float, y: float, config: dict[str, Any],
@@ -333,6 +352,7 @@ def _previews(source, output, sea):
 def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
     s = report["statistics"]
     orient = report["orientation"]
+    config_source = report.get("config_source")
     sea = config["ocean"]["sea_level_sample"]
     status = "PASS" if s["passed"] else "FAIL"
     failures = ", ".join(s["failures"]) if s["failures"] else "None"
@@ -349,6 +369,9 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
     return "".join([
         f"# Heightmap generation report\n\n",
             f"- Job: {config.get('name', 'Unnamed job')}\n",
+            (f"- Configuration source: {config_source}\n" if config_source else ""),
+            ("- Warning: preset configurations use synthetic transform and sea-level values. Do not use them for a real island without replacing them with measured values.\n"
+             if config_source and config_source.startswith('preset:') else ""),
             f"- Status: **{status}**\n",
             f"- Input SHA-256: `{report['input_sha256']}`\n",
             f"- Input dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n",
@@ -400,6 +423,7 @@ def _run_generate(args):
     dimensions = dimension_diagnostics(statistics["width"], statistics["height"])
     report = {"input_sha256": digest, "orientation": orientation, "statistics": statistics,
               "dimensions": dimensions,
+              "config_source": args.config_source,
               "operation": config["operation"], "row_zero_world_y": config["landscape"]["row_zero_world_y"]}
     if args.dry_run:
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -533,7 +557,9 @@ def main(argv=None) -> int:
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
-        cmd.add_argument("--config", required=True, help="JSON job config, with an explicit orientation")
+        config_group = cmd.add_mutually_exclusive_group(required=True)
+        config_group.add_argument("--config", help="JSON job config, with an explicit orientation")
+        config_group.add_argument("--preset", help="Synthetic preset name from examples/presets")
         if name == "generate":
             cmd.add_argument("--output-dir", help="Directory for new outputs")
             cmd.add_argument("--dry-run", action="store_true", help="Validate and report without writing files")
@@ -544,12 +570,20 @@ def main(argv=None) -> int:
     batch.add_argument("--manifest", required=True, help="JSON batch manifest")
     batch.add_argument("--output-root", required=True, help="Root directory for per-job outputs")
     batch.add_argument("--force", action="store_true", help="Overwrite generated outputs, never inputs")
+    presets = commands.add_parser("presets", help="List available synthetic configuration presets")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
+            args.config_source = f"preset:{args.preset}" if args.preset is not None else "config"
+            args.config = _config_path_from_args(args)
             _run_generate(args)
         elif args.command == "validate":
+            args.config_source = f"preset:{args.preset}" if args.preset is not None else "config"
+            args.config = _config_path_from_args(args)
             _run_validate(args)
+        elif args.command == "presets":
+            for path in sorted(PRESETS_DIR.glob("*.json")):
+                print(path.stem)
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:

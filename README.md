@@ -197,6 +197,12 @@ See [Configuration reference](docs/CONFIGURATION.md) for every field and unit. H
 }
 ```
 
+Presets `gentle_shelf` and `steep_shelf` provide generic synthetic examples; they do not verify orientation. For example:
+
+```bash
+python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --preset gentle_shelf --dry-run
+```
+
 **How it decides what to edit:** `source_sample > sea_level_sample + land_threshold_offset_samples` is considered **land** and is never changed. All other samples are candidates for **lowering**, except protected pixel regions. Depth is blended based on true Euclidean distance in **metres** from the nearest land pixel centre and distance from the image boundary. It never raises samples. The outermost editable samples are capped at `edge_target_sample`, if that is lower than their generated elevation. If the output boundary remains above sea level (e.g. because of uneditable land or a protected edge), default validation fails rather than editing protected data.
 
 **Coordinate conversion:** `origin_xy_cm` is the world position of the **minimum-X and minimum-Y pixel**, not automatically the Landscape actor location. `scale_xyz_cm` is the actual world scale you want to use for sample spacing. With row 0 set to `"min"`, pixel row 0 is the minimum world Y; with `"max"`, it is the maximum world Y. Use measured control points under `orientation_checks` to validate the chosen row direction. Without them, the report says **configured_not_independently_verified**, even if the PNG is generated successfully. If the measurements also fit the opposite direction, the status is **control_points_consistent_but_orientation_ambiguous** instead of claiming verification. World Z is reported using `location_z_cm + (sample - 32768) * scale_z / 128`.
@@ -280,7 +286,7 @@ Development flow: `fix:` for correctness changes; `feat:` for configuration/CLI 
 The following items are **proposed work**, not features available in the current release:
 
 - [ ] Expand supported heightmap formats and add explicit UEFN dimension checks.
-- [ ] Add reusable configuration presets and clearer orientation/calibration diagnostics.
+- [x] Add reusable configuration presets and clearer orientation/calibration diagnostics.
 - [x] Support batch processing and comparison reports for multiple heightmaps.
 - [ ] Investigate UEFN editor integration when a suitable, supported API is available; keep offline generation usable independently.
 
