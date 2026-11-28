@@ -230,6 +230,17 @@ assert report["statistics"]["passed"]
 print(report["orientation"]["status"])
 ```
 
+For multiple synthetic or private jobs, create a manifest whose paths are relative to the manifest file:
+
+```json
+{"schema_version": 1, "jobs": [
+  {"name": "coast_a", "input": "assets/input/a.png", "config": "assets/private/a.json"},
+  {"name": "coast_b", "input": "assets/input/b.png", "config": "assets/private/b.json"}
+]}
+```
+
+Run `python src/landscape_tool.py batch --manifest batch.json --output-root outputs/batch` to generate each job and write comparison reports. A failed job does not stop the remaining jobs; the command exits 1 if any job fails.
+
 Do not assume that successful *offline sample validation* proves the result is correct in a live Fortnite island. Protected regions may need manually measured coordinates, and UEFN's landscape orientation, dimensions and transforms must be checked on-screen.
 
 ## 5. Run tests and contribute
@@ -270,7 +281,7 @@ The following items are **proposed work**, not features available in the current
 
 - [ ] Expand supported heightmap formats and add explicit UEFN dimension checks.
 - [ ] Add reusable configuration presets and clearer orientation/calibration diagnostics.
-- [ ] Support batch processing and comparison reports for multiple heightmaps.
+- [x] Support batch processing and comparison reports for multiple heightmaps.
 - [ ] Investigate UEFN editor integration when a suitable, supported API is available; keep offline generation usable independently.
 
 Open an issue before implementing a major new operation so scope and compatibility can be discussed first.

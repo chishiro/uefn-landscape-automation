@@ -427,6 +427,94 @@ def _run_generate(args):
                       "orientation": orientation["status"]}, ensure_ascii=False))
 
 
+def _generate_job(input_path, config_path, output_dir, force=False):
+    """Run generation without CLI output, for one batch job."""
+    config, source, digest, orientation, land, distance, mask = _get_context(input_path, config_path)
+    result = generate(source, config, land, distance, mask)
+    statistics = validate(source, result, config, land, mask)
+    _fail_on_invalid(statistics)
+    dimensions = dimension_diagnostics(statistics["width"], statistics["height"])
+    report = {"input_sha256": digest, "orientation": orientation, "statistics": statistics,
+              "dimensions": dimensions,
+              "operation": config["operation"], "row_zero_world_y": config["landscape"]["row_zero_world_y"]}
+    output_dir = Path(output_dir)
+    input_resolved = Path(input_path).resolve()
+    paths = [output_dir / name for name in OUTPUT_NAMES]
+    if any(p.resolve() == input_resolved for p in paths):
+        raise ValueError("Output paths must never overwrite the input heightmap")
+    existing = [p for p in paths if p.exists()]
+    if existing and not force:
+        raise ValueError("Outputs already exist; use a new output directory, or --force: "
+                         + ", ".join(str(p) for p in existing))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    write_heightmap(paths[0], result)
+    preview, difference, width = _previews(source, result, config["ocean"]["sea_level_sample"])
+    write_rgb(paths[1], preview, width)
+    write_rgb(paths[2], difference, width)
+    paths[3].write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    paths[4].write_text(_markdown_report(report, config), encoding="utf-8")
+    return report
+
+
+def _valid_job_name(name):
+    return isinstance(name, str) and bool(name) and all(
+        char.isascii() and (char.isalnum() or char in "-_") for char in name
+    )
+
+
+def _run_batch(args):
+    manifest_path = Path(args.manifest).resolve()
+    manifest = _object(json.loads(manifest_path.read_text(encoding="utf-8")), "manifest")
+    if manifest.get("schema_version") != 1:
+        raise ValueError("manifest schema_version must be 1")
+    jobs = manifest.get("jobs")
+    if not isinstance(jobs, list):
+        raise ValueError("manifest jobs must be an array")
+    manifest_dir = manifest_path.parent
+    output_root = Path(args.output_root)
+    names = []
+    for index, job in enumerate(jobs):
+        job = _object(job, f"jobs[{index}]")
+        name = job.get("name")
+        if not _valid_job_name(name):
+            raise ValueError(f"jobs[{index}].name must contain only letters, digits, '-' and '_'")
+        if name in names:
+            raise ValueError(f"Duplicate job name: {name}")
+        names.append(name)
+        if not isinstance(job.get("input"), str) or not isinstance(job.get("config"), str):
+            raise ValueError(f"jobs[{index}] input and config must be strings")
+    output_root.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for job in jobs:
+        name = job["name"]
+        entry = {"name": name, "status": "FAIL", "error": None,
+                 "changed_samples": None, "orientation": None, "dimension_warnings": []}
+        try:
+            report = _generate_job(manifest_dir / job["input"], manifest_dir / job["config"],
+                                   output_root / name, args.force)
+            entry.update(status="PASS", changed_samples=report["statistics"]["changed_samples"],
+                         orientation=report["orientation"]["status"],
+                         dimension_warnings=report["dimensions"]["warnings"])
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+            entry["error"] = str(exc)
+        entries.append(entry)
+    batch_report = {"schema_version": 1, "jobs": entries}
+    (output_root / "batch_report.json").write_text(
+        json.dumps(batch_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    lines = ["# Batch generation report", "", "| Job | Status | Changed samples | Orientation | Dimension warnings | Error |",
+             "| --- | --- | ---: | --- | --- | --- |"]
+    for entry in entries:
+        warnings = "; ".join(entry["dimension_warnings"]) or "None"
+        error = entry["error"] or "None"
+        lines.append(f"| {entry['name']} | {entry['status']} | {entry['changed_samples'] if entry['changed_samples'] is not None else '—'} | "
+                     f"{entry['orientation'] or '—'} | {warnings} | {error} |")
+    (output_root / "batch_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(json.dumps({"status": "PASS" if all(e["status"] == "PASS" for e in entries) else "FAIL",
+                      "output_root": str(output_root)}, ensure_ascii=False))
+    if any(e["status"] != "PASS" for e in entries):
+        raise ValueError("One or more batch jobs failed")
+
+
 def _run_validate(args):
     config, source, digest, orientation, land, distance, mask = _get_context(args.input, args.config)
     candidate, candidate_hash = read_heightmap(args.candidate)
@@ -452,12 +540,18 @@ def main(argv=None) -> int:
             cmd.add_argument("--force", action="store_true", help="Overwrite generated outputs, never input")
         else:
             cmd.add_argument("--candidate", required=True, help="Previously generated heightmap.png")
+    batch = commands.add_parser("batch")
+    batch.add_argument("--manifest", required=True, help="JSON batch manifest")
+    batch.add_argument("--output-root", required=True, help="Root directory for per-job outputs")
+    batch.add_argument("--force", action="store_true", help="Overwrite generated outputs, never inputs")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
             _run_generate(args)
-        else:
+        elif args.command == "validate":
             _run_validate(args)
+        else:
+            _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
