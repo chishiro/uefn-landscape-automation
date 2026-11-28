@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 14 first increment complete: best-fit ground contact and bounded XY collision resolution added with 134 tests. Next Phase 14 items: slope-aware foundations and retaining walls for buildings (generation), and a re-validation loop that re-runs the resolver after a correction.
+
 - Phase 13 complete: the constraint engine is connected to the unified surface registry, including nearest-to-base surface selection and regression coverage (128 tests). Next task: Phase 12 remainder (terrain timing re-run, then NumPy vectorisation) and then Phase 14.
 
 - Phase 12 final measurements are recorded in [docs/benchmarks/phase12_final.md](docs/benchmarks/phase12_final.md). The earlier measurements incorrectly timed terrain generation with `tracemalloc` active; those timings are not comparable with the earlier benchmark. Without `tracemalloc`, current versus origin/main terrain times were 19.702668 vs 9.489030 s at 512 x 512 and 61.633170 vs 90.694225 s at 1024 x 1024, so no general terrain-generation speed-up is claimed. Current versus origin/main shore-distance times were 0.659925 vs 1.143600 s at 512 x 512 and 3.861097 vs 4.863139 s at 1024 x 1024. The fixed 65 x 65 seed-8 build produced identical hashes for all four checked files. The Phase 12 source changes preserved deterministic output.
