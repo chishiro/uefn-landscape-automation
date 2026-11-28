@@ -18,6 +18,62 @@ class Mesh:
             raise ValueError("faces contain an out-of-range index")
 
 
+def vertex_neighbours(mesh: Mesh):
+    """Return the set of face-edge neighbours for every vertex."""
+    neighbours = [set() for _ in mesh.vertices]
+    for face in mesh.faces:
+        for first, second in zip(face, face[1:] + face[:1]):
+            if first != second:
+                neighbours[first].add(second)
+                neighbours[second].add(first)
+    return neighbours
+
+
+def taubin_smooth(mesh: Mesh, iterations, lam=0.5, mu=-0.53):
+    """Return a topology-preserving Taubin-smoothed copy of *mesh*."""
+    if isinstance(iterations, bool) or not isinstance(iterations, int) or not 0 <= iterations <= 200:
+        raise ValueError("iterations must be an integer from 0 through 200")
+    lam, mu = float(lam), float(mu)
+    if not math.isfinite(lam) or not math.isfinite(mu) or not 0 < lam < 1 or not -1 < mu < 0 or mu >= -lam:
+        raise ValueError("lam must be in (0, 1), mu in (-1, 0), and mu less than -lam")
+    positions = [tuple(vertex) for vertex in mesh.vertices]
+    neighbours = vertex_neighbours(mesh)
+    for _ in range(iterations):
+        for factor in (lam, mu):
+            updated = []
+            for index, vertex in enumerate(positions):
+                if neighbours[index]:
+                    average = tuple(sum(positions[n][axis] for n in neighbours[index]) / len(neighbours[index]) for axis in range(3))
+                    updated.append(tuple(vertex[axis] + factor * (average[axis] - vertex[axis]) for axis in range(3)))
+                else:
+                    updated.append(vertex)
+            positions = updated
+    return Mesh(positions, mesh.faces)
+
+
+def mesh_volume(mesh: Mesh):
+    """Return the signed volume enclosed by outward-oriented triangle faces."""
+    volume = 0.0
+    for face in mesh.faces:
+        anchor = mesh.vertices[face[0]]
+        for index in range(1, len(face) - 1):
+            b, c = mesh.vertices[face[index]], mesh.vertices[face[index + 1]]
+            volume += sum(anchor[axis] * (b[(axis + 1) % 3] * c[(axis + 2) % 3] - b[(axis + 2) % 3] * c[(axis + 1) % 3]) for axis in range(3)) / 6
+    return volume
+
+
+def mesh_stats(mesh: Mesh):
+    """Return basic size, signed-volume, and boundary-edge measurements."""
+    edges = {}
+    for face in mesh.faces:
+        for first, second in zip(face, face[1:] + face[:1]):
+            edge = tuple(sorted((first, second)))
+            edges[edge] = edges.get(edge, 0) + 1
+    return {"vertex_count": len(mesh.vertices), "face_count": len(mesh.faces),
+            "volume": mesh_volume(mesh),
+            "boundary_edge_count": sum(count == 1 for count in edges.values())}
+
+
 def write_obj(mesh: Mesh, path, name: str) -> None:
     path = Path(path)
     if path.exists():

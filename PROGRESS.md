@@ -4,6 +4,10 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 16 smoothed cave surfaces complete with 182 tests passing. The measured
+  50-iteration Taubin smoothing volume change is 1.921472%. Remaining Phase 16
+  item: none for the cave surface; the lake and road meshes are already done.
+
 - Phase 17 write-back complete with the current test count. The remaining
   Phase 17 item is a saved-configuration round trip: regenerate the world
   config file that `build-world` reads from an edited build.
