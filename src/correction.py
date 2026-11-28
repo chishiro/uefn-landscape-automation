@@ -1,0 +1,97 @@
+"""Pure correction helpers for the Phase 3 spatial constraint engine."""
+
+from dataclasses import dataclass
+from typing import Iterable, Mapping
+
+from constraints import Tolerance, check_object_on_ground, check_protected, validate_world
+from surface_query import HeightmapGround
+from world_model import Bounds, ObjectRecord
+
+
+@dataclass(frozen=True)
+class CorrectionResult:
+    record: ObjectRecord
+    action: str
+    before_violations: tuple
+    after_violations: tuple
+    detail: str
+
+
+def _copy_at_z(record: ObjectRecord, z: float) -> ObjectRecord:
+    return ObjectRecord(record.id, record.kind, (record.position_cm[0], record.position_cm[1], z),
+                        record.rotation_deg, record.scale, record.pivot_offset_cm,
+                        record.footprint_half_extent_cm, record.fixed, record.depends_on, record.protected)
+
+
+def snap_to_ground(record: ObjectRecord, ground, tolerance: Tolerance,
+                   sea_level_cm: float = 0.0) -> CorrectionResult:
+    before = tuple(check_object_on_ground(record, ground, tolerance, sea_level_cm))
+    if record.fixed:
+        return CorrectionResult(record, "unresolved" if before else "none", before, before,
+                                "fixed object was not moved" if before else "already valid")
+    points = []
+    from constraints import footprint_samples
+    for x, y in footprint_samples(record, 100.0):
+        surfaces = ground.query_at(x, y)
+        if surfaces:
+            points.append(surfaces[0].height_cm)
+    if not points:
+        return CorrectionResult(record, "unresolved", before, before, "no ground under footprint")
+    target = round(sum(points) / len(points))
+    moved = _copy_at_z(record, target - record.pivot_offset_cm[2])
+    after = tuple(check_object_on_ground(moved, ground, tolerance, sea_level_cm))
+    action = "moved" if moved != record else "none"
+    return CorrectionResult(moved, action, before, after, "base snapped to mean ground height")
+
+
+def correct_object(record: ObjectRecord, ground, tolerance: Tolerance, sea_level_cm: float,
+                   protected_regions: Iterable[Bounds], allow_flatten: bool) -> CorrectionResult:
+    protected_regions = tuple(protected_regions)
+    before = tuple(check_object_on_ground(record, ground, tolerance, sea_level_cm)) + tuple(check_protected(record, protected_regions))
+    result = snap_to_ground(record, ground, tolerance, sea_level_cm)
+    after = tuple(check_object_on_ground(result.record, ground, tolerance, sea_level_cm)) + tuple(check_protected(result.record, protected_regions))
+    if after:
+        return CorrectionResult(result.record, "unresolved", before, after,
+                                "; ".join(v.detail for v in after))
+    return CorrectionResult(result.record, result.action, before, after, result.detail)
+
+
+def flatten_footprint(samples: list[list[int]], origin_xy: tuple[float, float],
+                      record_footprint: tuple[float, float], unit: float,
+                      target_height_cm: float, transform: Mapping[str, object] | None = None,
+                      *, kind: str = "tree", allow_flatten: bool = False) -> list[list[int]]:
+    """Return a copied sample grid with the footprint lowered to a target height."""
+    result = [list(row) for row in samples]
+    transform = transform or {"scale_z_cm": 128.0, "location_z_cm": 0.0}
+    scale_z = float(transform["scale_z_cm"] if "scale_z_cm" in transform else transform["scale_xyz_cm"][2])
+    location_z = float(transform.get("location_z_cm", 0.0))
+    value = max(0, min(65535, int(round(32768 + (target_height_cm - location_z) * 128 / scale_z))))
+    hx, hy = record_footprint
+    ox, oy = origin_xy
+    for row in range(len(result)):
+        for column in range(len(result[row])):
+            x, y = ox + column * unit, oy + row * unit
+            if abs(x - ox) <= hx and abs(y - oy) <= hy:
+                if kind == "building" and allow_flatten:
+                    result[row][column] = value
+                else:
+                    result[row][column] = min(result[row][column], value)
+    return result
+
+
+def correct_world(records: Iterable[ObjectRecord], samples: list[list[int]], transform: Mapping[str, object],
+                  frame, sea_level_cm: float, tolerance_by_id: Mapping[str, Tolerance],
+                  protected_regions: Iterable[Bounds]) -> dict:
+    records = list(records)
+    ground = HeightmapGround(samples, transform, frame)
+    results = [correct_object(record, ground, tolerance_by_id.get(record.id, Tolerance()),
+                              sea_level_cm, protected_regions, False) for record in records]
+    corrected = [result.record for result in results]
+    before = validate_world(records, ground, sea_level_cm, protected_regions)
+    after = validate_world(corrected, ground, sea_level_cm, protected_regions)
+    actions = {result.record.id: result.action for result in results}
+    counts = {action: sum(value == action for value in actions.values())
+              for action in ("none", "moved", "flattened", "unresolved")}
+    unresolved = [result.record.id for result in results if result.action == "unresolved"]
+    return {"actions": actions, "count": counts, "before": before, "after": after,
+            "unresolved": unresolved, "passed": after["passed"] and not unresolved}

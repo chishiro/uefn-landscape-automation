@@ -28,6 +28,13 @@ The default per-kind tolerances are design choices, not measured UEFN data:
 | rock | 80 | 30 | 0.3 | 60 | no | no |
 | bridge | 20 | 500 | 0.0 | 15 | yes | yes |
 
-Correction—moving, flattening, and re-validating—is the next Phase 3 task and
-is not implemented here. UEFN output and editor behavior have not been verified;
+## Correction
+
+Correction is separate from detection and always runs validation again afterward.
+Objects with penetration or float violations may be moved vertically so their
+base meets the rounded mean sampled ground height. Fixed objects are not moved.
+Building footprints may be flattened by lowering samples, when explicitly
+allowed; tree, rock, and other footprints never raise samples. Slope,
+submersion, protected-region, and other remaining violations are unresolved and
+remain failures. UEFN output and editor behavior have not been verified;
 generated data remains for human inspection before any manual import.
