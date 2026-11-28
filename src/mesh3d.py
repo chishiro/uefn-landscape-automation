@@ -34,6 +34,107 @@ def _quad(faces, a, b, c, d):
     faces.extend(((a, b, c), (a, c, d)))
 
 
+def _finite(values, message):
+    if any(not math.isfinite(float(value)) for value in values):
+        raise ValueError(message)
+
+
+def road_strip_mesh(path_xy_cm, heights_cm, width_cm, deck_clearance_cm):
+    points = [tuple(map(float, point)) for point in path_xy_cm]
+    heights = [float(value) for value in heights_cm]
+    width, clearance = float(width_cm), float(deck_clearance_cm)
+    if len(points) < 2 or len(points) != len(heights):
+        raise ValueError("road path needs at least two points and one height per point")
+    _finite((*[value for point in points for value in point], *heights, width, clearance),
+            "road values must be finite")
+    if any(len(point) != 2 for point in points) or width <= 0:
+        raise ValueError("road points must be XY pairs and width must be positive")
+    vertices = []
+    for index, ((x, y), height) in enumerate(zip(points, heights)):
+        if index == 0:
+            dx, dy = points[1][0] - x, points[1][1] - y
+        elif index == len(points) - 1:
+            dx, dy = x - points[index - 1][0], y - points[index - 1][1]
+        else:
+            dx = points[index + 1][0] - points[index - 1][0]
+            dy = points[index + 1][1] - points[index - 1][1]
+        length = math.hypot(dx, dy)
+        if length == 0:
+            raise ValueError("road path contains duplicate points")
+        nx, ny = -dy / length, dx / length
+        z = height + clearance
+        vertices.extend(((x + nx * width / 2, y + ny * width / 2, z),
+                         (x - nx * width / 2, y - ny * width / 2, z)))
+    faces = []
+    for index in range(len(points) - 1):
+        left, right, next_left, next_right = 2 * index, 2 * index + 1, 2 * index + 2, 2 * index + 3
+        faces.extend(((left, right, next_right), (left, next_right, next_left)))
+    return Mesh(vertices, faces)
+
+
+def bridge_deck_mesh(span_start_xyz, span_end_xyz, width_cm, thickness_cm):
+    start, end = tuple(map(float, span_start_xyz)), tuple(map(float, span_end_xyz))
+    width, thickness = float(width_cm), float(thickness_cm)
+    _finite((*start, *end, width, thickness), "bridge values must be finite")
+    if len(start) != 3 or len(end) != 3 or width <= 0 or thickness <= 0:
+        raise ValueError("bridge span and dimensions must be positive and finite")
+    axis = tuple(end[i] - start[i] for i in range(3))
+    length = math.sqrt(sum(value * value for value in axis))
+    if length == 0:
+        raise ValueError("bridge span length must be positive")
+    axis = tuple(value / length for value in axis)
+    side = (-axis[1], axis[0], 0.0)
+    side_length = math.sqrt(sum(value * value for value in side))
+    if side_length == 0:
+        side = (1.0, 0.0, 0.0)
+    else:
+        side = tuple(value / side_length for value in side)
+    up = (axis[1] * side[2] - axis[2] * side[1], axis[2] * side[0] - axis[0] * side[2], axis[0] * side[1] - axis[1] * side[0])
+    vertices = []
+    for point in (start, end):
+        for side_sign, up_sign in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            vertices.append(tuple(point[i] + side_sign * side[i] * width / 2 + up_sign * up[i] * thickness / 2 for i in range(3)))
+    faces = [(0, 3, 2), (0, 2, 1), (4, 5, 6), (4, 6, 7),
+             (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5),
+             (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]
+    return Mesh(vertices, faces)
+
+
+def lake_surface_mesh(lake_cells, level_cm, cell_cm, origin_xy_cm):
+    cells = set(tuple(cell) for cell in lake_cells)
+    level, cell = float(level_cm), float(cell_cm)
+    origin = tuple(map(float, origin_xy_cm))
+    _finite((*origin, level, cell), "lake values must be finite")
+    if cell <= 0 or any(len(item) != 2 for item in cells):
+        raise ValueError("lake cell size must be positive and cells must be row/column pairs")
+    vertices, faces, vertex_map = [], [], {}
+    def vertex(point):
+        if point not in vertex_map:
+            vertex_map[point] = len(vertices); vertices.append(point)
+        return vertex_map[point]
+    for row, column in sorted(cells):
+        x, y = origin[0] + column * cell, origin[1] + row * cell
+        ids = [vertex((x, y, level)), vertex((x + cell, y, level)),
+               vertex((x + cell, y + cell, level)), vertex((x, y + cell, level))]
+        _quad(faces, ids[0], ids[3], ids[2], ids[1])
+    return Mesh(vertices, faces)
+
+
+def shore_loop(lake_cells):
+    cells = set(tuple(cell) for cell in lake_cells)
+    segments = []
+    for row, column in sorted(cells):
+        edges = [((column, row), (column + 1, row)),
+                 ((column + 1, row), (column + 1, row + 1)),
+                 ((column + 1, row + 1), (column, row + 1)),
+                 ((column, row + 1), (column, row))]
+        neighbours = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
+        for edge, neighbour in zip(edges, neighbours):
+            if neighbour not in cells:
+                segments.append(edge)
+    return segments
+
+
 def parametric_building(width_cm, depth_cm, height_cm, roof_height_cm, origin_xyz):
     width, depth, height, roof = map(float, (width_cm, depth_cm, height_cm, roof_height_cm))
     if width <= 0 or depth <= 0 or height <= 0 or roof < 0:

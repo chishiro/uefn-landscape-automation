@@ -17,5 +17,24 @@ distance and can feed the voxel boundary builder. `write_obj` writes a new
 Wavefront OBJ with 1-based face indices and refuses to overwrite an existing
 file.
 
+## Roads and bridges
+
+`road_strip_mesh` creates a flat, upward-facing strip along a polyline, with
+the requested width and deck clearance. `bridge_deck_mesh` creates a closed
+rectangular-prism deck between two 3D span endpoints. `shore_loop` returns
+the boundary edges of a lake-cell set as XY segments, suitable for a line-only
+OBJ or outline checks.
+
+Road and bridge meshes are geometry only: they do not perform slope-aware cut
+or fill, terrain grading, collision work, or route generation.
+
+## Lakes
+
+`lake_surface_mesh` creates one shared-vertex quad per lake cell at a constant
+water level. It emits flat tops only; no lake bed or side walls are produced.
+
+All road, bridge, and lake meshes are offline OBJ geometry and none has been
+verified in UEFN.
+
 These are offline geometry outputs only. No UEFN asset is created, imported,
 edited, or verified.
