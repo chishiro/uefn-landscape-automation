@@ -4,6 +4,11 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 17 selection, movement, undo/redo, edited-world export and
+  validate-world-edit validation are complete with 167 tests passing. Remaining
+  Phase 17 items: write the edited document back into a build through the
+  existing incremental update, and a saved configuration round trip.
+
 - Phase 17 first increment (local preview) complete: dependency-free offline 3D
   HTML previews and CLI coverage are implemented with 165 tests passing. Next
   Phase 17 items: selecting and moving objects in the preview with a saved
