@@ -15,10 +15,6 @@ def export_package(build_output_dir, package_dir):
     for name in names: shutil.copy2(source / name, package / name)
     sidecar = source / "sidecar.json"
     sidecar_hash = hashlib.sha256(sidecar.read_bytes()).hexdigest() if sidecar.exists() else None
-    manifest = {"schema_version": 1, "source_sidecar_sha256": sidecar_hash,
-                "verified_in_uefn": False, "files": {name: {"size": (package/name).stat().st_size,
-                "sha256": hashlib.sha256((package/name).read_bytes()).hexdigest()} for name in names}}
-    (package / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (package / "UEFN_IMPORT.md").write_text("""# UEFN import checklist
 
 - Import `heightmap.png` as a 16-bit grayscale heightmap into the existing Landscape with the same transform.
@@ -28,6 +24,11 @@ def export_package(build_output_dir, package_dir):
 
 Nothing was verified in UEFN. Verified in UEFN: false.
 """, encoding="utf-8")
+    names.append("UEFN_IMPORT.md")
+    manifest = {"schema_version": 1, "source_sidecar_sha256": sidecar_hash,
+                "verified_in_uefn": False, "files": {name: {"size": (package/name).stat().st_size,
+                "sha256": hashlib.sha256((package/name).read_bytes()).hexdigest()} for name in names}}
+    (package / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 def verify_package(package_dir):
@@ -37,4 +38,7 @@ def verify_package(package_dir):
         path = package / name
         actual = path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == expected["sha256"] and path.stat().st_size == expected["size"]
         files[name] = {"status": "ok" if actual else "mismatch"}
-    return {"schema_version": 1, "files": files, "passed": all(item["status"] == "ok" for item in files.values())}
+    required = {"heightmap.png", "objects.json", "report.json", "UEFN_IMPORT.md"}
+    listed = set(manifest.get("files", {}))
+    passed = manifest.get("schema_version") == 1 and bool(listed) and required <= listed and all(item["status"] == "ok" for item in files.values())
+    return {"schema_version": manifest.get("schema_version"), "files": files, "passed": passed}

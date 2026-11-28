@@ -28,6 +28,13 @@ TOLERANCES_BY_KIND = {
     "bridge": Tolerance(20, 500, 0.0, 15, True, True),
 }
 
+def resolve_tolerance(kind: str, overrides: Mapping[str, object] | None = None) -> Tolerance:
+    base = TOLERANCES_BY_KIND.get(kind, Tolerance())
+    values = {name: getattr(base, name) for name in Tolerance.__dataclass_fields__}
+    if overrides:
+        values.update({name: value for name, value in overrides.items() if name in values})
+    return Tolerance(**values)
+
 
 @dataclass(frozen=True)
 class Violation:
@@ -46,13 +53,17 @@ def footprint_samples(record: ObjectRecord, step_cm: float) -> list[tuple[float,
     angle = math.radians(record.rotation_deg[2])
     cos_a, sin_a = math.cos(angle), math.sin(angle)
     x, y, _ = record.position_cm
+    x += record.pivot_offset_cm[0]
+    y += record.pivot_offset_cm[1]
+    hx *= record.scale[0]
+    hy *= record.scale[1]
     radius = math.hypot(hx, hy)
-    count = math.ceil((2 * radius) / step_cm)
-    start = -count * step_cm / 2
+    nx, ny = math.ceil((2 * hx) / step_cm), math.ceil((2 * hy) / step_cm)
     points = []
-    for ix in range(count + 1):
-        for iy in range(count + 1):
-            local_x, local_y = start + ix * step_cm, start + iy * step_cm
+    for ix in range(nx + 1):
+        for iy in range(ny + 1):
+            local_x = -hx + (2 * hx * ix / nx if nx else 0)
+            local_y = -hy + (2 * hy * iy / ny if ny else 0)
             rotated_x = local_x * cos_a - local_y * sin_a
             rotated_y = local_x * sin_a + local_y * cos_a
             # Test the grid point in the object's unrotated local rectangle.
@@ -113,7 +124,8 @@ def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
 
 def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
     base = record.position_cm[2] + record.pivot_offset_cm[2]
-    return base, base + record.scale[2]
+    top = base + record.height_cm
+    return min(base, top), max(base, top)
 
 
 def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[str, Tolerance] | None = None) -> list[Violation]:
@@ -131,7 +143,7 @@ def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[s
             a_min_z, a_max_z = _z_bounds(record)
             b_min_z, b_max_z = _z_bounds(other)
             overlap_z = min(a_max_z, b_max_z) - max(a_min_z, b_min_z)
-            if overlap_x > 0 and overlap_y > 0 and overlap_z > 0:
+            if overlap_x > 0 and overlap_y > 0 and overlap_z >= 0:
                 depth = min(overlap_x, overlap_y)
                 violations.append(Violation(record.id, "collision", depth, 0.0,
                                             f"overlaps object {other.id}"))
@@ -152,11 +164,11 @@ def check_protected(record: ObjectRecord, protected_regions: Iterable[Bounds]) -
 
 
 def validate_world(records: Iterable[ObjectRecord], ground, sea_level_cm: float,
-                   protected_regions: Iterable[Bounds]) -> dict:
+                   protected_regions: Iterable[Bounds], tolerance_overrides: Mapping[str, Mapping[str, object]] | None = None) -> dict:
     records = list(records)
     violations: dict[str, list[Violation]] = {record.id: [] for record in records}
     for record in records:
-        tolerance = TOLERANCES_BY_KIND.get(record.kind, Tolerance())
+        tolerance = resolve_tolerance(record.kind, (tolerance_overrides or {}).get(record.kind))
         violations[record.id].extend(check_object_on_ground(record, ground, tolerance, sea_level_cm))
         violations[record.id].extend(check_protected(record, protected_regions))
     for violation in check_collisions(records):

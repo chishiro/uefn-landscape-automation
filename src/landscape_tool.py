@@ -20,6 +20,7 @@ from terrain_generator import TERRAIN_DEFAULTS, generate_heightmap
 from world_model import Frame, WorldRecord
 from constraints import TOLERANCES_BY_KIND
 from incremental import apply_update, plan_dict, plan_update
+from coords import sample_to_cm
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
 RECOMMENDED_DIMENSIONS = (505, 1009)
@@ -639,7 +640,9 @@ def _run_update_world(args):
     (output / "update_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (output / "update_report.md").write_text("# Incremental update report\n\n" +
         f"- Changed cells: {result['plan'].changed_cell_count}\n- Affected objects: {len(result['plan'].affected_ids) + len(result['plan'].fixed_affected_ids)}\n- Passed after update: {result['after']['passed']}\n\nManual UEFN import is not verified.\n", encoding="utf-8")
-    print(json.dumps({"status": "PASS", "output_dir": str(output)}, ensure_ascii=False))
+    print(json.dumps({"status": "PASS" if result["after"]["passed"] else "FAIL", "output_dir": str(output)}, ensure_ascii=False))
+    if not result["after"]["passed"]:
+        raise ValueError("update validation failed")
 
 
 def main(argv=None) -> int:

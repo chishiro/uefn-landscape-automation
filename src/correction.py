@@ -20,7 +20,7 @@ class CorrectionResult:
 def _copy_at_z(record: ObjectRecord, z: float) -> ObjectRecord:
     return ObjectRecord(record.id, record.kind, (record.position_cm[0], record.position_cm[1], z),
                         record.rotation_deg, record.scale, record.pivot_offset_cm,
-                        record.footprint_half_extent_cm, record.fixed, record.depends_on, record.protected)
+                        record.footprint_half_extent_cm, record.fixed, record.depends_on, record.protected, record.height_cm)
 
 
 def snap_to_ground(record: ObjectRecord, ground, tolerance: Tolerance,
@@ -48,8 +48,28 @@ def correct_object(record: ObjectRecord, ground, tolerance: Tolerance, sea_level
                    protected_regions: Iterable[Bounds], allow_flatten: bool) -> CorrectionResult:
     protected_regions = tuple(protected_regions)
     before = tuple(check_object_on_ground(record, ground, tolerance, sea_level_cm)) + tuple(check_protected(record, protected_regions))
+    if record.fixed or record.protected:
+        return CorrectionResult(record, "unresolved" if before else "none", before, before, "protected or fixed object was not moved")
     result = snap_to_ground(record, ground, tolerance, sea_level_cm)
     after = tuple(check_object_on_ground(result.record, ground, tolerance, sea_level_cm)) + tuple(check_protected(result.record, protected_regions))
+    if allow_flatten and any(v.kind == "slope" for v in after):
+        from constraints import footprint_samples
+        frame = ground.frame
+        ox, oy = frame.origin_xy_cm
+        samples = [list(row) for row in ground.samples]
+        points = footprint_samples(result.record, frame.unit_cm)
+        cells = [(round((x - ox) / frame.unit_cm), round((y - oy) / frame.unit_cm)) for x, y in points]
+        heights = [ground.query_at(x, y)[0].height_cm for x, y in points if ground.query_at(x, y)]
+        if heights:
+            target = round(sum(heights) / len(heights))
+            transform = ground.transform
+            flattened = flatten_footprint(samples, (ox, oy), result.record.position_cm[:2], frame.unit_cm,
+                                           target, transform, kind=result.record.kind, allow_flatten=True)
+            flat_ground = HeightmapGround(flattened, transform, frame)
+            flat_after = tuple(check_object_on_ground(result.record, flat_ground, tolerance, sea_level_cm)) + tuple(check_protected(result.record, protected_regions))
+            if not flat_after:
+                return CorrectionResult(result.record, "flattened", before, flat_after, "footprint flattened and slope rechecked")
+            after = flat_after
     if after:
         return CorrectionResult(result.record, "unresolved", before, after,
                                 "; ".join(v.detail for v in after))
@@ -81,11 +101,11 @@ def flatten_footprint(samples: list[list[int]], origin_xy: tuple[float, float],
 
 def correct_world(records: Iterable[ObjectRecord], samples: list[list[int]], transform: Mapping[str, object],
                   frame, sea_level_cm: float, tolerance_by_id: Mapping[str, Tolerance],
-                  protected_regions: Iterable[Bounds]) -> dict:
+                  protected_regions: Iterable[Bounds], allow_flatten: bool = False) -> dict:
     records = list(records)
     ground = HeightmapGround(samples, transform, frame)
     results = [correct_object(record, ground, tolerance_by_id.get(record.id, Tolerance()),
-                              sea_level_cm, protected_regions, False) for record in records]
+                              sea_level_cm, protected_regions, allow_flatten) for record in records]
     corrected = [result.record for result in results]
     before = validate_world(records, ground, sea_level_cm, protected_regions)
     after = validate_world(corrected, ground, sea_level_cm, protected_regions)

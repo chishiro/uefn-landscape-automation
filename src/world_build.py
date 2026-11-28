@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
-from constraints import TOLERANCES_BY_KIND, validate_world
+from constraints import resolve_tolerance, validate_world
 from correction import correct_world
 from heightmap_png import write_grayscale8, write_heightmap, write_rgb
 from hydrology import fill_depressions, flow_direction, flow_accumulation, extract_rivers, lake_mask, carve_rivers, water_surfaces
@@ -19,6 +20,7 @@ from biomes import classify_cells, slope_deg, water_distance_m, _COLOURS
 from settlements import place_settlement
 from erosion import thermal_erosion
 from waterfalls import find_waterfalls
+from coords import sample_to_cm
 
 
 def _bounds(value):
@@ -42,6 +44,31 @@ def _preview(samples, objects, frame):
 
 
 def build_world(config: dict, output_dir: str | Path) -> dict:
+    if not isinstance(config, dict):
+        raise ValueError("world config must be an object")
+    for key in ("width", "height", "seed", "terrain", "transform"):
+        if key not in config:
+            raise ValueError(f"world config missing {key}")
+    if not isinstance(config["placements"], list) if "placements" in config else False:
+        raise ValueError("placements must be an array")
+    transform = config["transform"]
+    if not isinstance(transform, dict):
+        raise ValueError("transform must be an object")
+    for name in ("origin_xy_cm", "scale_xyz_cm"):
+        value = transform.get(name)
+        expected = 2 if name == "origin_xy_cm" else 3
+        if not isinstance(value, (list, tuple)) or len(value) != expected:
+            raise ValueError(f"transform.{name} must contain {expected} values")
+        if any(isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item) for item in value):
+            raise ValueError(f"transform.{name} must contain finite numbers")
+    if any(float(value) <= 0 for value in transform["scale_xyz_cm"]):
+        raise ValueError("transform.scale_xyz_cm values must be positive")
+    if "bounds_xy" in config:
+        bounds_values = config["bounds_xy"]
+        if not isinstance(bounds_values, list) or len(bounds_values) not in (4, 6):
+            raise ValueError("bounds_xy must contain 4 or 6 values")
+        if any(isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item) for item in bounds_values):
+            raise ValueError("bounds_xy must contain finite numbers")
     output = Path(output_dir)
     if output.exists() and any(output.iterdir()):
         raise ValueError("output directory must not exist or must be empty")
@@ -90,14 +117,15 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     ground = HeightmapGround(samples, {"scale_xyz_cm": transform["scale_xyz_cm"], "location_z_cm": transform["location_z_cm"]}, frame)
     protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
     bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
-    objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, config["sea_level_sample"], protected, frame=frame)
+    sea_level_cm = sample_to_cm(config["sea_level_sample"], transform["location_z_cm"], transform["scale_xyz_cm"][2])
+    objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, sea_level_cm, protected, frame=frame)
     settlements_report = None
     if "settlements" in config:
         settlement_items = []
         settlement_index = 1
         for index, item in enumerate(config["settlements"]):
             records, summary = place_settlement(ground, item["center_xy"], item["radius_cm"], item["house_count"],
-                                                config["seed"] + index, config["sea_level_sample"], protected,
+                                                config["seed"] + index, sea_level_cm, protected,
                                                 item.get("min_spacing_cm", 500.0))
             records = [record.__class__(f"settlement-building-{settlement_index + offset:04d}", record.kind,
                                         record.position_cm, record.rotation_deg, record.scale, record.pivot_offset_cm,
@@ -109,16 +137,19 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         settlements_report = {"settlements": settlement_items,
                               "requested": sum(item["requested"] for item in settlement_items),
                               "placed": sum(item["placed"] for item in settlement_items)}
-    before = validate_world(objects, ground, config["sea_level_sample"], protected)
-    corrected = correct_world(objects, samples, transform, frame, config["sea_level_sample"], {record.id: TOLERANCES_BY_KIND.get(record.kind) for record in objects}, protected)
+    tolerance_overrides = config.get("tolerance_overrides", {})
+    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides)
+    corrected = correct_world(objects, samples, transform, frame, sea_level_cm,
+                              {record.id: resolve_tolerance(record.kind, tolerance_overrides.get(record.kind)) for record in objects},
+                              protected, bool(config.get("allow_flatten", False)))
     final_objects = corrected.get("records", objects)
-    after = validate_world(final_objects, ground, config["sea_level_sample"], protected)
+    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides)
     world = WorldRecord(frame, final_objects)
     write_heightmap(output / "heightmap.png", samples)
     write_rgb(output / "preview.png", _preview(samples, final_objects, frame), config["width"])
     (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
     report = {"placement": placement, "before_validation": before, "after_validation": after,
-              "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
+              "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"] and placement["unplaced"] == 0 and not corrected["unresolved"]}
     if erosion_settings is not None: report["erosion"] = dict(erosion_settings)
     biomes_report = None
     if "biomes" in config:
@@ -127,7 +158,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         water_mask = [[value <= config["sea_level_sample"] for value in row] for row in samples]
         distances = water_distance_m(water_mask, transform.get("unit_cm", 100.0) / 100)
         slopes = slope_deg(heights_m, (transform["scale_xyz_cm"][0] / 100, transform["scale_xyz_cm"][1] / 100))
-        labels, counts = classify_cells(heights_m, slopes, distances, config["sea_level_sample"] * transform["scale_xyz_cm"][2] / 128 / 100, settings.get("elevation_bands", {}), settings.get("moisture"))
+        labels, counts = classify_cells(heights_m, slopes, distances, sea_level_cm / 100, settings.get("elevation_bands", {}), settings.get("moisture"))
         rows = [bytes(channel for label in row for channel in _COLOURS[label]) for row in labels]
         write_rgb(output / "biomes.png", rows, config["width"])
         biomes_report = {"counts": counts, "thresholds": settings.get("elevation_bands", {}), "distance_no_water_value_m": 1e9}

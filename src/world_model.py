@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import Enum
+import math
 import re
 from typing import Any
 
@@ -11,6 +12,8 @@ _ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _tuple(values: Any, length: int, name: str) -> tuple[float, ...]:
+    if not isinstance(values, (list, tuple)):
+        raise ValueError(f"{name} must be a sequence")
     result = tuple(float(value) for value in values)
     if len(result) != length:
         raise ValueError(f"{name} must contain {length} values")
@@ -93,21 +96,35 @@ class ObjectRecord:
     fixed: bool = False
     depends_on: tuple[str, ...] = ()
     protected: bool = False
+    height_cm: float = 0.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not self.id or not _ID_RE.fullmatch(self.id):
             raise ValueError("id must be a non-empty string containing only letters, digits, dash, or underscore")
         object.__setattr__(self, "position_cm", _tuple(self.position_cm, 3, "position_cm"))
+        if any(not math.isfinite(value) for value in self.position_cm):
+            raise ValueError("position_cm must contain finite numbers")
         object.__setattr__(self, "rotation_deg", _tuple(self.rotation_deg, 3, "rotation_deg"))
+        if any(not math.isfinite(value) for value in self.rotation_deg):
+            raise ValueError("rotation_deg must contain finite numbers")
         scale = _tuple(self.scale, 3, "scale")
         if any(value <= 0 for value in scale):
             raise ValueError("scale values must be positive")
+        if any(not math.isfinite(value) for value in scale):
+            raise ValueError("scale values must be finite")
         object.__setattr__(self, "scale", scale)
         object.__setattr__(self, "pivot_offset_cm", _tuple(self.pivot_offset_cm, 3, "pivot_offset_cm"))
+        if any(not math.isfinite(value) for value in self.pivot_offset_cm):
+            raise ValueError("pivot_offset_cm must contain finite numbers")
         extent = _tuple(self.footprint_half_extent_cm, 2, "footprint_half_extent_cm")
+        if any(not math.isfinite(value) for value in extent):
+            raise ValueError("footprint half extents must be finite")
         if any(value < 0 for value in extent):
             raise ValueError("footprint half extents must be non-negative")
         object.__setattr__(self, "footprint_half_extent_cm", extent)
+        if not math.isfinite(float(self.height_cm)) or float(self.height_cm) < 0:
+            raise ValueError("height_cm must be finite and non-negative")
+        object.__setattr__(self, "height_cm", float(self.height_cm))
         dependencies = tuple(self.depends_on)
         if any(not isinstance(value, str) or not value or not _ID_RE.fullmatch(value) for value in dependencies):
             raise ValueError("depends_on must contain valid object IDs")
@@ -115,8 +132,16 @@ class ObjectRecord:
 
     def bounds_xy(self) -> tuple[float, float, float, float]:
         x, y, _ = self.position_cm
-        hx, hy = self.footprint_half_extent_cm
-        return (x - hx, y - hy, x + hx, y + hy)
+        x += self.pivot_offset_cm[0]
+        y += self.pivot_offset_cm[1]
+        hx, hy = (self.footprint_half_extent_cm[i] * self.scale[i] for i in range(2))
+        angle = math.radians(self.rotation_deg[2])
+        cos_a, sin_a = math.cos(angle), math.sin(angle)
+        corners = [(sx * hx, sy * hy) for sx in (-1, 1) for sy in (-1, 1)]
+        rotated = [(x + cx * cos_a - cy * sin_a, y + cx * sin_a + cy * cos_a)
+                   for cx, cy in corners]
+        xs, ys = zip(*rotated)
+        return min(xs), min(ys), max(xs), max(ys)
 
 
 @dataclass
@@ -132,6 +157,10 @@ class WorldRecord:
         if len(ids) != len(set(ids)):
             raise ValueError("Object IDs must be unique")
         known = set(ids)
+        allowed = {"building", "tree", "rock", "bridge", "ground"}
+        unknown = sorted({record.kind for record in self.objects if record.kind not in allowed})
+        if unknown:
+            raise ValueError(f"Unknown object kind: {', '.join(unknown)}")
         missing = sorted({dependency for record in self.objects for dependency in record.depends_on if dependency not in known})
         if missing:
             raise ValueError(f"Dependencies reference unknown IDs: {', '.join(missing)}")
@@ -152,6 +181,7 @@ class WorldRecord:
                 "pivot_offset_cm": list(record.pivot_offset_cm),
                 "footprint_half_extent_cm": list(record.footprint_half_extent_cm),
                 "fixed": record.fixed, "depends_on": list(record.depends_on), "protected": record.protected,
+                "height_cm": record.height_cm,
             } for record in self.objects],
         }
 
