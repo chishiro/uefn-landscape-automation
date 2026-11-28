@@ -776,6 +776,8 @@ def main(argv=None) -> int:
     query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100)
     export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
+    static = commands.add_parser("validate-uefn-static"); static.add_argument("--package-dir", required=True)
+    settings = commands.add_parser("write-landscape-settings"); settings.add_argument("--package-dir", required=True)
     preview = commands.add_parser("preview-3d", help="Write an offline 3D build preview")
     preview.add_argument("--build-dir", required=True)
     preview.add_argument("--output", required=True)
@@ -829,6 +831,12 @@ def main(argv=None) -> int:
         elif args.command == "verify-uefn":
             from uefn_export import verify_package
             result = verify_package(args.package_dir); print(json.dumps(result)); return 0 if result["passed"] else 1
+        elif args.command == "validate-uefn-static":
+            from uefn_static import validate_package_static
+            result = validate_package_static(args.package_dir); print(json.dumps(result, indent=2)); return 0 if not any(item["severity"] == "error" for item in result["findings"]) else 1
+        elif args.command == "write-landscape-settings":
+            from uefn_static import write_landscape_settings
+            print(json.dumps(write_landscape_settings(args.package_dir), indent=2))
         elif args.command == "preview-3d":
             from preview3d import build_preview_html
             if not 16 <= args.max_grid <= 512:

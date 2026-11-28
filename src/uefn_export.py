@@ -25,9 +25,12 @@ def export_package(build_output_dir, package_dir):
 Nothing was verified in UEFN. Verified in UEFN: false.
 """, encoding="utf-8")
     names.append("UEFN_IMPORT.md")
+    config = json.loads(sidecar.read_text(encoding="utf-8")).get("config", {}) if sidecar.exists() else {}
     manifest = {"schema_version": 1, "source_sidecar_sha256": sidecar_hash,
                 "verified_in_uefn": False, "files": {name: {"size": (package/name).stat().st_size,
-                "sha256": hashlib.sha256((package/name).read_bytes()).hexdigest()} for name in names}}
+                "sha256": hashlib.sha256((package/name).read_bytes()).hexdigest()} for name in names},
+                "dimensions": {"width": config.get("width"), "height": config.get("height")},
+                "transform": config.get("transform")}
     (package / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
