@@ -49,8 +49,7 @@ an object in the same record. Unknown version numbers are rejected rather than
 silently interpreted. `to_dict()` and `from_dict()` provide the JSON-compatible
 round trip.
 
-Not implemented yet: caves, buildings, bridges, and water generation (their
-surface kinds exist, but they are not generated yet); spatial indexing,
+Not implemented yet: buildings and bridges; spatial indexing,
 collision or terrain fitting, rotation-aware footprints, object placement,
 UEFN integration, actor/proxy editing, and any automatic import or re-import
 workflow.

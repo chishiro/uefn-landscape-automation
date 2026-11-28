@@ -4,7 +4,9 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
-- Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented. Next task: Phase 6 caves.
+- Phase 6 first increment complete: capsule caves and cave floor/ceiling surfaces implemented with tests. Next task: Phase 7 roads and bridges (paths on the terrain with a maximum grade).
+
+- Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented.
 
 - Phase 4 MVP complete: placement and end-to-end world workflow added; 79 tests passed and the measured CLI run took 1.911 s. Next task: Phase 5 water.
 

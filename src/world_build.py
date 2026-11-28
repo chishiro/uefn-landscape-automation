@@ -13,6 +13,7 @@ from placement import place_objects
 from surface_query import HeightmapGround
 from terrain_generator import generate_heightmap
 from world_model import Bounds, Frame, WorldRecord
+from caves import Capsule, Cave, cave_surfaces
 
 
 def _bounds(value):
@@ -59,6 +60,16 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
                         "water_surface_count": len(lakes) + len(sea)}
     transform = config["transform"]
     frame = Frame(tuple(transform["origin_xy_cm"]), transform.get("unit_cm", 100.0))
+    caves = []
+    caves_report = None
+    if "caves" in config:
+        caves = [Cave(item["id"], tuple(Capsule(tuple(capsule["a"]), tuple(capsule["b"]), capsule["radius_cm"])
+                                      for capsule in item["capsules"]), item.get("description"))
+                 for item in config["caves"]]
+        cave_positions = cave_surfaces(caves, frame, ((u, v) for v in range(config["height"]) for u in range(config["width"])))
+        caves_report = {"cave_count": len(caves), "capsule_count": sum(len(cave.capsules) for cave in caves),
+                        "interval_count": sum(1 for surfaces in cave_positions.values() for surface in surfaces
+                                               if surface.kind.value == "cave_floor")}
     ground = HeightmapGround(samples, {"scale_xyz_cm": transform["scale_xyz_cm"], "location_z_cm": transform["location_z_cm"]}, frame)
     protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
     bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
@@ -74,9 +85,17 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     report = {"placement": placement, "before_validation": before, "after_validation": after,
               "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
     if water_report is not None: report["water"] = water_report
+    if caves_report is not None:
+        report["caves"] = caves_report
+        (output / "caves.json").write_text(json.dumps({"caves": [
+            {"id": cave.id, "description": cave.description, "capsules": [
+                {"a": list(capsule.a), "b": list(capsule.b), "radius_cm": capsule.radius_cm}
+                for capsule in cave.capsules]}
+            for cave in caves]}, indent=2) + "\n", encoding="utf-8")
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     markdown = "# World build report\n\n" + f"- Objects requested: {placement['requested']}\n- Objects placed: {placement['placed']}\n- Before violations: {sum(before['counts'].values())}\n- After violations: {sum(after['counts'].values())}\n- Passed: {after['passed']}\n"
     if water_report is not None: markdown += "\n## Water\n\n" + "\n".join(f"- {key}: {value}" for key, value in water_report.items()) + "\n"
+    if caves_report is not None: markdown += "\n## Caves\n\n" + "\n".join(f"- {key}: {value}" for key, value in caves_report.items()) + "\n"
     (output / "report.md").write_text(markdown + "\nNot verified in UEFN.\n", encoding="utf-8")
     digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
     (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
