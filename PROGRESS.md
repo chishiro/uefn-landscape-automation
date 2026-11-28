@@ -4,7 +4,7 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
-- Phase 6 first increment complete: capsule caves and cave floor/ceiling surfaces implemented with tests. Next task: Phase 7 roads and bridges (paths on the terrain with a maximum grade).
+- Phase 7 roads and bridges first increment complete: grade-limited A* paths and water-crossing bridge span records implemented with 97 tests passing. Remaining Phase 7 items are settlements and biomes. Next task: biomes from elevation, slope and water distance.
 
 - Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented.
 
