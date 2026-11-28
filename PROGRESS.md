@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 12d tiled terrain generation and streamed 16-bit PNG writing are implemented in pure Python. Tile output matches full generation across all twelve terrain types and requested tile sizes. The system Python has no NumPy (`ModuleNotFoundError`), so no NumPy path was added. The 2048 x 2048 mountains streaming measurement completed in 108.9682021999979 s; the separate 512 tracemalloc run peaked at 3,368,578 bytes. Full verification is recorded in [docs/benchmarks/phase12d_tiled.md](docs/benchmarks/phase12d_tiled.md).
+
 - Phase 18 weightmap intermediates and the user-run editor checklist are complete, with the full test count recorded by the final suite. The editor run itself is pending the user; these outputs are intermediates and were not verified in UEFN.
 
 - Phase 18 static export validation complete with 187 tests passing. This is static verification only; UEFN editor import remains unverified. Follow-ups: an editor check checklist file (manual, user-run) and weightmap output from biome labels.

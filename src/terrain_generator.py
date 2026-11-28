@@ -64,8 +64,7 @@ def fbm(x: float, y: float, seed: int, octaves: int, lacunarity: float = 2.0,
     return total / amplitude_total
 
 
-def generate_heightmap(width: int, height: int, seed: int, terrain: str,
-                       params: Mapping[str, object] | None = None) -> list[list[int]]:
+def _validate_generation(width: int, height: int, seed: int, terrain: str) -> None:
     if not isinstance(width, int) or isinstance(width, bool) or not 2 <= width <= 4096:
         raise ValueError("width must be an integer between 2 and 4096")
     if not isinstance(height, int) or isinstance(height, bool) or not 2 <= height <= 4096:
@@ -74,6 +73,40 @@ def generate_heightmap(width: int, height: int, seed: int, terrain: str,
         raise ValueError("seed must be an integer")
     if terrain not in TERRAIN_DEFAULTS:
         raise ValueError(f"unknown terrain: {terrain}")
+def _generate_cell(x, y, seed, terrain, effective):
+    base, relief = float(effective["base_sample"]), float(effective["relief_samples"])
+    frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
+    noise = fbm(x * frequency, y * frequency, seed, octaves)
+    sample = base + noise * relief
+    if terrain == "valley": sample = base + (abs(noise) * 2.0 - 1.0) * relief
+    elif terrain == "island":
+        radius = float(effective["island_radius_fraction"]); distance = math.hypot(x - .5, y - .5) / math.sqrt(.5 ** 2 + .5 ** 2)
+        falloff = max(0.0, 1.0 - distance / radius); sea = float(effective.get("sea_level_sample", 22000))
+        sample = sea - relief * .25 + (base - sea + noise * relief) * falloff
+    elif terrain == "coast": sample = base + noise * relief + x * float(effective["land_ramp_samples"])
+    elif terrain == "cliffs":
+        ridged = 0.0; frequency_step, amplitude, amplitude_total = 1.0, 1.0, 0.0
+        for octave in range(octaves):
+            ridged += (1.0 - abs(value_noise(x * frequency * frequency_step, y * frequency * frequency_step, seed + octave * 0x51ED270B))) * amplitude
+            amplitude_total += amplitude; frequency_step *= 2.0; amplitude *= .5
+        sample = base + (ridged / amplitude_total * 2.0 - 1.0) * relief
+    elif terrain == "desert": sample = base + fbm(x * frequency * float(effective["x_stretch"]), y * frequency, seed, octaves) * relief
+    elif terrain == "volcano":
+        distance = math.hypot(x - .5, y - .5) / math.sqrt(.5 ** 2 + .5 ** 2)
+        cone = max(0.0, 1.0 - distance) * float(effective["cone_samples"]); crater_radius = float(effective["crater_radius_fraction"])
+        crater = max(0.0, 1.0 - distance / crater_radius) ** 2 * float(effective["crater_samples"]); sample = base + cone - crater
+    elif terrain == "archipelago":
+        for island in range(int(effective["island_count"])):
+            cx = (_hash_lattice(island, 17, seed) + 1.0) * .5; cy = (_hash_lattice(island, 41, seed) + 1.0) * .5
+            radius = float(effective["island_radius_fraction"]); distance = math.hypot(x - cx, y - cy)
+            sample += max(0.0, 1.0 - distance / radius) ** 2 * float(effective["island_height_samples"])
+    return max(0, min(65535, int(round(sample))))
+
+
+def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_start: int, row_stop: int):
+    _validate_generation(width, height, seed, terrain)
+    if not isinstance(row_start, int) or not isinstance(row_stop, int) or not 0 <= row_start <= row_stop <= height:
+        raise ValueError("row range must be within image height")
     effective = dict(TERRAIN_DEFAULTS[terrain])
     if params is not None:
         effective.update(params)
@@ -82,55 +115,19 @@ def generate_heightmap(width: int, height: int, seed: int, terrain: str,
     width_scale = 1.0 / (width - 1)
     height_scale = 1.0 / (height - 1)
     result = []
-    for row in range(height):
+    for row in range(row_start, row_stop):
         y = row * height_scale
-        output_row = []
-        for column in range(width):
-            x = column * width_scale
-            noise = fbm(x * frequency, y * frequency, seed, octaves)
-            sample = base + noise * relief
-            if terrain == "valley":
-                sample = base + (abs(noise) * 2.0 - 1.0) * relief
-            elif terrain == "island":
-                radius = float(effective["island_radius_fraction"])
-                distance = math.hypot(x - 0.5, y - 0.5) / math.sqrt(0.5 ** 2 + 0.5 ** 2)
-                falloff = max(0.0, 1.0 - distance / radius)
-                sea = float(effective.get("sea_level_sample", 22000))
-                sample = sea - relief * 0.25 + (base - sea + noise * relief) * falloff
-            elif terrain == "seabed":
-                sample = base + noise * relief
-            elif terrain == "coast":
-                sample = base + noise * relief + x * float(effective["land_ramp_samples"])
-            elif terrain == "cliffs":
-                ridged = 0.0
-                frequency_step, amplitude, amplitude_total = 1.0, 1.0, 0.0
-                for octave in range(octaves):
-                    ridged += (1.0 - abs(value_noise(x * frequency * frequency_step,
-                                                       y * frequency * frequency_step,
-                                                       seed + octave * 0x51ED270B))) * amplitude
-                    amplitude_total += amplitude
-                    frequency_step *= 2.0
-                    amplitude *= 0.5
-                sample = base + (ridged / amplitude_total * 2.0 - 1.0) * relief
-            elif terrain == "desert":
-                sample = base + fbm(x * frequency * float(effective["x_stretch"]),
-                                     y * frequency, seed, octaves) * relief
-            elif terrain == "snow":
-                sample = base + noise * relief
-            elif terrain == "volcano":
-                distance = math.hypot(x - 0.5, y - 0.5) / math.sqrt(0.5 ** 2 + 0.5 ** 2)
-                cone = max(0.0, 1.0 - distance) * float(effective["cone_samples"])
-                crater_radius = float(effective["crater_radius_fraction"])
-                crater = max(0.0, 1.0 - distance / crater_radius) ** 2 * float(effective["crater_samples"])
-                sample = base + cone - crater
-            elif terrain == "archipelago":
-                sample = base + noise * relief
-                for island in range(int(effective["island_count"])):
-                    cx = (_hash_lattice(island, 17, seed) + 1.0) * 0.5
-                    cy = (_hash_lattice(island, 41, seed) + 1.0) * 0.5
-                    radius = float(effective["island_radius_fraction"])
-                    island_distance = math.hypot(x - cx, y - cy)
-                    sample += max(0.0, 1.0 - island_distance / radius) ** 2 * float(effective["island_height_samples"])
-            output_row.append(max(0, min(65535, int(round(sample)))))
+        output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective) for column in range(width)]
         result.append(output_row)
     return result
+
+
+def generate_heightmap(width, height, seed, terrain, params=None):
+    return generate_rows(width, height, seed, terrain, params, 0, height)
+
+
+def tile_rows(width, height, seed, terrain, params, tile_height):
+    if not isinstance(tile_height, int) or tile_height < 1:
+        raise ValueError("tile_height must be a positive integer")
+    for row_start in range(0, height, tile_height):
+        yield generate_rows(width, height, seed, terrain, params, row_start, min(height, row_start + tile_height))

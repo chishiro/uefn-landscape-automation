@@ -164,6 +164,26 @@ def write_heightmap(path: str | Path, data: list[list[int]]) -> None:
     _write_png(path, width, height, 16, 0, rows)
 
 
+def write_heightmap_streamed(path: str | Path, width: int, height: int, row_blocks) -> None:
+    """Write 16-bit grayscale PNG rows incrementally from an iterator of blocks."""
+    if width < 2 or height < 2:
+        raise ValueError("Heightmap dimensions must be at least 2x2")
+    compressor = zlib.compressobj(6)
+    encoded = bytearray()
+    rows_seen = 0
+    for block in row_blocks:
+        for row in block:
+            if len(row) != width or any(not 0 <= value <= 65535 for value in row):
+                raise ValueError("Invalid streamed heightmap row")
+            encoded.extend(compressor.compress(b"\x00" + struct.pack(f">{width}H", *row)))
+            rows_seen += 1
+    if rows_seen != height:
+        raise ValueError("Row count does not match image height")
+    encoded.extend(compressor.flush())
+    ihdr = struct.pack(">IIBBBBB", width, height, 16, 0, 0, 0, 0)
+    Path(path).write_bytes(SIGNATURE + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", bytes(encoded)) + _chunk(b"IEND", b""))
+
+
 def write_rgb(path: str | Path, rows: list[bytes], width: int) -> None:
     _write_png(path, width, len(rows), 8, 2, rows)
 
