@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "machine": {
+    "python": "3.11.8",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "total_memory_bytes": null
+  },
+  "results": [
+    {
+      "size": 512,
+      "generate_seconds": 31.978844900000695,
+      "generate_peak_bytes": 34872144,
+      "output_bytes": 101369,
+      "validate_seconds": 0.9103074000013294,
+      "status": "ok",
+      "orientation_status": "configured_not_independently_verified",
+      "repeat": 1
+    },
+    {
+      "size": 1024,
+      "generate_seconds": 133.19490020000012,
+      "generate_peak_bytes": 139460746,
+      "output_bytes": 183603,
+      "validate_seconds": 3.1093585999988136,
+      "status": "ok",
+      "orientation_status": "configured_not_independently_verified",
+      "repeat": 1
+    },
+    {
+      "size": 2048,
+      "generate_seconds": 620.848902400001,
+      "generate_peak_bytes": 558092369,
+      "output_bytes": 411194,
+      "validate_seconds": 10.782269299998006,
+      "status": "ok",
+      "orientation_status": "configured_not_independently_verified",
+      "repeat": 1
+    }
+  ]
+}

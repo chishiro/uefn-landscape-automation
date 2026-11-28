@@ -1,0 +1,67 @@
+# Roadmap: UEFN procedural world generation and placement
+
+## Final goal
+
+A user specifies a few parameters or a short natural-language request, and the system generates, edits and re-places terrain, natural features, buildings and objects for UEFN. The system keeps terrain and objects consistent: no unintended sinking, floating, collision, submersion or blocked passages.
+
+General-purpose 3D data infrastructure is not a goal in itself. Every technology choice is judged by its effect on UEFN world production: automation, production time and ease of editing.
+
+## Constraints and decisions
+
+- Backward compatibility: existing standard-library behaviour keeps working. Existing tests are not deleted or disabled.
+- New features may use mature OSS. Heavy dependencies are optional extras. NumPy and SciPy are the first candidates, because pure Python is too slow for large grids.
+- Do not re-implement established parsers, spatial indexes or geometry kernels without a documented reason.
+- CPU only. No GPU requirement.
+- UEFN: only official, supported features are relied on. Unofficial automation is not built. Anything that needs the UEFN editor to verify is marked unverified, with reproduction steps.
+- Mark which items were verified by tests and measurement, and which were not.
+- Tolerances (ground contact, penetration depth, collision accuracy) are defined per object type and tested.
+
+## Revised phases (MVP first)
+
+- **Phase 1 (current)**: baseline measurement of the existing implementation, regression checks, shared coordinate and unit conventions.
+- **Phase 2**: parametric terrain generation (plains, mountains, hills, valleys, cliffs, islands, shore, seabed) from a seed, with editing of an existing heightmap. Start with fBm and ridged noise; add erosion only if measurements justify it.
+- **Phase 3**: Spatial Constraint Engine: ground contact, floating, penetration, overlap, slope limits, submersion, protected regions. Broad-phase candidate search separated from precise checks.
+- **Phase 4**: procedural placement of trees, rocks and simple buildings, with per-type placement rules and seeded, reproducible output.
+- **MVP milestone (end of Phase 4)**: generate mountains and plains, place buildings, trees and rocks, detect and fix sinking, floating and collisions, and output a validation report.
+- **Phase 5**: lakes, rivers and sea, with consistent flow, water surface and shoreline. Water Tools integration is considered, but no double excavation.
+- **Phase 6**: caves, tunnels and underground spaces, limited to regions that need volume representation.
+- **Phase 7**: roads, bridges, settlements and biomes.
+- **Phase 8**: dependency-tracked update of affected objects only, with dry-run, diff, rollback.
+- **Phase 9**: UEFN export and import procedure, agent-facing CLI and structured JSON, 3D and 2D previews.
+- **Phase 10**: integration tests, performance evaluation, documentation.
+
+Each phase must deliver something that works on its own.
+
+## Completion criteria (final)
+
+1. Terrain of several types can be generated from parameters.
+2. Partial edits of existing terrain are possible.
+3. Lakes, rivers and sea can be generated and edited.
+4. Caves, tunnels and underground spaces can be generated.
+5. Buildings, trees, rocks, roads and bridges can be generated or placed.
+6. Sinking, floating and collisions are detected and fixed.
+7. Changes to terrain update the affected objects.
+8. The same settings and seed reproduce the same world.
+9. Before and after previews and a validation report are produced.
+10. UEFN output and a reproducible import procedure are provided.
+11. Backward compatibility is kept.
+12. Performance is measured, not estimated.
+13. An agent can operate the world through the CLI or the API.
+
+## Completed
+
+See [PROGRESS.md](PROGRESS.md).
+
+## Additional requirements (approved)
+
+- **Shared spatial model (Phase 1)**: one model for coordinate system, origin, units and transforms; surface types (ground, cave floor, wall, ceiling, building floor and roof, bridge deck, water surface, lake or sea bed); object position, rotation, scale and pivot; bounding box, footprint and collision geometry; a unique ID per object; dependencies between objects; fixed objects and protected regions; changed regions for incremental update; versioned data format. Interfaces must be extensible, but future features are not built ahead of need.
+- **Surface abstraction**: ground height is never read from a heightmap alone. Queries select the surface explicitly, because several surfaces can exist at one XY position.
+- **Constraint engine (Phase 3)**: contact is judged from the object shape, footprint, pivot, rotation, scale and terrain slope. Quantities reported: maximum penetration depth, maximum float distance, contact area ratio, slope angle, object-to-object collisions, submersion, protected region intrusion. Tolerances are configurable per object type. Detection, correction and re-validation are separate steps. Uncorrectable violations are reported as failures.
+- **MVP workflow (end of Phase 4)**: 1) generate mountains or plains from a config file; 2) generate or place buildings, trees and rocks; 3) detect penetration, floating and collisions; 4) correct by moving or flattening; 5) re-validate after correction; 6) produce 2D and simple 3D previews; 7) export 16-bit PNG, required meshes and placement data; 8) provide an UEFN import procedure; 9) confirm reproduction from the same config and seed. Anything not verified in UEFN is not counted as verified.
+- **Editing as a primary use case**: the config file is the design source of truth. Generated PNGs and meshes are outputs, not the source. The design must support changing mountain height, building size, forest density, lake size, river path and cave structure, while keeping IDs and placements of unaffected objects stable. Non-destructive editing, incremental update, undo and redo, and rollback are design goals for later phases.
+- **Success metric**: reduction of world production and editing time in UEFN, and spatial consistency of the generated world. The number of supported 3D formats is not a metric.
+- Continue the baseline measurement without interruption. Keep ROADMAP.md and PROGRESS.md up to date. Prioritise a working MVP over broad design. Optimise based on measurements only.
+
+## Next concrete task
+
+Finish Phase 1: record the stage 1 benchmark in `docs/benchmarks/baseline.md`, add the shared spatial model design (with code and tests), then start Phase 2 with a seeded parametric heightmap generator.
