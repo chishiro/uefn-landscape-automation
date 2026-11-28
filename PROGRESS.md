@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 18 weightmap intermediates and the user-run editor checklist are complete, with the full test count recorded by the final suite. The editor run itself is pending the user; these outputs are intermediates and were not verified in UEFN.
+
 - Phase 18 static export validation complete with 187 tests passing. This is static verification only; UEFN editor import remains unverified. Follow-ups: an editor check checklist file (manual, user-run) and weightmap output from biome labels.
 
 - Phase 16 smoothed cave surfaces complete with 182 tests passing. The measured

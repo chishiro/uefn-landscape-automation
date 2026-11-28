@@ -778,6 +778,8 @@ def main(argv=None) -> int:
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
     static = commands.add_parser("validate-uefn-static"); static.add_argument("--package-dir", required=True)
     settings = commands.add_parser("write-landscape-settings"); settings.add_argument("--package-dir", required=True)
+    weights = commands.add_parser("export-weightmaps"); weights.add_argument("--build-dir", required=True); weights.add_argument("--output-dir", required=True)
+    checklist = commands.add_parser("write-editor-checklist"); checklist.add_argument("--package-dir", required=True)
     preview = commands.add_parser("preview-3d", help="Write an offline 3D build preview")
     preview.add_argument("--build-dir", required=True)
     preview.add_argument("--output", required=True)
@@ -837,6 +839,26 @@ def main(argv=None) -> int:
         elif args.command == "write-landscape-settings":
             from uefn_static import write_landscape_settings
             print(json.dumps(write_landscape_settings(args.package_dir), indent=2))
+        elif args.command == "export-weightmaps":
+            from biomes import BIOMES, _COLOURS
+            from heightmap_png import _chunks
+            build = Path(args.build_dir); image = build / "biomes.png"
+            if not image.is_file(): raise ValueError("build has no biomes output (biomes.png)")
+            chunks = dict(_chunks(image.read_bytes()))
+            import struct, zlib
+            width, height, depth, colour, *_ = struct.unpack(">IIBBBBB", chunks[b"IHDR"])
+            if depth != 8 or colour != 2: raise ValueError("biomes.png is not an 8-bit RGB PNG")
+            raw = zlib.decompress(chunks[b"IDAT"]); stride = width * 3
+            labels = []
+            reverse = {value: name for name, value in _COLOURS.items()}
+            for row in range(height):
+                data = raw[row * (stride + 1) + 1:row * (stride + 1) + 1 + stride]
+                labels.append([reverse.get(tuple(data[i:i + 3]), "unassigned") for i in range(0, stride, 3)])
+            from weightmap import export_weightmaps
+            print(json.dumps(export_weightmaps(labels, BIOMES, args.output_dir), indent=2))
+        elif args.command == "write-editor-checklist":
+            from uefn_checklist import write_editor_checklist
+            print(json.dumps(write_editor_checklist(args.package_dir), indent=2))
         elif args.command == "preview-3d":
             from preview3d import build_preview_html
             if not 16 <= args.max_grid <= 512:
