@@ -28,6 +28,19 @@ The `SurfaceKind` enum names the planned surface categories: ground, cave floor,
 cave wall, cave ceiling, building floor, building roof, bridge deck, water
 surface, and water bed.
 
+## Surface queries
+
+`surface_query.SurfaceSet` stores one or more surfaces at each local grid
+position and queries them using world centimetres through a `Frame`. Results
+are ordered from lowest to highest; callers can filter by kind, height, and
+standability, or select the nearest standable surface to a reference height.
+`HeightmapGround` adapts a 16-bit sample grid into ground surfaces and computes
+unit, Z-up normals from the configured transform.
+
+Configuration files may include the optional top-level `world_model_version`.
+If present, it must be `1`; absent keys retain the existing configuration
+behaviour.
+
 ## Version rule
 
 Serialized `WorldRecord` data includes `version`, currently `1`, plus a frame
@@ -36,6 +49,8 @@ an object in the same record. Unknown version numbers are rejected rather than
 silently interpreted. `to_dict()` and `from_dict()` provide the JSON-compatible
 round trip.
 
-Not implemented yet: spatial indexing, collision or terrain fitting, rotation-aware
-footprints, object placement, UEFN integration, actor/proxy editing, and any
-automatic import or re-import workflow.
+Not implemented yet: caves, buildings, bridges, and water generation (their
+surface kinds exist, but they are not generated yet); spatial indexing,
+collision or terrain fitting, rotation-aware footprints, object placement,
+UEFN integration, actor/proxy editing, and any automatic import or re-import
+workflow.

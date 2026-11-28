@@ -54,6 +54,8 @@ def load_config(path: str | Path) -> dict[str, Any]:
     raw = _object(json.loads(Path(path).read_text(encoding="utf-8")), "config")
     if raw.get("schema_version") != 1:
         raise ValueError("schema_version must be 1")
+    if "world_model_version" in raw and raw["world_model_version"] != 1:
+        raise ValueError("world_model_version must be 1 when provided")
     input_config = _object(raw.get("input", {}), "input")
     if not isinstance(input_config.get("allow_8bit_scaling", False), bool):
         raise ValueError("input.allow_8bit_scaling must be bool")
