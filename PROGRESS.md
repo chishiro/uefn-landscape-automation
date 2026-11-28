@@ -4,7 +4,7 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
-- Phase 7 complete: roads, bridges, biomes and settlements implemented with 101 tests passing. Next task: Phase 8 incremental update (affected-object detection after an edit of terrain or water).
+- Phase 8 complete: incremental affected-object updates, dependency closure, fixed-object revalidation, dry-run planning and update reports implemented. Next task: Phase 9 UEFN export package (16-bit heightmap, placement data, import checklist) as one versioned folder.
 
 - Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented.
 
