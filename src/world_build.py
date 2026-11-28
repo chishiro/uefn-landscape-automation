@@ -17,6 +17,8 @@ from caves import Capsule, Cave, cave_surfaces
 from roads import build_roads
 from biomes import classify_cells, slope_deg, water_distance_m, _COLOURS
 from settlements import place_settlement
+from erosion import thermal_erosion
+from waterfalls import find_waterfalls
 
 
 def _bounds(value):
@@ -46,6 +48,10 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     terrain = config["terrain"]
     samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"], terrain.get("params"))
+    erosion_settings = config.get("erosion")
+    if erosion_settings is not None:
+        samples = thermal_erosion(samples, config["transform"].get("unit_cm", 100.0),
+                                   erosion_settings["talus_deg"], erosion_settings["iterations"], erosion_settings["rate"])
     water = config.get("water", {})
     water_report = None
     water_cells = set()
@@ -54,6 +60,11 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         directions = flow_direction(filled)
         accumulation = flow_accumulation(filled, directions)
         rivers = extract_rivers(accumulation, int(water.get("river_threshold_cells", 999999999)))
+        waterfalls = []
+        if water.get("waterfalls", False):
+            heights_m = [[value * config["transform"]["scale_xyz_cm"][2] / 128 / 100 for value in row] for row in filled]
+            waterfalls = find_waterfalls(rivers, heights_m, directions, config["transform"].get("unit_cm", 100.0) / 100,
+                                         float(water.get("min_drop_m", 5)), config["width"])
         lakes, lake_levels = lake_mask(samples, filled, float(water.get("sea_level_sample", config["sea_level_sample"])), config["transform"].get("unit_cm", 100.0))
         samples = carve_rivers(samples, rivers, int(water.get("river_depth_samples", 0)))
         sea = {(r, c) for r, row in enumerate(samples) for c, value in enumerate(row)
@@ -63,6 +74,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         write_grayscale8(output / "water_mask.png", [bytes(row) for row in mask], config["width"])
         water_report = {"lake_cells": len(lakes), "river_cells": len(rivers), "sea_cells": len(sea),
                         "water_surface_count": len(lakes) + len(sea)}
+        if water.get("waterfalls", False): water_report["waterfalls"] = waterfalls
     transform = config["transform"]
     frame = Frame(tuple(transform["origin_xy_cm"]), transform.get("unit_cm", 100.0))
     caves = []
@@ -107,6 +119,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
     report = {"placement": placement, "before_validation": before, "after_validation": after,
               "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
+    if erosion_settings is not None: report["erosion"] = dict(erosion_settings)
     biomes_report = None
     if "biomes" in config:
         settings = config["biomes"] if isinstance(config["biomes"], dict) else {}
