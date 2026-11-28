@@ -645,6 +645,51 @@ def _run_update_world(args):
         raise ValueError("update validation failed")
 
 
+def _atomic_json_write(path: Path, data: dict[str, Any]) -> None:
+    import tempfile
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent,
+                                     prefix=f".{path.name}.", suffix=".tmp", delete=False) as handle:
+        temporary = Path(handle.name)
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    temporary.replace(path)
+
+
+def _run_edit_features(args):
+    from feature_history import FeatureHistory
+    features_path = Path(args.features)
+    history_path = Path(args.history)
+    if history_path.exists():
+        history = FeatureHistory.from_dict(json.loads(history_path.read_text(encoding="utf-8")))
+    elif features_path.exists():
+        from features import FeatureSet
+        history = FeatureHistory(FeatureSet.from_dict(json.loads(features_path.read_text(encoding="utf-8"))))
+    else:
+        history = FeatureHistory()
+    if args.edit_action == "add":
+        from features import Feature
+        result = history.apply("add", Feature(**json.loads(args.json)))
+    elif args.edit_action == "remove":
+        result = history.apply("remove", args.id)
+    elif args.edit_action == "move":
+        result = history.apply("move", args.id, (args.x_cm, args.y_cm))
+    elif args.edit_action == "resize":
+        result = history.apply("resize", args.id, args.radius_cm)
+    elif args.edit_action == "modify":
+        result = history.apply("modify", args.id, args.amount_samples)
+    elif args.edit_action == "undo":
+        result = history.undo()
+    elif args.edit_action == "redo":
+        result = history.redo()
+    else:
+        result = history.current
+    if args.edit_action != "show":
+        _atomic_json_write(history_path, history.to_dict())
+        _atomic_json_write(features_path, result.to_dict())
+    print(json.dumps({"features": result.to_dict(), "new_feature_ids": [item.id for item in result]}, ensure_ascii=False))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -679,6 +724,16 @@ def main(argv=None) -> int:
     update.add_argument("--edit", required=True, help="Edit JSON with replacement_heightmap or rectangles")
     update.add_argument("--output-dir", required=True)
     update.add_argument("--dry-run", action="store_true")
+    edit = commands.add_parser("edit-features", help="Edit feature definitions with undo/redo")
+    edit.add_argument("--features", required=True, help="FeatureSet JSON file")
+    edit.add_argument("--history", required=True, help="Feature history JSON file")
+    edit_sub = edit.add_subparsers(dest="edit_action", required=True)
+    add = edit_sub.add_parser("add"); add.add_argument("--json", required=True)
+    remove = edit_sub.add_parser("remove"); remove.add_argument("--id", required=True)
+    move = edit_sub.add_parser("move"); move.add_argument("--id", required=True); move.add_argument("--x-cm", type=float, required=True); move.add_argument("--y-cm", type=float, required=True)
+    resize = edit_sub.add_parser("resize"); resize.add_argument("--id", required=True); resize.add_argument("--radius-cm", type=float, required=True)
+    modify = edit_sub.add_parser("modify"); modify.add_argument("--id", required=True); modify.add_argument("--amount-samples", type=float, required=True)
+    edit_sub.add_parser("undo"); edit_sub.add_parser("redo"); edit_sub.add_parser("show")
     query = commands.add_parser("query")
     query.add_argument("--build-dir", required=True); query.add_argument("--op", required=True)
     query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100)
@@ -707,6 +762,8 @@ def main(argv=None) -> int:
                 return 1
         elif args.command == "update-world":
             _run_update_world(args)
+        elif args.command == "edit-features":
+            _run_edit_features(args)
         elif args.command == "export-uefn":
             from uefn_export import export_package
             print(json.dumps(export_package(args.build_dir, args.package_dir)))
@@ -726,6 +783,9 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        if args.command == "edit-features":
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+            return 1
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
