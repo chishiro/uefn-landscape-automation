@@ -4,6 +4,12 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 17 first increment (local preview) complete: dependency-free offline 3D
+  HTML previews and CLI coverage are implemented with 165 tests passing. Next
+  Phase 17 items: selecting and moving objects in the preview with a saved
+  config round trip, and undo/redo in the preview using the existing feature
+  history.
+
 - Phase 16 first increment complete: parametric building and cave voxel-boundary
   OBJ meshes are implemented with tests. Next Phase 16 item: smoothed cave
   surfaces (measured), then Phase 17 starter.
