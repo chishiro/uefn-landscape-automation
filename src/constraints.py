@@ -1,0 +1,172 @@
+"""Detection-only spatial constraints for the shared offline world model."""
+
+from dataclasses import dataclass
+import math
+from typing import Iterable, Mapping
+
+from surface_query import SurfaceNotFound
+from world_model import Bounds, ObjectRecord
+
+
+@dataclass(frozen=True)
+class Tolerance:
+    """Allowed values in centimetres/degrees; these are design choices."""
+
+    max_penetration_cm: float = 20.0
+    max_float_cm: float = 20.0
+    min_contact_ratio: float = 0.5
+    max_slope_deg: float = 25.0
+    allow_submersion: bool = False
+    allow_float: bool = False
+
+
+# Design choices for broad object categories, not measured UEFN data.
+TOLERANCES_BY_KIND = {
+    "building": Tolerance(20, 20, 0.8, 10, False, False),
+    "tree": Tolerance(50, 20, 0.0, 35, False, False),
+    "rock": Tolerance(80, 30, 0.3, 60, False, False),
+    "bridge": Tolerance(20, 500, 0.0, 15, True, True),
+}
+
+
+@dataclass(frozen=True)
+class Violation:
+    object_id: str
+    kind: str
+    measured: float
+    limit: float
+    detail: str
+
+
+def footprint_samples(record: ObjectRecord, step_cm: float) -> list[tuple[float, float]]:
+    """Return a regular grid of points inside the rotated XY footprint."""
+    if step_cm <= 0:
+        raise ValueError("step_cm must be positive")
+    hx, hy = record.footprint_half_extent_cm
+    angle = math.radians(record.rotation_deg[2])
+    cos_a, sin_a = math.cos(angle), math.sin(angle)
+    x, y, _ = record.position_cm
+    radius = math.hypot(hx, hy)
+    count = math.ceil((2 * radius) / step_cm)
+    start = -count * step_cm / 2
+    points = []
+    for ix in range(count + 1):
+        for iy in range(count + 1):
+            local_x, local_y = start + ix * step_cm, start + iy * step_cm
+            rotated_x = local_x * cos_a - local_y * sin_a
+            rotated_y = local_x * sin_a + local_y * cos_a
+            # Test the grid point in the object's unrotated local rectangle.
+            inside_x = rotated_x * cos_a + rotated_y * sin_a
+            inside_y = -rotated_x * sin_a + rotated_y * cos_a
+            if abs(inside_x) <= hx + 1e-9 and abs(inside_y) <= hy + 1e-9:
+                points.append((x + rotated_x, y + rotated_y))
+    return points or [(x, y)]
+
+
+def _surfaces_at(ground, x: float, y: float):
+    surfaces = ground.query_at(x, y)
+    if not surfaces:
+        raise SurfaceNotFound("No ground under footprint")
+    return surfaces[0]
+
+
+def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
+                           sea_level_cm: float = 0.0, step_cm: float = 100.0) -> list[Violation]:
+    base_z = record.position_cm[2] + record.pivot_offset_cm[2]
+    penetrations, floats, slopes = [], [], []
+    submerged = False
+    for x, y in footprint_samples(record, step_cm):
+        try:
+            surface = _surfaces_at(ground, x, y)
+        except SurfaceNotFound:
+            return [Violation(record.id, "float", 0.0, tolerance.max_float_cm,
+                              "no ground under footprint")]
+        difference = surface.height_cm - base_z
+        penetrations.append(max(0.0, difference))
+        floats.append(max(0.0, -difference))
+        normal_z = max(-1.0, min(1.0, surface.normal[2]))
+        slopes.append(math.degrees(math.acos(normal_z)))
+        submerged = submerged or (surface.height_cm < sea_level_cm and base_z < sea_level_cm)
+    violations = []
+    max_penetration, max_float = max(penetrations), max(floats)
+    contact_ratio = sum(1 for p, f in zip(penetrations, floats)
+                        if p <= tolerance.max_penetration_cm and f <= tolerance.max_float_cm) / len(penetrations)
+    if max_penetration > tolerance.max_penetration_cm:
+        violations.append(Violation(record.id, "penetration", max_penetration,
+                                    tolerance.max_penetration_cm, "base below ground"))
+    if max_float > tolerance.max_float_cm and not tolerance.allow_float:
+        violations.append(Violation(record.id, "float", max_float, tolerance.max_float_cm,
+                                    "base above ground"))
+    if contact_ratio < tolerance.min_contact_ratio:
+        violations.append(Violation(record.id, "float", 1.0 - contact_ratio,
+                                    1.0 - tolerance.min_contact_ratio,
+                                    f"contact ratio {contact_ratio:.3f}"))
+    max_slope = max(slopes)
+    if max_slope > tolerance.max_slope_deg:
+        violations.append(Violation(record.id, "slope", max_slope, tolerance.max_slope_deg,
+                                    "maximum ground slope"))
+    if submerged and not tolerance.allow_submersion:
+        violations.append(Violation(record.id, "submersion", 1.0, 0.0,
+                                    "object base and ground are below sea level"))
+    return violations
+
+
+def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
+    base = record.position_cm[2] + record.pivot_offset_cm[2]
+    return base, base + record.scale[2]
+
+
+def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[str, Tolerance] | None = None) -> list[Violation]:
+    del tolerance_by_id  # Reserved for the correction increment.
+    ordered = sorted(records, key=lambda item: item.bounds_xy()[0])
+    active: list[ObjectRecord] = []
+    violations: list[Violation] = []
+    for record in ordered:
+        min_x, min_y, max_x, max_y = record.bounds_xy()
+        active = [other for other in active if other.bounds_xy()[2] >= min_x]
+        # Broad phase is the sorted sweep; this is the exact XY/Z overlap test.
+        for other in active:
+            o_min_x, o_min_y, o_max_x, o_max_y = other.bounds_xy()
+            overlap_x, overlap_y = min(max_x, o_max_x) - max(min_x, o_min_x), min(max_y, o_max_y) - max(min_y, o_min_y)
+            a_min_z, a_max_z = _z_bounds(record)
+            b_min_z, b_max_z = _z_bounds(other)
+            overlap_z = min(a_max_z, b_max_z) - max(a_min_z, b_min_z)
+            if overlap_x > 0 and overlap_y > 0 and overlap_z > 0:
+                depth = min(overlap_x, overlap_y)
+                violations.append(Violation(record.id, "collision", depth, 0.0,
+                                            f"overlaps object {other.id}"))
+                violations.append(Violation(other.id, "collision", depth, 0.0,
+                                            f"overlaps object {record.id}"))
+        active.append(record)
+    return violations
+
+
+def check_protected(record: ObjectRecord, protected_regions: Iterable[Bounds]) -> list[Violation]:
+    if record.protected:
+        return []
+    min_x, min_y, max_x, max_y = record.bounds_xy()
+    for region in protected_regions:
+        if min_x <= region.max_xyz[0] and region.min_xyz[0] <= max_x and min_y <= region.max_xyz[1] and region.min_xyz[1] <= max_y:
+            return [Violation(record.id, "protected_intrusion", 1.0, 0.0, "intersects protected region")]
+    return []
+
+
+def validate_world(records: Iterable[ObjectRecord], ground, sea_level_cm: float,
+                   protected_regions: Iterable[Bounds]) -> dict:
+    records = list(records)
+    violations: dict[str, list[Violation]] = {record.id: [] for record in records}
+    for record in records:
+        tolerance = TOLERANCES_BY_KIND.get(record.kind, Tolerance())
+        violations[record.id].extend(check_object_on_ground(record, ground, tolerance, sea_level_cm))
+        violations[record.id].extend(check_protected(record, protected_regions))
+    for violation in check_collisions(records):
+        violations[violation.object_id].append(violation)
+    counts: dict[str, int] = {}
+    serialized = {}
+    for object_id, object_violations in violations.items():
+        serialized[object_id] = [v.__dict__ for v in object_violations]
+        for violation in object_violations:
+            counts[violation.kind] = counts.get(violation.kind, 0) + 1
+    return {"violations": serialized, "counts": counts, "total_objects_checked": len(records),
+            "passed": not any(serialized.values()),
+            "fixed_objects_checked": sum(1 for record in records if record.fixed)}
