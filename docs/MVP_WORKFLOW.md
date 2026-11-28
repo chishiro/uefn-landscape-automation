@@ -19,3 +19,19 @@ UEFN import checklist:
 - [ ] Check the report and inspect the result in the editor.
 
 Nothing was verified in UEFN. The workflow is offline and does not modify UEFN.
+
+## Saved configuration round trip
+
+Export the exact configuration stored with a build, edit the exported JSON, and
+build it into a new directory:
+
+```text
+python src/landscape_tool.py export-config --build-dir build/world --output world-edited.json
+python src/landscape_tool.py build-world --world-config world-edited.json --output-dir build/edited
+python src/landscape_tool.py verify-config-roundtrip --build-dir build/world --scratch-dir build/roundtrip
+```
+
+The verification command requires a new scratch directory and compares the
+heightmap, object records, JSON report, and Markdown report. Inspect generated
+files before any human UEFN import; this editor cannot edit heights in-page,
+edit terrain, or import into UEFN.

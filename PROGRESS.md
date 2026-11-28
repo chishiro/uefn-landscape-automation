@@ -8,6 +8,11 @@ Newest entries first. Each entry records what was done, how it was verified, and
   Phase 17 item is a saved-configuration round trip: regenerate the world
   config file that `build-world` reads from an edited build.
 
+- Phase 17 saved-configuration round trip complete with 178 tests passing.
+  Export, edit, write-back, and verify are covered by the test suite; remaining Phase 17 items: none
+  that are not covered. The editor still cannot edit heights in-page, edit
+  terrain, or import into UEFN.
+
 - Phase 17 selection, movement, undo/redo, edited-world export and
   validate-world-edit validation are complete with 167 tests passing. Remaining
   Phase 17 items: write the edited document back into a build through the

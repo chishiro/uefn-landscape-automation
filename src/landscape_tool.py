@@ -781,6 +781,13 @@ def main(argv=None) -> int:
     preview.add_argument("--output", required=True)
     preview.add_argument("--max-grid", type=int, default=256)
     preview.add_argument("--overwrite", action="store_true")
+    export_config = commands.add_parser("export-config", help="Export a build's saved world config")
+    export_config.add_argument("--build-dir", required=True)
+    export_config.add_argument("--output", required=True)
+    export_config.add_argument("--overwrite", action="store_true")
+    roundtrip = commands.add_parser("verify-config-roundtrip", help="Rebuild and compare a saved world config")
+    roundtrip.add_argument("--build-dir", required=True)
+    roundtrip.add_argument("--scratch-dir", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -828,6 +835,15 @@ def main(argv=None) -> int:
                 raise ValueError("--max-grid must be within 16..512")
             result = build_preview_html(args.build_dir, args.output, args.max_grid, args.overwrite)
             print(json.dumps(result, ensure_ascii=False))
+        elif args.command == "export-config":
+            from config_roundtrip import export_config
+            config = export_config(args.build_dir, args.output, overwrite=args.overwrite)
+            print(json.dumps({"output": str(args.output), "keys": sorted(config)}, ensure_ascii=False))
+        elif args.command == "verify-config-roundtrip":
+            from config_roundtrip import verify_roundtrip
+            result = verify_roundtrip(args.build_dir, args.scratch_dir)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0 if result["passed"] else 1
         elif args.command == "query":
             import agent_api
             world = agent_api.load_world(args.build_dir); op = getattr(agent_api, args.op, None)
@@ -841,7 +857,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "export-config", "verify-config-roundtrip"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
