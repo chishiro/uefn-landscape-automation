@@ -17,6 +17,21 @@ distance and can feed the voxel boundary builder. `write_obj` writes a new
 Wavefront OBJ with 1-based face indices and refuses to overwrite an existing
 file.
 
+## Cave surface smoothing
+
+`taubin_smooth` applies Taubin smoothing: each iteration moves vertices toward
+the average of their face-edge neighbours with a shrinking step `lam`, then an
+inflating step `mu`. The defaults are `lam=0.5` and `mu=-0.53`; iterations are
+limited to 0 through 200, with `lam` in (0, 1), `mu` in (-1, 0), and `mu` less
+than `-lam`. `vertex_neighbours`, `mesh_volume`, and `mesh_stats` expose the
+neighbour and measurement primitives.
+
+Smoothing preserves vertex count, face list, and topology, but the resulting
+shape is an approximation rather than an analytically accurate capsule.
+Volume change is reported. In the measured 64 by 32 by 32, 10 cm-cell capsule
+benchmark, 50 iterations took 1.102585600 seconds and changed volume by
+1.921472%; see [the full benchmark](benchmarks/cave_smoothing.md).
+
 ## Roads and bridges
 
 `road_strip_mesh` creates a flat, upward-facing strip along a polyline, with
