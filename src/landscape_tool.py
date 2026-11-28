@@ -676,6 +676,11 @@ def main(argv=None) -> int:
     update.add_argument("--edit", required=True, help="Edit JSON with replacement_heightmap or rectangles")
     update.add_argument("--output-dir", required=True)
     update.add_argument("--dry-run", action="store_true")
+    query = commands.add_parser("query")
+    query.add_argument("--build-dir", required=True); query.add_argument("--op", required=True)
+    query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100)
+    export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
+    verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -699,6 +704,22 @@ def main(argv=None) -> int:
                 return 1
         elif args.command == "update-world":
             _run_update_world(args)
+        elif args.command == "export-uefn":
+            from uefn_export import export_package
+            print(json.dumps(export_package(args.build_dir, args.package_dir)))
+        elif args.command == "verify-uefn":
+            from uefn_export import verify_package
+            result = verify_package(args.package_dir); print(json.dumps(result)); return 0 if result["passed"] else 1
+        elif args.command == "query":
+            import agent_api
+            world = agent_api.load_world(args.build_dir); op = getattr(agent_api, args.op, None)
+            if op is None:
+                print(json.dumps({"error": "unknown operation: " + args.op, "schema_version": 1})); return 1
+            if args.op in ("get_height", "get_slope", "get_normal"): result = op(world, args.x_cm, args.y_cm)
+            elif args.op == "find_nearest_object": result = op(world, args.x_cm, args.y_cm, args.kind)
+            elif args.op in ("get_objects_in_bounds", "get_region_summary"): result = op(world, [float(x) for x in args.bounds.split(",")], **({"limit": args.limit} if args.op == "get_objects_in_bounds" else {}))
+            else: raise ValueError("query operation requires dedicated arguments")
+            print(json.dumps(result)); return 1 if "error" in result else 0
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
