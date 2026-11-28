@@ -4,6 +4,12 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 14 complete: slope-aware foundation and retaining-wall planning,
+  bounded correction/re-validation, packaging coverage, and documentation are
+  implemented. The final suite has 150 tests passing. The required wheel build
+  did not complete in this environment, so the installed CLI smoke test was
+  not run. The remaining Phase 14 item is packaging verification.
+
 - Phase 15 undo/redo and edit CLI complete with the current test count. History uses feature-only diff patches; sample-grid diff history is not needed for now. Next Phase 14 items: foundations and retaining walls, then the re-validation loop.
 
 - Phase 14 first increment complete: best-fit ground contact and bounded XY collision resolution added with 134 tests. Next Phase 14 items: slope-aware foundations and retaining walls for buildings (generation), and a re-validation loop that re-runs the resolver after a correction.

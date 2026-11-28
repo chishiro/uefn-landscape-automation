@@ -23,4 +23,4 @@ uefn-landscape = "landscape_tool:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["landscape_tool", "heightmap_png", "shore_distance"]
+py-modules = ["agent_api", "biomes", "caves", "constraints", "coords", "correction", "erosion", "feature_history", "features", "fit", "foundations", "generate_landscape_v5", "heightmap_png", "history", "hydrology", "incremental", "landscape_api_probe", "landscape_tool", "placement", "revalidate", "roads", "settlements", "shore_distance", "surface_query", "surface_registry", "terrain_generator", "uefn_export", "waterfalls", "world_build", "world_model"]
