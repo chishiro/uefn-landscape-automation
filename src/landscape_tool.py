@@ -17,6 +17,9 @@ from typing import Any
 from heightmap_png import read_heightmap, read_heightmap_with_depth, write_heightmap, write_rgb
 from shore_distance import euclidean_distance_to_land
 from terrain_generator import TERRAIN_DEFAULTS, generate_heightmap
+from world_model import Frame, WorldRecord
+from constraints import TOLERANCES_BY_KIND
+from incremental import apply_update, plan_dict, plan_update
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
 RECOMMENDED_DIMENSIONS = (505, 1009)
@@ -594,6 +597,51 @@ def _run_generate_terrain(args):
     print(json.dumps({"output": str(output), "sidecar": str(sidecar)}, ensure_ascii=False))
 
 
+def _run_update_world(args):
+    config = _object(json.loads(Path(args.world_config).read_text(encoding="utf-8")), "world config")
+    existing = Path(args.existing_output)
+    old, _ = read_heightmap(existing / "heightmap.png")
+    world = WorldRecord.from_dict(json.loads((existing / "objects.json").read_text(encoding="utf-8")))
+    transform = config["transform"]
+    frame = world.frame
+    edit = _object(json.loads(Path(args.edit).read_text(encoding="utf-8")), "edit")
+    if "replacement_heightmap" in edit:
+        new, _ = read_heightmap(edit["replacement_heightmap"])
+    else:
+        new = [list(row) for row in old]
+        for item in edit.get("rectangles", []):
+            bounds = item.get("bounds", item.get("rectangle"))
+            if not isinstance(bounds, list) or len(bounds) != 4:
+                raise ValueError("edit rectangles require bounds [min_column, min_row, max_column, max_row]")
+            min_c, min_r, max_c, max_r = map(int, bounds)
+            delta = int(item["sample_delta"])
+            if min_c < 0 or min_r < 0 or max_r >= len(new) or max_c >= len(new[0]) or min_c > max_c or min_r > max_r:
+                raise ValueError("edit rectangle is outside the heightmap")
+            for row in range(min_r, max_r + 1):
+                for column in range(min_c, max_c + 1):
+                    new[row][column] = max(0, min(65535, new[row][column] + delta))
+    protected = tuple(__import__("world_build")._bounds(item) for item in config.get("protected_regions", []))
+    margin = float(edit.get("margin_cm", config.get("update_margin_cm", 0.0)))
+    if args.dry_run:
+        print(json.dumps(plan_dict(plan_update(old, new, transform, frame, world.objects, margin)), indent=2))
+        return
+    output = Path(args.output_dir)
+    if output.exists():
+        raise ValueError("output directory already exists; update-world requires a new directory")
+    result = apply_update(old, new, transform, frame, world.objects, config["sea_level_sample"],
+                          TOLERANCES_BY_KIND, protected, margin)
+    output.mkdir(parents=True)
+    write_heightmap(output / "heightmap.png", new)
+    (output / "objects.json").write_text(json.dumps(WorldRecord(frame, result["records"]).to_dict(), indent=2) + "\n", encoding="utf-8")
+    report = {"plan": plan_dict(result["plan"]), "actions": result["actions"],
+              "action_counts": {action: list(result["actions"].values()).count(action) for action in sorted(set(result["actions"].values()))},
+              "before_validation": result["before"], "after_validation": result["after"]}
+    (output / "update_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output / "update_report.md").write_text("# Incremental update report\n\n" +
+        f"- Changed cells: {result['plan'].changed_cell_count}\n- Affected objects: {len(result['plan'].affected_ids) + len(result['plan'].fixed_affected_ids)}\n- Passed after update: {result['after']['passed']}\n\nManual UEFN import is not verified.\n", encoding="utf-8")
+    print(json.dumps({"status": "PASS", "output_dir": str(output)}, ensure_ascii=False))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -622,6 +670,12 @@ def main(argv=None) -> int:
     world = commands.add_parser("build-world", help="Build an offline terrain and object world")
     world.add_argument("--world-config", required=True, help="World build JSON config")
     world.add_argument("--output-dir", required=True, help="New output directory")
+    update = commands.add_parser("update-world", help="Incrementally update affected world objects")
+    update.add_argument("--world-config", required=True)
+    update.add_argument("--existing-output", required=True)
+    update.add_argument("--edit", required=True, help="Edit JSON with replacement_heightmap or rectangles")
+    update.add_argument("--output-dir", required=True)
+    update.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -643,6 +697,8 @@ def main(argv=None) -> int:
             print(json.dumps({"output_dir": str(args.output_dir), "passed": report["passed"]}, ensure_ascii=False))
             if not report["passed"]:
                 return 1
+        elif args.command == "update-world":
+            _run_update_world(args)
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
