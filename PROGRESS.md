@@ -12,7 +12,8 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 
 - Phase 8 complete: incremental affected-object updates, dependency closure, fixed-object revalidation, dry-run planning and update reports implemented. Next task: Phase 9 UEFN export package (16-bit heightmap, placement data, import checklist) as one versioned folder.
 
-- Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented.
+- Phase 5 water complete: lakes, rivers, sea masks, and opt-in waterfall reporting are implemented; UEFN Water Tools integration is not verified.
+- Remaining implementable items complete: undo/redo history, waterfall detection, and measured opt-in thermal erosion are implemented and tested.
 
 - Phase 4 MVP complete: placement and end-to-end world workflow added; 79 tests passed and the measured CLI run took 1.911 s. Next task: Phase 5 water.
 
@@ -54,9 +55,6 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 
 - UEFN verification of every output
 - UEFN editor integration (no public API)
-- erosion
-- waterfalls
-- Water Tools integration
-- undo and redo
-- MCP integration
+- Water Tools integration is blocked because no supported public API was verified.
+- MCP is not implemented because no need has been established.
 - any unresolved items from the docs
