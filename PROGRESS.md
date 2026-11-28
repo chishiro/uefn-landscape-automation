@@ -16,6 +16,15 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 - Phase 13 complete: the constraint engine is connected to the unified surface registry, including nearest-to-base surface selection and regression coverage (128 tests). Next task: Phase 12 remainder (terrain timing re-run, then NumPy vectorisation) and then Phase 14.
 
+- Phase 12c repeated terrain timing re-measurement complete: five separate
+  `time.perf_counter` processes per tree and size are recorded in
+  [docs/benchmarks/phase12c_repeats.md](docs/benchmarks/phase12c_repeats.md).
+  The median differences do not exceed the repeat spreads, so no speed-up is
+  claimed. NumPy is not importable in the system Python (`ModuleNotFoundError:
+  No module named 'numpy'`); the isolated temporary-venv installation attempt
+  produced no observable result from the command runner and is not treated as
+  successful.
+
 - Phase 12 final measurements are recorded in [docs/benchmarks/phase12_final.md](docs/benchmarks/phase12_final.md). The earlier measurements incorrectly timed terrain generation with `tracemalloc` active; those timings are not comparable with the earlier benchmark. Without `tracemalloc`, current versus origin/main terrain times were 19.702668 vs 9.489030 s at 512 x 512 and 61.633170 vs 90.694225 s at 1024 x 1024, so no general terrain-generation speed-up is claimed. Current versus origin/main shore-distance times were 0.659925 vs 1.143600 s at 512 x 512 and 3.861097 vs 4.863139 s at 1024 x 1024. The fixed 65 x 65 seed-8 build produced identical hashes for all four checked files. The Phase 12 source changes preserved deterministic output.
 
 - Phase 11 complete: items a-l implemented and reproduced; UEFN editor verification is DEFERRED to the user. Water Tools and MCP are excluded from required criteria.
