@@ -4,6 +4,7 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 2, first increment: seeded parametric terrain generation (plains, hills, mountains, valley and island) implemented with CLI output and benchmarked. Next: feed generated terrain into the validate workflow; consider erosion only if future measurements justify it.
 - Phase 1, shared spatial model: first increment (Frame, Bounds, SurfaceKind, ObjectRecord, WorldRecord) implemented with tests and docs/WORLD_MODEL.md. Awaiting merge.
 - Next: Phase 1 remaining items: surface query abstraction (ground, cave, building, bridge, water) and a version check in the existing config format.
 

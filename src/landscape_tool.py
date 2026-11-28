@@ -16,6 +16,7 @@ from typing import Any
 
 from heightmap_png import read_heightmap, read_heightmap_with_depth, write_heightmap, write_rgb
 from shore_distance import euclidean_distance_to_land
+from terrain_generator import TERRAIN_DEFAULTS, generate_heightmap
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
 RECOMMENDED_DIMENSIONS = (505, 1009)
@@ -564,6 +565,35 @@ def _run_validate(args):
     _fail_on_invalid(result)
 
 
+def _run_generate_terrain(args):
+    config_path = Path(args.terrain_config)
+    config = _object(json.loads(config_path.read_text(encoding="utf-8")), "terrain config")
+    if config.get("schema_version") != 1:
+        raise ValueError("terrain config schema_version must be 1")
+    for key in ("name", "width", "height", "seed", "terrain"):
+        if key not in config:
+            raise ValueError(f"terrain config requires {key}")
+    if not isinstance(config["name"], str) or not isinstance(config["terrain"], str):
+        raise ValueError("name and terrain must be strings")
+    params = config.get("params", {})
+    if not isinstance(params, dict):
+        raise ValueError("params must be an object")
+    effective = dict(TERRAIN_DEFAULTS.get(config["terrain"], {}))
+    effective.update(params)
+    rows = generate_heightmap(config["width"], config["height"], config["seed"], config["terrain"], params)
+    output = Path(args.output)
+    if output.exists() and not args.force:
+        raise ValueError(f"refusing to overwrite existing output: {output}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_heightmap(output, rows)
+    sidecar = Path(args.sidecar_output) if args.sidecar_output else output.with_suffix(output.suffix + ".json")
+    sidecar.write_text(json.dumps({"config": config, "seed": config["seed"],
+                                   "effective_parameters": effective,
+                                   "output_sha256": hashlib.sha256(output.read_bytes()).hexdigest()},
+                                  indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({"output": str(output), "sidecar": str(sidecar)}, ensure_ascii=False))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -584,6 +614,11 @@ def main(argv=None) -> int:
     batch.add_argument("--output-root", required=True, help="Root directory for per-job outputs")
     batch.add_argument("--force", action="store_true", help="Overwrite generated outputs, never inputs")
     presets = commands.add_parser("presets", help="List available synthetic configuration presets")
+    terrain = commands.add_parser("generate-terrain", help="Generate a seeded parametric terrain PNG")
+    terrain.add_argument("--terrain-config", required=True, help="Terrain JSON config")
+    terrain.add_argument("--output", required=True, help="New output PNG path")
+    terrain.add_argument("--sidecar-output", help="Optional sidecar JSON path")
+    terrain.add_argument("--force", action="store_true", help="Overwrite generated output")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -597,6 +632,8 @@ def main(argv=None) -> int:
         elif args.command == "presets":
             for path in sorted(PRESETS_DIR.glob("*.json")):
                 print(path.stem)
+        elif args.command == "generate-terrain":
+            _run_generate_terrain(args)
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
