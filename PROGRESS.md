@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 18 static export validation complete with 187 tests passing. This is static verification only; UEFN editor import remains unverified. Follow-ups: an editor check checklist file (manual, user-run) and weightmap output from biome labels.
+
 - Phase 16 smoothed cave surfaces complete with 182 tests passing. The measured
   50-iteration Taubin smoothing volume change is 1.921472%. Remaining Phase 16
   item: none for the cave surface; the lake and road meshes are already done.
