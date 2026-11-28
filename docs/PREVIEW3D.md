@@ -12,13 +12,17 @@ Click an object box to select it; the side panel shows its id, kind and position
 
 ## Undo, redo and export
 
-Ctrl+Z undoes object position edits and Ctrl+Shift+Z redoes them. The in-page history is bounded to 100 entries. Export edited world downloads world_edited.json with the WorldRecord version, frame and complete object records.
+Ctrl+Z undoes the most recent object or height stroke and Ctrl+Shift+Z redoes it. Each history is bounded to 100 entries. Export edited world downloads world_edited.json with the WorldRecord version, frame and complete object records.
+
+## Height brush
+
+Hold Shift and drag over the terrain to raise the brush area; use `+` and `-` while the pointer is over the terrain for one-cell strokes. `[` and `]` change the radius (default 3 decimated cells), while `,` and `.` change the step (default 50 cm). Export height edits downloads `height_edits.json`, schema version 1, containing the decimated dimensions, full-resolution dimensions, nearest-sample row/column mapping, and sparse `{row, column, delta_cm}` entries. The browser download uses a Blob and the page has no network dependency.
 
 ## Validation and limits
 
 Run validate-world-edit --edited world_edited.json to validate the document structure, or add --build-dir BUILD to validate object constraints against the build heightmap. --sea-level-sample can override the sea-level sample.
 
-The page edits positions only; heights are from the decimated grid used for display. The export is a document, not a build. Applying an edit to the heightmap is not implemented.
+The brush edits the decimated grid and `apply-height-edits` spreads each changed cell to the full-resolution block represented by its nearest-sample mapping. This is a coarse edit, not a sculpt. Objects are not moved by height edits. The export is a document, not a build; the CLI re-validates placed objects against the edited heightmap, but the result is not verified in UEFN.
 
 ## Writing an edited document back
 

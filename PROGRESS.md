@@ -2,6 +2,10 @@
 
 Newest entries first. Each entry records what was done, how it was verified, and what is left.
 
+## Phase 17 in-page height editing complete
+
+The offline preview now has a decimated-grid height brush, sparse `height_edits.json` export, and the `apply-height-edits` CLI with offline object re-validation. The full suite has 199 tests passing. The remaining Phase 17 item is terrain feature edits from the page (mountains and lakes) written back through `src/features.py`.
+
 ## Current work
 
 - Phase 12d tiled terrain generation and streamed 16-bit PNG writing are implemented in pure Python. Tile output matches full generation across all twelve terrain types and requested tile sizes. The system Python has no NumPy (`ModuleNotFoundError`), so no NumPy path was added. The 2048 x 2048 mountains streaming measurement completed in 108.9682021999979 s; the separate 512 tracemalloc run peaked at 3,368,578 bytes. Full verification is recorded in [docs/benchmarks/phase12d_tiled.md](docs/benchmarks/phase12d_tiled.md).

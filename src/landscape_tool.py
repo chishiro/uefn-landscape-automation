@@ -21,6 +21,7 @@ from world_model import Frame, WorldRecord
 from constraints import TOLERANCES_BY_KIND
 from incremental import apply_update, plan_dict, plan_update
 from coords import sample_to_cm
+from height_edits import apply_height_edits
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
 RECOMMENDED_DIMENSIONS = (505, 1009)
@@ -673,6 +674,46 @@ def _run_validate_world_edit(args):
     print(json.dumps(result, ensure_ascii=False))
 
 
+def _run_apply_height_edits(args):
+    """Apply a preview's sparse edits without modifying the source build."""
+    from constraints import validate_world
+    from surface_query import HeightmapGround
+    from world_build import _bounds
+
+    build = Path(args.build_dir)
+    output = Path(args.output_dir)
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("output directory must not exist or must be empty")
+    samples, _ = read_heightmap(build / "heightmap.png")
+    objects_blob = (build / "objects.json").read_bytes()
+    objects_data = json.loads(objects_blob.decode("utf-8"))
+    sidecar_path = build / "sidecar.json"
+    sidecar = json.loads(sidecar_path.read_text(encoding="utf-8")) if sidecar_path.exists() else {}
+    config = sidecar.get("config", {})
+    transform = config.get("transform", {"location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]})
+    edited = json.loads(Path(args.edits).read_text(encoding="utf-8"))
+    new_samples = apply_height_edits(samples, edited, float(transform.get("scale_xyz_cm", [100, 100, 100])[2]))
+    frame = WorldRecord.from_dict(objects_data).frame
+    protected = [_bounds(item) for item in config.get("protected_regions", [])]
+    sea_sample = config.get("sea_level_sample", 0)
+    sea_cm = sample_to_cm(sea_sample, transform.get("location_z_cm", 0), transform.get("scale_xyz_cm", [100, 100, 100])[2])
+    checked = validate_world(WorldRecord.from_dict(objects_data).objects,
+                             HeightmapGround(new_samples, transform, frame), sea_cm, protected,
+                             config.get("tolerance_overrides", {}))
+    passed = bool(checked["passed"])
+    output.mkdir(parents=True, exist_ok=True)
+    write_heightmap(output / "heightmap.png", new_samples)
+    (output / "objects.json").write_bytes(objects_blob)
+    report = {"schema_version": 1, "passed": passed, "validation": checked,
+              "source_build": str(build), "objects_changed": False}
+    (output / "height_edit_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output / "height_edit_report.md").write_text(
+        "# Height edit report\n\n" + f"- Passed: {passed}\n- Objects changed: no\n"
+        "- Validation is offline and is not verified in UEFN.\n", encoding="utf-8")
+    print(json.dumps({"output_dir": str(output), "passed": passed}, ensure_ascii=False))
+    return passed
+
+
 def _atomic_json_write(path: Path, data: dict[str, Any]) -> None:
     import tempfile
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -761,6 +802,10 @@ def main(argv=None) -> int:
     writeback_edit.add_argument("--edited", required=True)
     writeback_edit.add_argument("--output-dir", required=True)
     writeback_edit.add_argument("--sea-level-sample", type=float, required=True)
+    height_edits = commands.add_parser("apply-height-edits", help="Apply sparse preview height edits to a new build")
+    height_edits.add_argument("--build-dir", required=True)
+    height_edits.add_argument("--edits", required=True)
+    height_edits.add_argument("--output-dir", required=True)
     edit = commands.add_parser("edit-features", help="Edit feature definitions with undo/redo")
     edit.add_argument("--features", required=True, help="FeatureSet JSON file")
     edit.add_argument("--history", required=True, help="Feature history JSON file")
@@ -825,6 +870,8 @@ def main(argv=None) -> int:
                                args.output_dir, args.sea_level_sample)
             print(json.dumps(report, ensure_ascii=False))
             return 0 if report["passed"] else 1
+        elif args.command == "apply-height-edits":
+            return 0 if _run_apply_height_edits(args) else 1
         elif args.command == "edit-features":
             _run_edit_features(args)
         elif args.command == "export-uefn":
