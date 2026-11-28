@@ -14,6 +14,12 @@ tolerances. The maximum normal-to-vertical angle is the slope. A submersion is
 reported when both the ground sample and object base are below the supplied sea
 level. Missing ground is reported as a float violation with a clear detail.
 
+Registry-based checks use the unified surface registry for each footprint
+sample. They select the standable ground-like surface nearest to the object's
+base height (`reference_height_cm`), rather than assuming `surfaces[0]` is
+ground. Bridge decks can therefore support objects at deck height, while an
+overhead building roof does not become the ground for an object below it.
+
 Object collisions use a sorted sweep on X followed by exact axis-aligned XY
 rectangle and Z-range overlap checks. The measured collision depth is the
 smaller XY overlap. Protected intrusion is reported when an unprotected
