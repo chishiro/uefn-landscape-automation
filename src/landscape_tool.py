@@ -739,6 +739,11 @@ def main(argv=None) -> int:
     query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100)
     export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
+    preview = commands.add_parser("preview-3d", help="Write an offline 3D build preview")
+    preview.add_argument("--build-dir", required=True)
+    preview.add_argument("--output", required=True)
+    preview.add_argument("--max-grid", type=int, default=256)
+    preview.add_argument("--overwrite", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "generate":
@@ -770,6 +775,12 @@ def main(argv=None) -> int:
         elif args.command == "verify-uefn":
             from uefn_export import verify_package
             result = verify_package(args.package_dir); print(json.dumps(result)); return 0 if result["passed"] else 1
+        elif args.command == "preview-3d":
+            from preview3d import build_preview_html
+            if not 16 <= args.max_grid <= 512:
+                raise ValueError("--max-grid must be within 16..512")
+            result = build_preview_html(args.build_dir, args.output, args.max_grid, args.overwrite)
+            print(json.dumps(result, ensure_ascii=False))
         elif args.command == "query":
             import agent_api
             world = agent_api.load_world(args.build_dir); op = getattr(agent_api, args.op, None)
@@ -786,7 +797,10 @@ def main(argv=None) -> int:
         if args.command == "edit-features":
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
-        print(f"ERROR: {exc}", file=sys.stderr)
+        if args.command == "preview-3d":
+            print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
 
