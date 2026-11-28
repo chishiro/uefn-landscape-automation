@@ -79,12 +79,14 @@ def generate_heightmap(width: int, height: int, seed: int, terrain: str,
         effective.update(params)
     base, relief = float(effective["base_sample"]), float(effective["relief_samples"])
     frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
+    width_scale = 1.0 / (width - 1)
+    height_scale = 1.0 / (height - 1)
     result = []
     for row in range(height):
-        y = row / (height - 1)
+        y = row * height_scale
         output_row = []
         for column in range(width):
-            x = column / (width - 1)
+            x = column * width_scale
             noise = fbm(x * frequency, y * frequency, seed, octaves)
             sample = base + noise * relief
             if terrain == "valley":

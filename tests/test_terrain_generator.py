@@ -16,6 +16,11 @@ def test_seed_and_range():
     assert all(0 <= value <= 65535 for row in first for value in row)
 
 
+def test_mountains_fixed_samples_preserve_phase12_output():
+    terrain = generate_heightmap(65, 65, 8, "mountains")
+    assert [terrain[y][x] for y, x in ((0, 0), (0, 64), (32, 32), (64, 64), (17, 41))] == [37805, 42770, 41766, 14025, 32613]
+
+
 def test_invalid_inputs():
     with pytest.raises(ValueError): generate_heightmap(1, 2, 1, "plains")
     with pytest.raises(ValueError): generate_heightmap(2, 2, 1, "unknown")
