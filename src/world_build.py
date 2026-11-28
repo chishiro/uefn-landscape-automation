@@ -21,6 +21,7 @@ from settlements import place_settlement
 from erosion import thermal_erosion
 from waterfalls import find_waterfalls
 from coords import sample_to_cm
+from features import FeatureSet, apply_features
 
 
 def _bounds(value):
@@ -79,6 +80,13 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     if erosion_settings is not None:
         samples = thermal_erosion(samples, config["transform"].get("unit_cm", 100.0),
                                    erosion_settings["talus_deg"], erosion_settings["iterations"], erosion_settings["rate"])
+    features = None
+    features_report = None
+    if "features" in config:
+        features = FeatureSet.from_dict({"schema_version": 1, "features": config["features"]} if isinstance(config["features"], list) else config["features"])
+        samples = apply_features(samples, features, Frame(tuple(transform["origin_xy_cm"]), transform.get("unit_cm", 100.0)), transform.get("unit_cm", 100.0))
+        (Path(output_dir) / "features.json").write_text(json.dumps(features.to_dict(), indent=2) + "\n", encoding="utf-8")
+        features_report = {"count": len(features), "counts_by_kind": {kind: sum(item.kind == kind for item in features) for kind in ("mountain", "lake", "ridge")}, "ids": [item.id for item in features]}
     water = config.get("water", {})
     water_report = None
     water_cells = set()
@@ -151,6 +159,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     report = {"placement": placement, "before_validation": before, "after_validation": after,
               "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"] and placement["unplaced"] == 0 and not corrected["unresolved"]}
     if erosion_settings is not None: report["erosion"] = dict(erosion_settings)
+    if features_report is not None: report["features"] = features_report
     biomes_report = None
     if "biomes" in config:
         settings = config["biomes"] if isinstance(config["biomes"], dict) else {}

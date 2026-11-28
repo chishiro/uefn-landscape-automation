@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 15 first increment complete: stable-ID, non-destructive terrain features from config, with 138 tests passing. Next Phase 15 items: undo/redo at the feature level using `src/history.py`, patch-based history, and a CLI command to edit features.
+
 - Phase 14 first increment complete: best-fit ground contact and bounded XY collision resolution added with 134 tests. Next Phase 14 items: slope-aware foundations and retaining walls for buildings (generation), and a re-validation loop that re-runs the resolver after a correction.
 
 - Phase 13 complete: the constraint engine is connected to the unified surface registry, including nearest-to-base surface selection and regression coverage (128 tests). Next task: Phase 12 remainder (terrain timing re-run, then NumPy vectorisation) and then Phase 14.
