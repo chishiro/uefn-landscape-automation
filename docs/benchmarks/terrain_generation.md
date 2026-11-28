@@ -15,3 +15,6 @@ python -u -c 'import sys,time,platform; sys.path.insert(0,"src"); from terrain_g
 | 1024 x 1024 | 63.460 s |
 
 These are pure-Python timings and are not UEFN runtime measurements.
+
+The Phase 2 terrain types seabed, coast, cliffs, desert, snow, volcano and
+archipelago were not timed at 512 x 512 in this increment.
