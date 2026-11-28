@@ -96,4 +96,20 @@ Planned items, each to be measured before and after (token count of the agent-fa
 
 ## Next concrete task
 
-Finish the current goal in order: Phase 12 (NumPy vectorisation, 2048 and 4096 tiling), Phase 14 wheel verification, Phase 16 remaining meshes, Phase 17 remaining editor items, Phase 18 UEFN export 2.0. Then start the future phase above.
+Phase closeout is complete for the offline work. Remaining items are handed to Phase 20 (NumPy and vectorisation, 4096 by 4096 measurement, wheel verification) and to the user (UEFN import check, deferred). See `docs/PHASE_STATUS.md` and `docs/REVIEW_STATUS.md`.
+
+## Phase 20: AI Agent Performance and Token Efficiency
+
+Phase 20 carries forward the unfinished performance work from Phase 12 and the export/agent-facing efficiency work from Phase 18. Existing implementations are verified and improved, not reimplemented.
+
+- NumPy and SciPy introduction — blocked in the current environment until available (NumPy was not importable in earlier checks in this environment; re-check before starting).
+- Vectorisation of numeric code (carried over from Phase 12).
+- Large-heightmap processing, including 4096 by 4096 performance measurement (carried over from Phase 12; the 4096 benchmark is not done).
+- Incremental update and cache.
+- Spatial index optimisation.
+- CLI and Python API efficiency.
+- Concise structured JSON (carried over from Phase 18).
+- Batch edit API.
+- Agent Skills.
+- Token and speed benchmarks.
+- Wheel build and clean-environment install verification (carried over from Phase 14/18).
