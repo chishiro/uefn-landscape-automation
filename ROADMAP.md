@@ -72,6 +72,28 @@ Phase 11 is complete offline. UEFN editor verification is deferred to the user; 
 - **Success metric**: reduction of world production and editing time in UEFN, and spatial consistency of the generated world. The number of supported 3D formats is not a metric.
 - Continue the baseline measurement without interruption. Keep ROADMAP.md and PROGRESS.md up to date. Prioritise a working MVP over broad design. Optimise based on measurements only.
 
+## Future phase: AI-agent token-efficiency optimisation (to start after the current goal)
+
+Recorded at the user's request. Not started. Begins only after the current goal (Phases 12 to 18 as listed above) is complete. Scope is not to be expanded beyond this list.
+
+Design rules that must hold throughout:
+
+- Large 3D data is never expanded into an LLM context.
+- Geometry, spatial queries, collision checks and automatic correction run locally.
+- The CLI and the Python API are reusable by agents and by humans.
+- Results are concise structured JSON.
+- Incremental updates and stable object IDs are kept.
+
+Planned items, each to be measured before and after (token count of the agent-facing output, not only run time):
+
+1. Measure the output size in tokens (approximate by character count of the JSON) for each `query` operation and for `validate-world-edit`, `writeback-edit` and `verify-config-roundtrip`, on a fixed sample world. Record the baseline in `docs/benchmarks/agent_tokens.md`.
+2. Define one output schema per operation (keys, units, error shape) in `docs/AGENT_API.md`, with a schema version, and reject extra keys in tests.
+3. Add a compact mode (`--format compact`) that omits per-item lists beyond a limit and reports the truncation count, for `query`, `get_objects_in_bounds` and the validation reports.
+4. Add a summary-first option for region queries (counts, min, max, mean, and only the top N violations by severity), so an agent can decide what to ask for next.
+5. Add stable, short IDs in reports that map back to full object IDs through `objects.json`, to reduce repeated long strings.
+6. Measure the token-count change against the baseline and record it. Keep only changes that reduce output size without removing information needed for correctness.
+7. Only consider an MCP wrapper if a need is established; it is not part of this phase.
+
 ## Next concrete task
 
-Finish Phase 1: record the stage 1 benchmark in `docs/benchmarks/baseline.md`, add the shared spatial model design (with code and tests), then start Phase 2 with a seeded parametric heightmap generator.
+Finish the current goal in order: Phase 12 (NumPy vectorisation, 2048 and 4096 tiling), Phase 14 wheel verification, Phase 16 remaining meshes, Phase 17 remaining editor items, Phase 18 UEFN export 2.0. Then start the future phase above.
