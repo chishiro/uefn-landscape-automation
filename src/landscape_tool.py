@@ -645,6 +645,34 @@ def _run_update_world(args):
         raise ValueError("update validation failed")
 
 
+def _run_validate_world_edit(args):
+    from constraints import validate_world
+    from surface_query import HeightmapGround
+    data = json.loads(Path(args.edited).read_text(encoding="utf-8"))
+    world = WorldRecord.from_dict(data)
+    result = {"object_count": len(world.objects), "passed": True}
+    if args.build_dir:
+        build = Path(args.build_dir)
+        samples, _ = read_heightmap(build / "heightmap.png")
+        sidecar_path = build / "sidecar.json"
+        sidecar = json.loads(sidecar_path.read_text(encoding="utf-8")) if sidecar_path.exists() else {}
+        transform = sidecar.get("config", {}).get("transform", {})
+        if not transform:
+            transform = {"location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]}
+        sea = args.sea_level_sample
+        if sea is None:
+            sea = sidecar.get("config", {}).get("sea_level_sample", 0)
+        sea_cm = sample_to_cm(sea, transform.get("location_z_cm", 0), transform.get("scale_xyz_cm", [100, 100, 100])[2])
+        checked = validate_world(world.objects, HeightmapGround(samples, transform, world.frame),
+                                 sea_cm, [])
+        result["passed"] = checked["passed"]
+        result["validation"] = checked
+        result["validated_against"] = "build heightmap"
+    else:
+        result["validated_against"] = "document structure only"
+    print(json.dumps(result, ensure_ascii=False))
+
+
 def _atomic_json_write(path: Path, data: dict[str, Any]) -> None:
     import tempfile
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -724,6 +752,10 @@ def main(argv=None) -> int:
     update.add_argument("--edit", required=True, help="Edit JSON with replacement_heightmap or rectangles")
     update.add_argument("--output-dir", required=True)
     update.add_argument("--dry-run", action="store_true")
+    edit_validation = commands.add_parser("validate-world-edit", help="Validate an edited WorldRecord document")
+    edit_validation.add_argument("--edited", required=True)
+    edit_validation.add_argument("--build-dir")
+    edit_validation.add_argument("--sea-level-sample", type=float)
     edit = commands.add_parser("edit-features", help="Edit feature definitions with undo/redo")
     edit.add_argument("--features", required=True, help="FeatureSet JSON file")
     edit.add_argument("--history", required=True, help="Feature history JSON file")
@@ -767,6 +799,8 @@ def main(argv=None) -> int:
                 return 1
         elif args.command == "update-world":
             _run_update_world(args)
+        elif args.command == "validate-world-edit":
+            _run_validate_world_edit(args)
         elif args.command == "edit-features":
             _run_edit_features(args)
         elif args.command == "export-uefn":
@@ -794,7 +828,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        if args.command == "edit-features":
+        if args.command in ("edit-features", "validate-world-edit"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
