@@ -296,10 +296,10 @@ Development flow: `fix:` for correctness changes; `feat:` for configuration/CLI 
 
 The following items are **proposed work**, not features available in the current release:
 
-- [ ] Expand supported heightmap formats and add explicit UEFN dimension checks — partially done, Adam7 interlaced 16-bit grayscale supported; 8-bit grayscale is now opt-in via `input.allow_8bit_scaling`; other formats remain open.
-- [x] Add reusable configuration presets and clearer orientation/calibration diagnostics.
-- [x] Support batch processing and comparison reports for multiple heightmaps.
+- [ ] Support more heightmap input formats: 16-bit RGB, indexed PNG and EXR are not supported yet. (Adam7-interlaced 16-bit grayscale and opt-in 8-bit grayscale are already supported.)
 - [ ] Investigate UEFN editor integration when a suitable, supported API is available; keep offline generation usable independently.
+
+The larger direction (parametric terrain generation, a spatial constraint engine for object placement, water, caves, UEFN export and agent interfaces) is planned in [ROADMAP.md](ROADMAP.md), with progress in [PROGRESS.md](PROGRESS.md).
 
 Open an issue before implementing a major new operation so scope and compatibility can be discussed first.
 
