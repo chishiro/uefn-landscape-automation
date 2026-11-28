@@ -1,0 +1,65 @@
+"""Summary-only structured queries over an offline world build."""
+from __future__ import annotations
+import math
+from pathlib import Path
+from heightmap_png import read_heightmap
+from world_model import Bounds, Frame, WorldRecord
+from surface_query import HeightmapGround
+from constraints import check_collisions, check_object_on_ground, TOLERANCES_BY_KIND, validate_world
+
+def _result(**value): value["schema_version"] = 1; return value
+def load_world(build_dir):
+    root = Path(build_dir)
+    if not (root/"objects.json").exists(): raise ValueError("missing objects.json")
+    if not (root/"heightmap.png").exists(): raise ValueError("missing heightmap.png")
+    world = WorldRecord.from_dict(__import__('json').loads((root/"objects.json").read_text(encoding="utf-8")))
+    samples, _ = read_heightmap(root/"heightmap.png")
+    world._samples = samples
+    world._ground = HeightmapGround(samples, {"scale_xyz_cm": [100,100,100], "location_z_cm": 0}, world.frame)
+    sidecar = root/"sidecar.json"
+    if sidecar.exists():
+        data = __import__('json').loads(sidecar.read_text(encoding="utf-8")); cfg = data.get("config", {}); tr = cfg.get("transform", {})
+        world._ground = HeightmapGround(samples, {"scale_xyz_cm": tr.get("scale_xyz_cm", [100,100,100]), "location_z_cm": tr.get("location_z_cm", 0)}, world.frame)
+        world._sea_level = cfg.get("sea_level_sample", 0)
+    return world
+def _surface(world, x, y):
+    found = world._ground.query_at(x, y)
+    return found[0] if found else None
+def get_height(world,x_cm,y_cm):
+    s=_surface(world,x_cm,y_cm); return _result(height_cm=s.height_cm) if s else _result(error="outside heightmap coverage")
+def get_slope(world,x_cm,y_cm):
+    s=_surface(world,x_cm,y_cm); return _result(slope_deg=math.degrees(math.acos(max(-1,min(1,s.normal[2]))))) if s else _result(error="outside heightmap coverage")
+def get_normal(world,x_cm,y_cm):
+    s=_surface(world,x_cm,y_cm); return _result(normal=list(s.normal)) if s else _result(error="outside heightmap coverage")
+def _xy_bounds(b): return Bounds((b[0],b[1],-float('inf')),(b[2],b[3],float('inf')))
+def get_bounds(world):
+    h,w=len(world._samples),len(world._samples[0]); frame=world.frame; terrain=Bounds((frame.origin_xy_cm[0],frame.origin_xy_cm[1],-float('inf')),(frame.origin_xy_cm[0]+(w-1)*frame.unit_cm,frame.origin_xy_cm[1]+(h-1)*frame.unit_cm,float('inf')))
+    objects=None
+    for o in world.objects: objects=Bounds((o.bounds_xy()[0],o.bounds_xy()[1],-float('inf')),(o.bounds_xy()[2],o.bounds_xy()[3],float('inf'))) if objects is None else objects.union(Bounds((o.bounds_xy()[0],o.bounds_xy()[1],-float('inf')),(o.bounds_xy()[2],o.bounds_xy()[3],float('inf'))))
+    return _result(heightmap_bounds={"min":list(terrain.min_xyz),"max":list(terrain.max_xyz)}, object_bounds=None if objects is None else {"min":list(objects.min_xyz),"max":list(objects.max_xyz)})
+def get_region_summary(world,bounds_xy):
+    vals=[]; slopes=[]
+    for r,row in enumerate(world._samples):
+      for c,_ in enumerate(row):
+        x,y=world.frame.local_to_world(c,r)
+        if bounds_xy[0]<=x<=bounds_xy[2] and bounds_xy[1]<=y<=bounds_xy[3]:
+          s=_surface(world,x,y); vals.append(s.height_cm); slopes.append(math.degrees(math.acos(max(-1,min(1,s.normal[2])))))
+    return _result(min_height_cm=min(vals) if vals else None,max_height_cm=max(vals) if vals else None,mean_height_cm=sum(vals)/len(vals) if vals else None,mean_slope_deg=sum(slopes)/len(slopes) if slopes else None,sample_count=len(vals))
+def get_objects_in_bounds(world,bounds_xy,limit=100):
+    b=_xy_bounds(bounds_xy); found=[{"id":o.id,"kind":o.kind,"position_cm":list(o.position_cm)} for o in world.objects if _xy_bounds(o.bounds_xy()).intersects(b)]
+    return _result(objects=found[:limit],truncated=len(found)>limit)
+def find_flat_regions(world,min_size_cm,max_slope_deg):
+    regions=[]; step=world.frame.unit_cm; h,w=len(world._samples),len(world._samples[0])
+    for r in range(h):
+      for c in range(w):
+        s=_surface(world,*world.frame.local_to_world(c,r)); slope=math.degrees(math.acos(max(-1,min(1,s.normal[2]))))
+        if slope<=max_slope_deg: regions.append({"bounds_xy":[world.frame.local_to_world(c,r)[0],world.frame.local_to_world(c,r)[1],world.frame.local_to_world(c,r)[0]+step,world.frame.local_to_world(c,r)[1]+step],"mean_slope_deg":slope,"size_cm":step*step})
+    return _result(regions=sorted([x for x in regions if x["size_cm"]>=min_size_cm],key=lambda x:x["size_cm"],reverse=True)[:100])
+def find_nearest_object(world,x_cm,y_cm,kind=None):
+    items=[o for o in world.objects if kind is None or o.kind==kind]
+    if not items:return _result(object=None)
+    o=min(items,key=lambda o:math.hypot(o.position_cm[0]-x_cm,o.position_cm[1]-y_cm)); return _result(object={"id":o.id,"kind":o.kind,"distance_cm":math.hypot(o.position_cm[0]-x_cm,o.position_cm[1]-y_cm)})
+def check_collision(world,object_id):
+    o=world.get(object_id); violations=check_object_on_ground(o,world._ground,TOLERANCES_BY_KIND.get(o.kind),getattr(world,'_sea_level',0))+[v for v in check_collisions(world.objects) if v.object_id==object_id]; return _result(object_id=object_id,violations=[v.__dict__ for v in violations])
+def validate_world_summary(world,sea_level_cm,protected_regions):
+    result=validate_world(world.objects,world._ground,sea_level_cm,[_xy_bounds(x) for x in protected_regions]); return _result(counts=result["counts"],violating_ids=[k for k,v in result["violations"].items() if v])
