@@ -36,6 +36,7 @@ def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False):
     objects_data = json.loads((root / "objects.json").read_text(encoding="utf-8"))
     sidecar_path = root / "sidecar.json"
     sidecar = json.loads(sidecar_path.read_text(encoding="utf-8")) if sidecar_path.exists() else {}
+    features_data = json.loads((root / "features.json").read_text(encoding="utf-8")) if (root / "features.json").is_file() else {"schema_version": 1, "features": []}
     rows = _indices(len(samples), max_grid)
     columns = _indices(len(samples[0]), max_grid)
     heights = [[_height_cm(samples[row][column], sidecar) for column in columns] for row in rows]
@@ -47,6 +48,7 @@ def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False):
     payload = {"heights_cm": heights, "original_dimensions": [len(samples[0]), len(samples)],
                "decimation_mapping": {"rows": rows, "columns": columns},
                "grid_spacing_cm": spacing, "objects": objects,
+               "features": [item for item in features_data.get("features", []) if item.get("kind") in ("mountain", "lake")],
                "frame": objects_data.get("frame", {"origin_xy_cm": [0, 0], "unit_cm": 100}),
                "grid_size": [len(columns), len(rows)]}
     data = json.dumps(payload, separators=(",", ":"), ensure_ascii=True)
@@ -55,13 +57,15 @@ def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False):
 <style>html,body{margin:0;height:100%;background:#10151b;color:#ddd;font:14px sans-serif}canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}#panel{position:fixed;right:12px;top:12px;background:#202832e8;padding:12px;min-width:210px;border:1px solid #657080}button{margin-top:8px}</style>
 <canvas id="view"></canvas><script>
 const P=__PAYLOAD__; const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
-const UNDO_STACK_LIMIT=100; const HEIGHT_BRUSH_DEFAULT_RADIUS=3,HEIGHT_STEP_DEFAULT_CM=50; let brushRadius=3,heightStepCm=50;
+const UNDO_STACK_LIMIT=100; const HEIGHT_BRUSH_DEFAULT_RADIUS=3,HEIGHT_STEP_DEFAULT_CM=50; let brushRadius=3,heightStepCm=50,selectedFeature=null;
 let yaw=.65,tilt=.72,zoom=1,drag=null,selected=null,undoStack=[],redoStack=[],heightUndo=[],heightRedo=[],lastEditType='object';
 const panel=document.createElement('aside');panel.id='panel';panel.innerHTML='<div id="selection">No object selected</div><button id="export">Export edited world</button>';document.body.appendChild(panel);
-panel.insertAdjacentHTML('beforeend','<button id="exportHeightEdits">Export height edits</button><div id="brushHelp">Shift-drag: brush | +/-: raise/lower | [ ]: radius | , .: step</div>');
+panel.insertAdjacentHTML('beforeend','<button id="exportHeightEdits">Export height edits</button><div id="featurePanel"><b>Feature panel</b><div id="featureList"></div><div id="featureEditor"></div><button id="exportFeatures">Export feature edits</button></div><div id="brushHelp">Shift-drag: brush | +/-: raise/lower | [ ]: radius | , .: step</div>');
+function showFeatures(){const list=document.getElementById('featureList');list.innerHTML='';P.features.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f.id+' '+f.kind+' centre '+f.center_cm.join(',')+' radius '+f.radius_cm+' amount '+f.amount_samples;b.onclick=()=>{selectedFeature=i;showFeatures();draw()};list.appendChild(b)});if(selectedFeature===null)return;const f=P.features[selectedFeature],e=document.getElementById('featureEditor');e.innerHTML='centre <input id="fx" type="number" value="'+f.center_cm[0]+'"><input id="fy" type="number" value="'+f.center_cm[1]+'"> radius <input id="fr" type="number" value="'+f.radius_cm+'"> amount <input id="fa" type="number" value="'+f.amount_samples+'">';['fx','fy','fr','fa'].forEach(id=>document.getElementById(id).onchange=()=>{const before=JSON.parse(JSON.stringify(f));f.center_cm=[Number(fx.value),Number(fy.value)];f.radius_cm=Number(fr.value);f.amount_samples=Number(fa.value);undoStack.push({feature:true,index:selectedFeature,before:before,after:JSON.parse(JSON.stringify(f))});if(undoStack.length>UNDO_STACK_LIMIT)undoStack.shift();redoStack=[];showFeatures();draw()})}
+function exportFeatures(){const blob=new Blob([JSON.stringify({schema_version:1,features:P.features},null,2)+'\n'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='feature_edits.json';a.click();URL.revokeObjectURL(a.href)}showFeatures();
 function showSelection(){const e=document.getElementById('selection');if(selected===null){e.textContent='No object selected';return}const o=P.objects[selected];e.textContent=o.id+' ('+o.kind+')\nposition: '+o.position_cm.map(v=>v.toFixed(1)).join(', ');e.style.whiteSpace='pre'}
 function edit(index,before,after){undoStack.push({index:index,before:JSON.parse(JSON.stringify(before)),after:JSON.parse(JSON.stringify(after))});if(undoStack.length>UNDO_STACK_LIMIT)undoStack.shift();redoStack=[];lastEditType='object';showSelection();draw()}
-function applyHistory(entry,state){P.objects[entry.index]=JSON.parse(JSON.stringify(state));showSelection();draw()}
+function applyHistory(entry,state){if(entry.feature){P.features[entry.index]=JSON.parse(JSON.stringify(state));showFeatures()}else{P.objects[entry.index]=JSON.parse(JSON.stringify(state));showSelection()}draw()}
 function undoEdit(){const e=undoStack.pop();if(!e)return;applyHistory(e,e.before);redoStack.push(e)}
 function redoEdit(){const e=redoStack.pop();if(!e)return;applyHistory(e,e.after);undoStack.push(e)}
 function heightEdit(){const before=JSON.parse(JSON.stringify(P.heights_cm));heightUndo.push(before);if(heightUndo.length>UNDO_STACK_LIMIT)heightUndo.shift();heightRedo=[];lastEditType='height'}
@@ -70,6 +74,7 @@ function redoHeight(){if(!heightRedo.length)return;heightUndo.push(JSON.parse(JS
 function brushAt(x,y,direction,record=true){let best=[0,0],distance=Infinity;for(let r=0;r<P.heights_cm.length;r++)for(let c=0;c<P.heights_cm[0].length;c++){let p=project((c-(P.heights_cm[0].length-1)/2)*P.grid_spacing_cm[0],(r-(P.heights_cm.length-1)/2)*P.grid_spacing_cm[1],P.heights_cm[r][c]);let d=Math.hypot(x*devicePixelRatio-p[0],y*devicePixelRatio-p[1]);if(d<distance){distance=d;best=[r,c]}}if(record)heightEdit();for(let r=Math.max(0,best[0]-brushRadius);r<=Math.min(P.heights_cm.length-1,best[0]+brushRadius);r++)for(let c=Math.max(0,best[1]-brushRadius);c<=Math.min(P.heights_cm[0].length-1,best[1]+brushRadius);c++)if(Math.hypot(r-best[0],c-best[1])<=brushRadius)P.heights_cm[r][c]+=direction*heightStepCm;draw()}
 function exportHeightEdits(){const edits=[];const base=__BASE_HEIGHTS__;for(let r=0;r<P.heights_cm.length;r++)for(let c=0;c<P.heights_cm[0].length;c++){let delta=P.heights_cm[r][c]-base[r][c];if(delta)edits.push({row:r,column:c,delta_cm:delta})}const doc={schema_version:1,decimated_dimensions:[P.heights_cm[0].length,P.heights_cm.length],full_resolution_dimensions:P.original_dimensions,decimation_mapping:P.decimation_mapping,edits:edits};const blob=new Blob([JSON.stringify(doc,null,2)+'\n'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='height_edits.json';a.click();URL.revokeObjectURL(a.href)}
 document.getElementById('exportHeightEdits').onclick=exportHeightEdits;
+document.getElementById('exportFeatures').onclick=exportFeatures;
 document.getElementById('export').onclick=()=>{const doc={version:1,frame:P.frame,objects:P.objects};const blob=new Blob([JSON.stringify(doc,null,2)+'\n'],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='world_edited.json';a.click();URL.revokeObjectURL(a.href)};
 function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;draw()} addEventListener('resize',resize);
 function project(x,y,z){let cy=Math.cos(yaw),sy=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);let a=x*cy-y*sy,b=x*sy+y*cy;return [canvas.width/2+(a*zoom),canvas.height/2+(b*ct-z*st)*zoom]} 

@@ -806,6 +806,10 @@ def main(argv=None) -> int:
     height_edits.add_argument("--build-dir", required=True)
     height_edits.add_argument("--edits", required=True)
     height_edits.add_argument("--output-dir", required=True)
+    feature_writeback = commands.add_parser("apply-feature-writeback", help="Apply preview feature edits to a new build")
+    feature_writeback.add_argument("--build-dir", required=True)
+    feature_writeback.add_argument("--edits", required=True)
+    feature_writeback.add_argument("--output-dir", required=True)
     edit = commands.add_parser("edit-features", help="Edit feature definitions with undo/redo")
     edit.add_argument("--features", required=True, help="FeatureSet JSON file")
     edit.add_argument("--history", required=True, help="Feature history JSON file")
@@ -872,6 +876,11 @@ def main(argv=None) -> int:
             return 0 if report["passed"] else 1
         elif args.command == "apply-height-edits":
             return 0 if _run_apply_height_edits(args) else 1
+        elif args.command == "apply-feature-writeback":
+            from feature_writeback import apply_feature_writeback
+            report = apply_feature_writeback(args.build_dir, args.edits, args.output_dir)
+            print(json.dumps(report, ensure_ascii=False))
+            return 0 if report["passed"] else 1
         elif args.command == "edit-features":
             _run_edit_features(args)
         elif args.command == "export-uefn":
@@ -934,7 +943,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "export-config", "verify-config-roundtrip"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
