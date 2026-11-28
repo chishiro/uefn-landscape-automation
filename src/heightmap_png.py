@@ -1,6 +1,7 @@
 """Small dependency-free PNG reader/writer for 16-bit grayscale heightmaps.
 
-Supports non-interlaced PNGs (color type 0, bit depth 16) with PNG filters 0-4.
+Supports non-interlaced and Adam7-interlaced PNGs (color type 0, bit depth 16)
+with PNG filters 0-4.
 Fails closed on unsupported modes or corrupt input. Also writes 8-bit RGB previews.
 """
 from __future__ import annotations
@@ -64,8 +65,10 @@ def read_heightmap(path: str | Path) -> tuple[list[list[int]], str]:
     width, height, depth, colour, compression, filtering, interlace = struct.unpack(
         ">IIBBBBB", chunks[0][1]
     )
-    if (depth, colour, compression, filtering, interlace) != (16, 0, 0, 0, 0):
-        raise ValueError("Expected non-interlaced, 16-bit, single-channel grayscale PNG")
+    if (depth, colour, compression, filtering) != (16, 0, 0, 0):
+        raise ValueError("Expected 16-bit, single-channel grayscale PNG")
+    if interlace not in (0, 1):
+        raise ValueError(f"Unsupported PNG interlace method: {interlace}")
     if width < 2 or height < 2 or width * height > 50_000_000:
         raise ValueError("Heightmap dimensions must be at least 2x2 and <= 50M pixels")
     idat = b"".join(payload for kind, payload in chunks if kind == b"IDAT")
@@ -75,33 +78,52 @@ def read_heightmap(path: str | Path) -> tuple[list[list[int]], str]:
         raw = zlib.decompress(idat)
     except zlib.error as exc:
         raise ValueError("Could not decompress PNG image") from exc
-    stride = width * 2
-    if len(raw) != height * (stride + 1):
+    passes = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8),
+              (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+    expected_length = height * (width * 2 + 1)
+    if interlace == 1:
+        expected_length = sum(
+            ((height - y_start + y_step - 1) // y_step) *
+            (1 + ((width - x_start + x_step - 1) // x_step) * 2)
+            for x_start, y_start, x_step, y_step in passes
+            if width > x_start and height > y_start
+        )
+    if len(raw) != expected_length:
         raise ValueError("Unexpected decompressed PNG scanline length")
-    result = []
-    prior = bytearray(stride)
+    result = [[0] * width for _ in range(height)]
     offset = 0
-    for _ in range(height):
-        mode = raw[offset]
-        offset += 1
-        row = bytearray(raw[offset:offset + stride])
-        offset += stride
-        if mode > 4:
-            raise ValueError(f"Unsupported PNG filter: {mode}")
-        for i in range(stride):
-            a = row[i-2] if i >= 2 else 0
-            b = prior[i]
-            c = prior[i-2] if i >= 2 else 0
-            if mode == 1:
-                row[i] = (row[i] + a) & 255
-            elif mode == 2:
-                row[i] = (row[i] + b) & 255
-            elif mode == 3:
-                row[i] = (row[i] + (a+b)//2) & 255
-            elif mode == 4:
-                row[i] = (row[i] + _paeth(a, b, c)) & 255
-        result.append(list(struct.unpack(f">{width}H", row)))
-        prior = row
+    active_passes = ((0, 0, 1, 1),) if interlace == 0 else passes
+    for x_start, y_start, x_step, y_step in active_passes:
+        pass_width = (width - x_start + x_step - 1) // x_step
+        pass_height = (height - y_start + y_step - 1) // y_step
+        if pass_width <= 0 or pass_height <= 0:
+            continue
+        stride = pass_width * 2
+        prior = bytearray(stride)
+        for pass_row in range(pass_height):
+            mode = raw[offset]
+            offset += 1
+            row = bytearray(raw[offset:offset + stride])
+            offset += stride
+            if mode > 4:
+                raise ValueError(f"Unsupported PNG filter: {mode}")
+            for i in range(stride):
+                a = row[i-2] if i >= 2 else 0
+                b = prior[i]
+                c = prior[i-2] if i >= 2 else 0
+                if mode == 1:
+                    row[i] = (row[i] + a) & 255
+                elif mode == 2:
+                    row[i] = (row[i] + b) & 255
+                elif mode == 3:
+                    row[i] = (row[i] + (a+b)//2) & 255
+                elif mode == 4:
+                    row[i] = (row[i] + _paeth(a, b, c)) & 255
+            samples = struct.unpack(f">{pass_width}H", row)
+            y = y_start + pass_row * y_step
+            for pass_column, sample in enumerate(samples):
+                result[y][x_start + pass_column * x_step] = sample
+            prior = row
     return result, hashlib.sha256(blob).hexdigest()
 
 
