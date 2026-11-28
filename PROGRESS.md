@@ -4,6 +4,8 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 5 water complete: lakes, rivers and sea masks are opt-in; waterfalls and UEFN Water Tools integration are not implemented. Next task: Phase 6 caves.
+
 - Phase 4 MVP complete: placement and end-to-end world workflow added; 79 tests passed and the measured CLI run took 1.911 s. Next task: Phase 5 water.
 
 - Phase 3 complete: spatial constraint detection and correction (move, flatten, re-validate), with 75 tests passing. Next task: Phase 4 placement of trees, rocks and simple buildings.

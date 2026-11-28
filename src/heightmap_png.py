@@ -166,3 +166,10 @@ def write_heightmap(path: str | Path, data: list[list[int]]) -> None:
 
 def write_rgb(path: str | Path, rows: list[bytes], width: int) -> None:
     _write_png(path, width, len(rows), 8, 2, rows)
+
+
+def write_grayscale8(path: str | Path, rows: list[bytes], width: int) -> None:
+    """Write an 8-bit grayscale PNG."""
+    if any(len(row) != width for row in rows):
+        raise ValueError("Invalid PNG row length")
+    _write_png(path, width, len(rows), 8, 0, rows)
