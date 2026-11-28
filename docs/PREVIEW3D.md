@@ -19,3 +19,12 @@ Ctrl+Z undoes object position edits and Ctrl+Shift+Z redoes them. The in-page hi
 Run validate-world-edit --edited world_edited.json to validate the document structure, or add --build-dir BUILD to validate object constraints against the build heightmap. --sea-level-sample can override the sea-level sample.
 
 The page edits positions only; heights are from the decimated grid used for display. The export is a document, not a build. Applying an edit to the heightmap is not implemented.
+
+## Writing an edited document back
+
+Use `writeback-edit` with the build directory, exported document, a new output
+directory, and the sea-level sample. This writes object placements and the
+write-back reports only; heightmap edits are not supported. Added and removed
+IDs are rejected, while fixed and protected objects remain unchanged and are
+reported as rejected. Revalidation is offline only: nothing is verified in
+UEFN.

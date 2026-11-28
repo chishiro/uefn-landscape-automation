@@ -18,3 +18,14 @@ without recomputation.
 Undo and redo are not implemented, and there is no versioned history beyond
 the update report. Importing the update into UEFN remains a manual step and is
 not verified in UEFN.
+
+## Edited placement write-back
+
+`writeback-edit --build-dir BUILD --edited world_edited.json --output-dir OUT
+--sea-level-sample N` writes edited object placements into a new build
+directory. It changes placements and object fields only; it never edits the
+heightmap. Added or removed object IDs are rejected. Fixed and protected
+objects are kept in their original records and reported as rejected. The
+result is revalidated offline and includes `update_report.json` and
+`update_report.md`. Nothing is verified in UEFN; inspect the generated files
+before any manual import.

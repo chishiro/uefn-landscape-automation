@@ -756,6 +756,11 @@ def main(argv=None) -> int:
     edit_validation.add_argument("--edited", required=True)
     edit_validation.add_argument("--build-dir")
     edit_validation.add_argument("--sea-level-sample", type=float)
+    writeback_edit = commands.add_parser("writeback-edit", help="Write edited placements into a build")
+    writeback_edit.add_argument("--build-dir", required=True)
+    writeback_edit.add_argument("--edited", required=True)
+    writeback_edit.add_argument("--output-dir", required=True)
+    writeback_edit.add_argument("--sea-level-sample", type=float, required=True)
     edit = commands.add_parser("edit-features", help="Edit feature definitions with undo/redo")
     edit.add_argument("--features", required=True, help="FeatureSet JSON file")
     edit.add_argument("--history", required=True, help="Feature history JSON file")
@@ -801,6 +806,14 @@ def main(argv=None) -> int:
             _run_update_world(args)
         elif args.command == "validate-world-edit":
             _run_validate_world_edit(args)
+        elif args.command == "writeback-edit":
+            from edit_writeback import writeback
+            if Path(args.output_dir).exists():
+                raise ValueError("output directory already exists; writeback-edit requires a new directory")
+            report = writeback(args.build_dir, json.loads(Path(args.edited).read_text(encoding="utf-8")),
+                               args.output_dir, args.sea_level_sample)
+            print(json.dumps(report, ensure_ascii=False))
+            return 0 if report["passed"] else 1
         elif args.command == "edit-features":
             _run_edit_features(args)
         elif args.command == "export-uefn":
@@ -828,7 +841,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":

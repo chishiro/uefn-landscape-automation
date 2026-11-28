@@ -4,6 +4,10 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 17 write-back complete with the current test count. The remaining
+  Phase 17 item is a saved-configuration round trip: regenerate the world
+  config file that `build-world` reads from an edited build.
+
 - Phase 17 selection, movement, undo/redo, edited-world export and
   validate-world-edit validation are complete with 167 tests passing. Remaining
   Phase 17 items: write the edited document back into a build through the
