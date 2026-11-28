@@ -1,8 +1,10 @@
 import pytest
 
-from constraints import Tolerance, check_collisions, check_object_on_ground, check_protected, validate_world
+from constraints import (Tolerance, check_collisions, check_object_on_ground,
+                         check_object_on_registry, check_protected, validate_world)
+from surface_registry import RegisteredSurface, SurfaceRegistry
 from surface_query import HeightmapGround
-from world_model import Bounds, Frame, ObjectRecord
+from world_model import Bounds, Frame, ObjectRecord, SurfaceKind
 
 
 TRANSFORM = {"scale_xyz_cm": [100, 100, 100], "location_z_cm": 0}
@@ -67,3 +69,30 @@ def test_validate_world_summary():
     assert report["total_objects_checked"] == 1 and report["passed"] is False
     clean = validate_world([obj(z=0)], ground(), -1000, [])
     assert clean["passed"] is True
+
+
+def test_registry_check_uses_ground_kind_nearest_to_base_not_surface_zero():
+    def surfaces(kind, height, name):
+        return type("Source", (), {"name": name, "surfaces_at":
+            lambda self, x, y: [RegisteredSurface(kind, height, (0, 0, 1), None, True, name)]})()
+
+    registry = SurfaceRegistry([
+        surfaces(SurfaceKind.BRIDGE_DECK, 200, "bridges"),
+        surfaces(SurfaceKind.GROUND, 0, "heightmap_ground"),
+    ])
+    ground_object = obj("grounded", z=0)
+    deck_object = obj("decked", z=200)
+    assert check_object_on_registry(ground_object, registry, Tolerance(), 0, 100) == []
+    assert check_object_on_registry(deck_object, registry, Tolerance(), 0, 100) == []
+
+
+def test_registry_check_does_not_use_building_roof_as_ground():
+    def surfaces(kind, height, name):
+        return type("Source", (), {"name": name, "surfaces_at":
+            lambda self, x, y: [RegisteredSurface(kind, height, (0, 0, 1), None, True, name)]})()
+
+    registry = SurfaceRegistry([
+        surfaces(SurfaceKind.BUILDING_ROOF, 300, "objects"),
+        surfaces(SurfaceKind.GROUND, 0, "heightmap_ground"),
+    ])
+    assert check_object_on_registry(obj("below-roof", z=0), registry, Tolerance(), 0, 100) == []

@@ -5,7 +5,7 @@ import math
 from typing import Iterable, Mapping
 
 from surface_query import SurfaceNotFound
-from world_model import Bounds, ObjectRecord
+from world_model import Bounds, ObjectRecord, SurfaceKind
 
 
 @dataclass(frozen=True)
@@ -119,6 +119,53 @@ def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
     if submerged and not tolerance.allow_submersion:
         violations.append(Violation(record.id, "submersion", 1.0, 0.0,
                                     "object base and ground are below sea level"))
+    return violations
+
+
+def check_object_on_registry(record: ObjectRecord, registry, tolerance: Tolerance,
+                             sea_level_cm: float, step_cm: float) -> list[Violation]:
+    """Check contact against the nearest standable ground-like registry surface."""
+    base_z = record.position_cm[2] + record.pivot_offset_cm[2]
+    penetrations, floats, slopes = [], [], []
+    submerged = False
+    sources = []
+    for x, y in footprint_samples(record, step_cm):
+        try:
+            surface = registry.nearest_standable(
+                x, y, base_z, kinds=(SurfaceKind.GROUND, SurfaceKind.CAVE_FLOOR,
+                                     SurfaceKind.BUILDING_FLOOR, SurfaceKind.BRIDGE_DECK))
+        except SurfaceNotFound:
+            return [Violation(record.id, "float", 0.0, tolerance.max_float_cm,
+                              "no ground-kind standable surface under footprint")]
+        sources.append(surface.source)
+        difference = surface.height_cm - base_z
+        penetrations.append(max(0.0, difference))
+        floats.append(max(0.0, -difference))
+        normal_z = max(-1.0, min(1.0, surface.normal[2]))
+        slopes.append(math.degrees(math.acos(normal_z)))
+        submerged = submerged or (surface.height_cm < sea_level_cm and base_z < sea_level_cm)
+    source = sources[0] if sources and all(item == sources[0] for item in sources) else "registry ground"
+    violations = []
+    max_penetration, max_float = max(penetrations), max(floats)
+    contact_ratio = sum(1 for p, f in zip(penetrations, floats)
+                        if p <= tolerance.max_penetration_cm and f <= tolerance.max_float_cm) / len(penetrations)
+    if max_penetration > tolerance.max_penetration_cm:
+        violations.append(Violation(record.id, "penetration", max_penetration,
+                                    tolerance.max_penetration_cm, f"base below {source}"))
+    if max_float > tolerance.max_float_cm and not tolerance.allow_float:
+        violations.append(Violation(record.id, "float", max_float, tolerance.max_float_cm,
+                                    f"base above {source}"))
+    if contact_ratio < tolerance.min_contact_ratio:
+        violations.append(Violation(record.id, "float", 1.0 - contact_ratio,
+                                    1.0 - tolerance.min_contact_ratio,
+                                    f"contact ratio {contact_ratio:.3f} on {source}"))
+    max_slope = max(slopes)
+    if max_slope > tolerance.max_slope_deg:
+        violations.append(Violation(record.id, "slope", max_slope, tolerance.max_slope_deg,
+                                    f"maximum {source} slope"))
+    if submerged and not tolerance.allow_submersion:
+        violations.append(Violation(record.id, "submersion", 1.0, 0.0,
+                                    f"object base and {source} are below sea level"))
     return violations
 
 

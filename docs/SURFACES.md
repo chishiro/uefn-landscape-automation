@@ -9,3 +9,11 @@ Queries return all matching surfaces, sorted by height. With `direction="down"`,
 `nearest_standable` selects the standable result closest to its explicit reference height and raises `SurfaceNotFound` when none exists. `check_surface_consistency` reports sample points where standable surfaces from different sources differ by more than its tolerance, so a bridge or object mismatch is visible.
 
 No surface is chosen as “the” ground without an explicit reference height. Consumers must make that choice deliberately when multiple surfaces overlap.
+
+## Registry-based constraint checks
+
+Constraint checks can query the unified registry rather than assuming the first
+surface is ground. For each footprint sample, the check selects the standable
+ground-like surface nearest to the object's base height, using the registry's
+source name in diagnostics. This lets objects on terrain and bridge decks use
+their respective surfaces while building roofs above an object are excluded.
