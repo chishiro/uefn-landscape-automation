@@ -6,6 +6,17 @@ The tool currently supports non-destructive, water-only seabed deepening, protec
 
 > **Scope:** Current release supports the `deepen_seabed` operation. It does **not** design an entire island, place actors or Water Bodies, or import anything into UEFN automatically. UEFN import/reimport requires a human review.
 
+## Project purpose
+
+The goal is to reduce the manual work needed to build and edit worlds in UEFN, while keeping terrain and objects spatially consistent when they are changed.
+
+- **Terrain from parameters**: generate and edit terrain (plains, mountains, islands, seabed) from a configuration file and a random seed, so that the same settings reproduce the same world.
+- **Objects that fit the ground**: place buildings, trees and rocks, and detect and correct sinking, floating, collisions and submersion, with tolerances defined per object type.
+- **Editing without starting over**: the configuration file is the design source. Changing a mountain, a building, a forest or a lake should update only the affected parts, and keep the IDs and placements of unaffected objects stable.
+- **Verifiable output for UEFN**: write 16-bit heightmaps, placement data and validation reports that a human can check before importing into UEFN. Anything that requires the UEFN editor to verify is marked as unverified.
+
+Success is measured by how much manual UEFN work is saved and whether the generated world stays spatially consistent. The project does not depend on unofficial UEFN APIs. Progress and the phased plan are in [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md).
+
 **Project author:** [Hiroyuki Chishiro](https://github.com/chishiro) · **License:** [BSD-2-Clause](LICENSE) · **Python:** 3.11.x (3.11.8 recommended)
 
 ### Documentation map
