@@ -5,6 +5,7 @@ import math
 from typing import Iterable, Mapping
 
 from world_model import Frame, SurfaceKind
+from coords import sample_to_cm
 
 
 @dataclass(frozen=True)
@@ -58,30 +59,41 @@ class SurfaceSet:
 
 
 class HeightmapGround:
-    def __init__(self, samples: list[list[int]], transform: Mapping[str, object], frame: Frame):
+    def __init__(self, samples: list[list[int]], transform: Mapping[str, object], frame: Frame,
+                 row_zero_world_y: str = "min"):
         if not samples or not samples[0] or any(len(row) != len(samples[0]) for row in samples):
             raise ValueError("samples must be a non-empty rectangular 2D list")
         scale_x, scale_y, scale_z = (float(value) for value in transform["scale_xyz_cm"])
         location_z_cm = float(transform["location_z_cm"])
         rows, columns = len(samples), len(samples[0])
+        if row_zero_world_y not in ("min", "max"):
+            raise ValueError("row_zero_world_y must be 'min' or 'max'")
 
         def height(sample: int) -> float:
             # This arithmetic must match landscape_tool._world_height.
-            return location_z_cm + (sample - 32768) * scale_z / 128
+            return sample_to_cm(sample, location_z_cm, scale_z)
 
         def sample_height(row: int, column: int) -> float:
             return height(samples[max(0, min(rows - 1, row))][max(0, min(columns - 1, column))])
 
-        positions: dict[tuple[int, int], list[Surface]] = {}
-        for row in range(rows):
-            for column in range(columns):
-                dx = (sample_height(row, column + 1) - sample_height(row, column - 1)) / (2 * scale_x)
-                dy = (sample_height(row + 1, column) - sample_height(row - 1, column)) / (2 * scale_y)
-                length = math.sqrt(dx * dx + dy * dy + 1.0)
-                positions[(column, row)] = [Surface(
-                    SurfaceKind.GROUND, height(samples[row][column]),
-                    (-dx / length, -dy / length, 1.0 / length), None, True)]
-        self.surface_set = SurfaceSet(positions, frame)
+        self._samples, self._rows, self._columns = samples, rows, columns
+        self._height, self._sample_height = height, sample_height
+        self._scale_x, self._scale_y = scale_x, scale_y
+        self._row_zero_world_y, self.frame = row_zero_world_y, frame
 
     def query_at(self, x_cm: float, y_cm: float) -> list[Surface]:
-        return self.surface_set.query_at(x_cm, y_cm)
+        u, v = self.frame.world_to_local(x_cm, y_cm)
+        if not (0 <= u <= self._columns - 1 and 0 <= v <= self._rows - 1):
+            return []
+        column, local_row = math.floor(u), math.floor(v)
+        fu, fv = u - column, v - local_row
+        def interp(row_offset, col_offset):
+            return ((1-fu)*(1-fv)*self._sample_height(row_offset, column+col_offset) + fu*(1-fv)*self._sample_height(row_offset, column+col_offset+1) + (1-fu)*fv*self._sample_height(row_offset+1, column+col_offset) + fu*fv*self._sample_height(row_offset+1, column+col_offset+1))
+        row = local_row if self._row_zero_world_y == "min" else self._rows - 1 - local_row
+        height = interp(row, 0)
+        dx = (self._sample_height(row, min(self._columns-1, column+1)) - self._sample_height(row, max(0, column-1))) / (2 * self._scale_x)
+        row_dz = (self._sample_height(min(self._rows-1,row+1), column) - self._sample_height(max(0,row-1), column)) / (2 * self._scale_y)
+        dy = row_dz if self._row_zero_world_y == "min" else -row_dz
+        length = math.sqrt(dx * dx + dy * dy + 1.0)
+        return [Surface(SurfaceKind.GROUND, height,
+                        (-dx / length, -dy / length, 1.0 / length), None, True)]

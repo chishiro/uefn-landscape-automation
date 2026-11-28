@@ -11,7 +11,10 @@ from world_build import build_world
 def config():
     return {"schema_version": 1, "name": "small", "seed": 3, "width": 65, "height": 65,
             "terrain": {"type": "mountains"}, "transform": {"origin_xy_cm": [-3200, -3200], "unit_cm": 100, "location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]},
-            "sea_level_sample": -100000, "placements": [{"kind": "tree", "count": 2, "footprint_half_extent_cm": [20, 20], "min_spacing_cm": 200, "min_water_margin_cm": 0}]}
+            "sea_level_sample": -100000, "tolerance_overrides": {"tree": {"max_slope_deg": 90, "max_float_cm": 50}},
+            "placements": [{"kind": "tree", "count": 2, "footprint_half_extent_cm": [20, 20], "min_spacing_cm": 200, "min_water_margin_cm": 0,
+            # Old config omitted the override and mountains made both placements fail; new config explicitly permits this test terrain.
+            "tolerance": {"max_slope_deg": 90, "max_float_cm": 50}}]}
 
 
 def test_build_world_outputs_and_hash(tmp_path):

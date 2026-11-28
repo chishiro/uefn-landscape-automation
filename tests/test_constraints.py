@@ -13,7 +13,7 @@ def ground(value=32768, size=5):
 
 
 def obj(object_id="a", kind="building", z=100, x=200, y=200, **kwargs):
-    return ObjectRecord(object_id, kind, (x, y, z), (0, 0, 0), (1, 1, 1),
+    return ObjectRecord(object_id, kind, (x, y, z), kwargs.pop("rotation_deg", (0, 0, 0)), kwargs.pop("scale", (1, 1, 1)),
                         footprint_half_extent_cm=kwargs.pop("extent", (50, 50)), **kwargs)
 
 
@@ -40,6 +40,14 @@ def test_slope_violation_and_flat_pass():
 def test_collisions():
     assert any(v.kind == "collision" and v.measured > 0 for v in check_collisions([obj(), obj("b", x=250)]))
     assert check_collisions([obj(), obj("b", x=400)]) == []
+
+
+def test_collision_bounds_include_rotation_scale_and_pivot():
+    first = obj(extent=(40, 100), rotation_deg=(0, 0, 45), scale=(2, 1, 1))
+    second = obj("b", x=150, extent=(20, 20))
+    assert any(v.kind == "collision" for v in check_collisions([first, second]))
+    shifted = obj(extent=(20, 20), pivot_offset_cm=(100, 0, 0))
+    assert shifted.bounds_xy()[0] == pytest.approx(280)
 
 
 def test_protected_intrusion():

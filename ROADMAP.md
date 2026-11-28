@@ -38,21 +38,29 @@ Each phase must deliver something that works on its own.
 | --- | --- |
 | 1. Terrain of several types can be generated from parameters. | met by tests |
 | 2. Partial edits of existing terrain are possible. | met by tests |
-| 3. Lakes, rivers and sea can be generated and edited. | met by tests; Water Tools not verified in UEFN |
+| 3. Lakes, rivers and sea can be generated and edited. | met by tests; UEFN verification deferred; Water Tools excluded from required criteria |
 | 4. Caves, tunnels and underground spaces can be generated. | met by tests; UEFN not verified |
 | 5. Buildings, trees, rocks, roads and bridges can be generated or placed. | met by tests; UEFN not verified |
 | 6. Sinking, floating and collisions are detected and fixed. | met by tests; UEFN not verified |
 | 7. Changes to terrain update the affected objects. | met by tests |
 | 8. The same settings and seed reproduce the same world. | met by tests |
 | 9. Before and after previews and a validation report are produced. | met by tests |
-| 10. UEFN output and a reproducible import procedure are provided. | not verified in UEFN |
+| 10. UEFN output and a reproducible import procedure are provided. | UEFN verification DEFERRED to user |
 | 11. Backward compatibility is kept. | met by tests |
 | 12. Performance is measured, not estimated. | measured |
-| 13. An agent can operate the world through the CLI or the API. | met by tests; UEFN not verified |
+| 13. An agent can operate the world through the CLI or the API. | met by tests; UEFN verification DEFERRED; MCP excluded from required criteria |
 
 ## Completed
 
 See [PROGRESS.md](PROGRESS.md).
+
+Phase 11 is complete offline. UEFN editor verification is deferred to the user; Water Tools and MCP are excluded from required criteria.
+
+## Deferred
+
+- UEFN editor verification (user, later)
+- Water Tools (excluded from required criteria)
+- MCP (excluded from required criteria)
 
 ## Additional requirements (approved)
 

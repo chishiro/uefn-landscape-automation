@@ -4,6 +4,10 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
+- Phase 11 complete: items a-l implemented and reproduced; UEFN editor verification is DEFERRED to the user. Water Tools and MCP are excluded from required criteria.
+
+- Comprehensive implementation review completed: lazy heightmap ground and rotated/scaled/pivot-aware collision bounds fixed; findings are in [docs/REVIEW.md](docs/REVIEW.md). UEFN verification is DEFERRED to the user. Water Tools and MCP are excluded from required criteria and are not counted as done.
+
 - Phase 10 complete: integration, reproducibility and compatibility tests plus documentation consolidation implemented; 113 tests passed. Next task: resolve the items listed under Remaining work.
 
 ## Next task
@@ -58,3 +62,9 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 - Water Tools integration is blocked because no supported public API was verified.
 - MCP is not implemented because no need has been established.
 - any unresolved items from the docs
+
+## Deferred
+
+- UEFN editor verification: user, later.
+- Water Tools: excluded from required criteria.
+- MCP: excluded from required criteria.

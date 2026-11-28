@@ -6,6 +6,7 @@ from heightmap_png import read_heightmap
 from world_model import Bounds, Frame, WorldRecord
 from surface_query import HeightmapGround
 from constraints import check_collisions, check_object_on_ground, TOLERANCES_BY_KIND, validate_world
+from coords import sample_to_cm
 
 def _result(**value): value["schema_version"] = 1; return value
 def load_world(build_dir):
@@ -20,7 +21,7 @@ def load_world(build_dir):
     if sidecar.exists():
         data = __import__('json').loads(sidecar.read_text(encoding="utf-8")); cfg = data.get("config", {}); tr = cfg.get("transform", {})
         world._ground = HeightmapGround(samples, {"scale_xyz_cm": tr.get("scale_xyz_cm", [100,100,100]), "location_z_cm": tr.get("location_z_cm", 0)}, world.frame)
-        world._sea_level = cfg.get("sea_level_sample", 0)
+        world._sea_level = sample_to_cm(cfg.get("sea_level_sample", 0), tr.get("location_z_cm", 0), tr.get("scale_xyz_cm", [100,100,100])[2])
     return world
 def _surface(world, x, y):
     found = world._ground.query_at(x, y)

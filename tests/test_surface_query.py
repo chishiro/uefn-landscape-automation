@@ -43,6 +43,15 @@ def test_heightmap_ground_normals_and_formula():
     assert ramp.query_at(-25100, -25100)[0].height_cm == 100.0
 
 
+def test_heightmap_ground_is_lazy_and_supports_max_row_orientation():
+    samples = [[32768, 32768], [32768 + 128, 32768 + 128]]
+    ground = HeightmapGround(samples, {"scale_xyz_cm": [100, 100, 100], "location_z_cm": 0},
+                             Frame((0, 0), 100), "max")
+    assert not hasattr(ground, "surface_set")
+    assert ground.query_at(0, 0)[0].height_cm == pytest.approx(100)
+    assert ground.query_at(0, 0)[0].normal[1] > 0
+
+
 def test_world_model_version_optional(tmp_path):
     config = json.loads(open("examples/demo_config.json", encoding="utf-8").read())
     absent = tmp_path / "absent.json"

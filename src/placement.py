@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from typing import Iterable, Mapping
 
-from constraints import TOLERANCES_BY_KIND, Tolerance, check_object_on_ground, check_protected
+from constraints import Tolerance, check_object_on_ground, check_protected, resolve_tolerance
 from world_model import Bounds, Frame, ObjectRecord
 
 
@@ -18,10 +18,7 @@ def _hash_value(index: int, seed: int) -> int:
 
 
 def _tolerance(kind: str, spec: Mapping[str, object]) -> Tolerance:
-    base = TOLERANCES_BY_KIND.get(kind, Tolerance())
-    return Tolerance(base.max_penetration_cm, base.max_float_cm, base.min_contact_ratio,
-                     float(spec.get("max_slope_deg", base.max_slope_deg)),
-                     base.allow_submersion, base.allow_float)
+    return resolve_tolerance(kind, spec.get("tolerance", spec))
 
 
 def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
@@ -32,7 +29,8 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
     placed: list[ObjectRecord] = []
     requested, by_kind = 0, {}
     protected_regions = tuple(protected_regions)
-    frame = frame or ground.surface_set.frame
+    if frame is None:
+        frame = ground.frame if hasattr(ground, "frame") else ground.surface_set.frame
     for spec_index, spec in enumerate(specs):
         kind = str(spec["kind"])
         count = int(spec.get("count", 0))
@@ -41,7 +39,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
             hx = hy = float(spec["footprint_half_extent_cm"])
         hx, hy = float(hx), float(hy)
         spacing = float(spec.get("min_spacing_cm", 0.0))
-        max_slope = float(spec.get("max_slope_deg", TOLERANCES_BY_KIND.get(kind, Tolerance()).max_slope_deg))
+        max_slope = float(_tolerance(kind, spec).max_slope_deg)
         min_height = float(spec.get("min_height_cm", float("-inf")))
         max_height = float(spec.get("max_height_cm", float("inf")))
         water_margin = float(spec.get("min_water_margin_cm", 0.0))
