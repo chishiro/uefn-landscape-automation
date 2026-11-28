@@ -8,6 +8,7 @@ Pass the path to `--config`. See `examples/demo_config.json` for a complete exec
 | --- | --- |
 | `schema_version` | Must be `1`. |
 | `name` | Optional human-readable job name. |
+| `input.allow_8bit_scaling` | Optional boolean, default `false`. When `true`, accepts 8-bit grayscale PNG input and scales every sample by `257` (`0`→`0`, `255`→`65535`). 8-bit input has only 256 height steps; expect terracing on the imported landscape. |
 | `landscape.row_zero_world_y` | **Required**: `"min"` if image row 0 corresponds to the minimum world Y, `"max"` for maximum. Not auto-inferred. |
 | `landscape.transform.origin_xy_cm` | `[world_x, world_y]` for the **minimum-X/minimum-Y pixel** (in cm), even if image row 0 is at maximum Y. Does not implicitly equal UEFN Landscape actor Location. |
 | `landscape.transform.location_z_cm` | World Z offset of landscape (cm) for report conversion. |

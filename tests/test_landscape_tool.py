@@ -141,6 +141,24 @@ def test_generated_outputs_and_validate_cli(tmp_path, capsys):
     ).read_text(encoding='utf-8')
 
 
+def test_eight_bit_input_requires_opt_in_and_reports_conversion(tmp_path):
+    from test_heightmap_png import _write_8bit_png
+    source_path = tmp_path / 'original8.png'
+    cfg_path = tmp_path / 'config.json'
+    cfg = config_for(size=5)
+    _write_8bit_png(source_path, [[200 if (x == 2 and y == 2) else 100
+                                   for x in range(5)] for y in range(5)])
+    cfg_path.write_text(json.dumps(cfg), encoding='utf-8')
+    assert main(['generate', '--input', str(source_path), '--config', str(cfg_path), '--dry-run']) == 1
+    cfg['input'] = {'allow_8bit_scaling': True}
+    cfg_path.write_text(json.dumps(cfg), encoding='utf-8')
+    output = tmp_path / 'out8'
+    assert main(['generate', '--input', str(source_path), '--config', str(cfg_path), '--output-dir', str(output)]) == 0
+    report = json.loads((output / 'report.json').read_text(encoding='utf-8'))
+    assert report['input_bit_depth'] == 8
+    assert report['sample_conversion'] == 'x257'
+
+
 def test_no_source_file_overwrite_even_with_force(tmp_path):
     cfg_path = tmp_path / 'config.json'
     cfg_path.write_text(json.dumps(config_for()))

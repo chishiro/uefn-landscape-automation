@@ -1,10 +1,53 @@
 import binascii
+import re
 import struct
 import zlib
 
 import pytest
 
-from heightmap_png import SIGNATURE, _chunk, read_heightmap, write_heightmap
+from heightmap_png import (SIGNATURE, _chunk, read_heightmap,
+                           read_heightmap_with_depth, write_heightmap)
+
+
+def _write_8bit_png(path, samples, interlace=0):
+    height, width = len(samples), len(samples[0])
+    passes = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8),
+              (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+    active = ((0, 0, 1, 1),) if not interlace else passes
+    rows = []
+    for x_start, y_start, x_step, y_step in active:
+        pass_width = (width - x_start + x_step - 1) // x_step
+        pass_height = (height - y_start + y_step - 1) // y_step
+        if pass_width <= 0 or pass_height <= 0:
+            continue
+        for pass_row in range(pass_height):
+            y = y_start + pass_row * y_step
+            rows.append(b'\x00' + bytes(samples[y][x_start + column * x_step]
+                                       for column in range(pass_width)))
+    ihdr = struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, interlace)
+    path.write_bytes(SIGNATURE + _chunk(b'IHDR', ihdr)
+                     + _chunk(b'IDAT', zlib.compress(b''.join(rows)))
+                     + _chunk(b'IEND', b''))
+
+
+def test_png8_requires_opt_in_and_scales_samples(tmp_path):
+    path = tmp_path / 'height8.png'
+    source = [[0, 1, 127], [128, 254, 255]]
+    _write_8bit_png(path, source)
+    message = '8-bit PNG input requires input.allow_8bit_scaling true in the job config (samples are scaled x257). Preferably export 16-bit grayscale PNG.'
+    with pytest.raises(ValueError, match='^' + re.escape(message) + '$'):
+        read_heightmap_with_depth(path, False)
+    decoded, _, depth = read_heightmap_with_depth(path, True)
+    assert decoded == [[value * 257 for value in row] for row in source]
+    assert depth == 8
+
+
+def test_adam7_png8_matches_non_interlaced_samples(tmp_path):
+    source = [[(y * 31 + x) % 256 for x in range(9)] for y in range(7)]
+    interlaced, normal = tmp_path / 'interlaced8.png', tmp_path / 'normal8.png'
+    _write_8bit_png(interlaced, source, interlace=1)
+    _write_8bit_png(normal, source)
+    assert read_heightmap_with_depth(interlaced, True)[0] == read_heightmap_with_depth(normal, True)[0]
 
 
 def _write_adam7_png(path, samples):

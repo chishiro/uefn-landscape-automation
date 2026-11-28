@@ -157,7 +157,7 @@ python src/landscape_tool.py validate \
   --config assets/private/my_island_config.json
 ```
 
-**Supported inputs:** single-channel, non-interlaced or Adam7-interlaced **16-bit grayscale PNG** (PNG color type 0) with common filters; 8-bit RGB, indexed PNG, 16-bit RGB, `.r16`, `.raw`, and EXR are **not** supported by this CLI. Dimensions are read from the PNG and retained. Unreal Landscape has its own valid dimension rules; for example, 505×505 and 1009×1009 are documented recommended configurations. The CLI does not certify import compatibility for arbitrary dimensions or configurations.
+**Supported inputs:** single-channel, non-interlaced or Adam7-interlaced **16-bit grayscale PNG** (PNG color type 0) with common filters; **8-bit grayscale PNG is supported only when `input.allow_8bit_scaling` is `true`, and is scaled x257**. 8-bit RGB, indexed PNG, 16-bit RGB, `.r16`, `.raw`, and EXR are **not** supported by this CLI. Dimensions are read from the PNG and retained. Unreal Landscape has its own valid dimension rules; for example, 505×505 and 1009×1009 are documented recommended configurations. The CLI does not certify import compatibility for arbitrary dimensions or configurations.
 
 Epic references: [Importing and Exporting Landscape Heightmaps](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-and-exporting-landscape-heightmaps-in-unreal-engine), [Landscape Technical Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine). Check the documentation for **your installed UEFN version** before reimporting.
 
@@ -285,7 +285,7 @@ Development flow: `fix:` for correctness changes; `feat:` for configuration/CLI 
 
 The following items are **proposed work**, not features available in the current release:
 
-- [ ] Expand supported heightmap formats and add explicit UEFN dimension checks — partially done, Adam7 interlaced 16-bit grayscale supported; 8-bit and other formats still open.
+- [ ] Expand supported heightmap formats and add explicit UEFN dimension checks — partially done, Adam7 interlaced 16-bit grayscale supported; 8-bit grayscale is now opt-in via `input.allow_8bit_scaling`; other formats remain open.
 - [x] Add reusable configuration presets and clearer orientation/calibration diagnostics.
 - [x] Support batch processing and comparison reports for multiple heightmaps.
 - [ ] Investigate UEFN editor integration when a suitable, supported API is available; keep offline generation usable independently.

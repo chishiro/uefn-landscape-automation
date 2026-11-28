@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from heightmap_png import read_heightmap, write_heightmap, write_rgb
+from heightmap_png import read_heightmap, read_heightmap_with_depth, write_heightmap, write_rgb
 from shore_distance import euclidean_distance_to_land
 
 OUTPUT_NAMES = ("heightmap.png", "preview.png", "difference.png", "report.json", "report.md")
@@ -54,6 +54,9 @@ def load_config(path: str | Path) -> dict[str, Any]:
     raw = _object(json.loads(Path(path).read_text(encoding="utf-8")), "config")
     if raw.get("schema_version") != 1:
         raise ValueError("schema_version must be 1")
+    input_config = _object(raw.get("input", {}), "input")
+    if not isinstance(input_config.get("allow_8bit_scaling", False), bool):
+        raise ValueError("input.allow_8bit_scaling must be bool")
     land = _object(raw.get("landscape"), "landscape")
     transform = _object(land.get("transform"), "landscape.transform")
     origin = transform.get("origin_xy_cm")
@@ -374,7 +377,10 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
              if config_source and config_source.startswith('preset:') else ""),
             f"- Status: **{status}**\n",
             f"- Input SHA-256: `{report['input_sha256']}`\n",
-            f"- Input dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n",
+            f"- Input dimensions: {s['width']} × {s['height']} ({report['input_bit_depth']}-bit grayscale PNG)\n",
+            ("- Input bit depth: 16-bit\n" if report['input_bit_depth'] == 16 else
+             "- Input bit depth: 8-bit, samples scaled x257 (allow_8bit_scaling)\n"
+             "- Warning: 8-bit input has only 256 height steps; expect terracing on the imported landscape.\n"),
             f"- Output dimensions: {s['width']} × {s['height']} (16-bit grayscale PNG)\n",
             dimensions_line,
             f"- Row-0 direction: **{config['landscape']['row_zero_world_y']} world Y**\n",
@@ -404,10 +410,11 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
 
 def _get_context(input_path, config_path):
     config = load_config(config_path)
-    source, digest = read_heightmap(input_path)
+    source, digest, bit_depth = read_heightmap_with_depth(
+        input_path, config.get("input", {}).get("allow_8bit_scaling", False))
     orient = verify_orientation(source, config)
     land, distance, mask = analyze(source, config)
-    return config, source, digest, orient, land, distance, mask
+    return config, source, digest, bit_depth, orient, land, distance, mask
 
 
 def _fail_on_invalid(report):
@@ -416,12 +423,14 @@ def _fail_on_invalid(report):
 
 
 def _run_generate(args):
-    config, source, digest, orientation, land, distance, mask = _get_context(args.input, args.config)
+    config, source, digest, bit_depth, orientation, land, distance, mask = _get_context(args.input, args.config)
     result = generate(source, config, land, distance, mask)
     statistics = validate(source, result, config, land, mask)
     _fail_on_invalid(statistics)
     dimensions = dimension_diagnostics(statistics["width"], statistics["height"])
-    report = {"input_sha256": digest, "orientation": orientation, "statistics": statistics,
+    report = {"input_sha256": digest, "input_bit_depth": bit_depth,
+              "sample_conversion": "x257" if bit_depth == 8 else None,
+              "orientation": orientation, "statistics": statistics,
               "dimensions": dimensions,
               "config_source": args.config_source,
               "operation": config["operation"], "row_zero_world_y": config["landscape"]["row_zero_world_y"]}
@@ -453,12 +462,14 @@ def _run_generate(args):
 
 def _generate_job(input_path, config_path, output_dir, force=False):
     """Run generation without CLI output, for one batch job."""
-    config, source, digest, orientation, land, distance, mask = _get_context(input_path, config_path)
+    config, source, digest, bit_depth, orientation, land, distance, mask = _get_context(input_path, config_path)
     result = generate(source, config, land, distance, mask)
     statistics = validate(source, result, config, land, mask)
     _fail_on_invalid(statistics)
     dimensions = dimension_diagnostics(statistics["width"], statistics["height"])
-    report = {"input_sha256": digest, "orientation": orientation, "statistics": statistics,
+    report = {"input_sha256": digest, "input_bit_depth": bit_depth,
+              "sample_conversion": "x257" if bit_depth == 8 else None,
+              "orientation": orientation, "statistics": statistics,
               "dimensions": dimensions,
               "operation": config["operation"], "row_zero_world_y": config["landscape"]["row_zero_world_y"]}
     output_dir = Path(output_dir)
@@ -540,7 +551,7 @@ def _run_batch(args):
 
 
 def _run_validate(args):
-    config, source, digest, orientation, land, distance, mask = _get_context(args.input, args.config)
+    config, source, digest, bit_depth, orientation, land, distance, mask = _get_context(args.input, args.config)
     candidate, candidate_hash = read_heightmap(args.candidate)
     # Recompute the expected pixels from the unmodified input and job configuration.
     # Sample-invariant checks alone cannot catch an incorrectly deepened seabed.
