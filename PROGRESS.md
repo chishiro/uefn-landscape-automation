@@ -4,7 +4,11 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 ## Current work
 
-- Phase 9 complete: UEFN export package and structured agent query API implemented; 110 tests passed. Next task: Phase 10: integration tests and documentation consolidation (README, CLAUDE.md continuation procedure).
+- Phase 10 complete: integration, reproducibility and compatibility tests plus documentation consolidation implemented; 113 tests passed. Next task: resolve the items listed under Remaining work.
+
+## Next task
+
+Resolve the items listed under Remaining work, beginning with offline documentation gaps that can be addressed without UEFN access.
 
 - Phase 8 complete: incremental affected-object updates, dependency closure, fixed-object revalidation, dry-run planning and update reports implemented. Next task: Phase 9 UEFN export package (16-bit heightmap, placement data, import checklist) as one versioned folder.
 
@@ -45,3 +49,14 @@ Newest entries first. Each entry records what was done, how it was verified, and
 
 - Test suite: 46 passed (after the world model increment, 42 before it).
 - Stage 1 benchmark: 3 of 3 sizes ok, single run on the recorded machine.
+
+## Remaining work
+
+- UEFN verification of every output
+- UEFN editor integration (no public API)
+- erosion
+- waterfalls
+- Water Tools integration
+- undo and redo
+- MCP integration
+- any unresolved items from the docs

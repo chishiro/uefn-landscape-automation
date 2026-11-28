@@ -7,3 +7,7 @@ Read and follow [AGENTS.md](AGENTS.md) in full before making changes or running 
 - Do not import into UEFN, alter private source PNGs, or claim unmeasured orientation verification.
 - Verify offline output with both `generate` and `validate`, and summarize `report.json` results.
 - Use Python 3.11.x (reference: 3.11.8) and verify `python --version` before running the CLI; this tool operates outside the UEFN editor.
+
+## Continuing long-running work
+
+For a new session, read `ROADMAP.md`, `PROGRESS.md`, and `docs/INDEX.md`; check open pull requests with `gh pr list`; check `git status` and the current branch; pick the next task listed under **Next task** in `PROGRESS.md`; and run `python -m pytest -p no:cacheprovider` before and after any change. Keep the repository rules: no push or merge without the approved workflow, never modify source PNGs or private configs, and use Codex for implementation work when the project rules require it.

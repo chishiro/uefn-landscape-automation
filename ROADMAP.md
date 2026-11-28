@@ -34,19 +34,21 @@ Each phase must deliver something that works on its own.
 
 ## Completion criteria (final)
 
-1. Terrain of several types can be generated from parameters.
-2. Partial edits of existing terrain are possible.
-3. Lakes, rivers and sea can be generated and edited.
-4. Caves, tunnels and underground spaces can be generated.
-5. Buildings, trees, rocks, roads and bridges can be generated or placed.
-6. Sinking, floating and collisions are detected and fixed.
-7. Changes to terrain update the affected objects.
-8. The same settings and seed reproduce the same world.
-9. Before and after previews and a validation report are produced.
-10. UEFN output and a reproducible import procedure are provided.
-11. Backward compatibility is kept.
-12. Performance is measured, not estimated.
-13. An agent can operate the world through the CLI or the API.
+| Criterion | Status |
+| --- | --- |
+| 1. Terrain of several types can be generated from parameters. | met by tests |
+| 2. Partial edits of existing terrain are possible. | met by tests |
+| 3. Lakes, rivers and sea can be generated and edited. | met by tests; Water Tools not verified in UEFN |
+| 4. Caves, tunnels and underground spaces can be generated. | met by tests; UEFN not verified |
+| 5. Buildings, trees, rocks, roads and bridges can be generated or placed. | met by tests; UEFN not verified |
+| 6. Sinking, floating and collisions are detected and fixed. | met by tests; UEFN not verified |
+| 7. Changes to terrain update the affected objects. | met by tests |
+| 8. The same settings and seed reproduce the same world. | met by tests |
+| 9. Before and after previews and a validation report are produced. | met by tests |
+| 10. UEFN output and a reproducible import procedure are provided. | not verified in UEFN |
+| 11. Backward compatibility is kept. | met by tests |
+| 12. Performance is measured, not estimated. | measured |
+| 13. An agent can operate the world through the CLI or the API. | met by tests; UEFN not verified |
 
 ## Completed
 
