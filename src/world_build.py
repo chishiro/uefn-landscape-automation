@@ -14,6 +14,7 @@ from surface_query import HeightmapGround
 from terrain_generator import generate_heightmap
 from world_model import Bounds, Frame, WorldRecord
 from caves import Capsule, Cave, cave_surfaces
+from roads import build_roads
 
 
 def _bounds(value):
@@ -45,6 +46,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"], terrain.get("params"))
     water = config.get("water", {})
     water_report = None
+    water_cells = set()
     if water.get("enabled", False):
         filled = fill_depressions(samples, config["transform"].get("unit_cm", 100.0))
         directions = flow_direction(filled)
@@ -54,6 +56,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         samples = carve_rivers(samples, rivers, int(water.get("river_depth_samples", 0)))
         sea = {(r, c) for r, row in enumerate(samples) for c, value in enumerate(row)
                if value < float(water.get("sea_level_sample", config["sea_level_sample"])) and (r in (0, len(samples)-1) or c in (0, len(row)-1))}
+        water_cells = {(c, r) for r, c in lakes | rivers | sea}
         mask = [[255 if (r, c) in lakes or (r, c) in rivers or (r, c) in sea else 0 for c in range(config["width"])] for r in range(config["height"])]
         write_grayscale8(output / "water_mask.png", [bytes(row) for row in mask], config["width"])
         water_report = {"lake_cells": len(lakes), "river_cells": len(rivers), "sea_cells": len(sea),
@@ -84,6 +87,15 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
     report = {"placement": placement, "before_validation": before, "after_validation": after,
               "correction": {"actions": corrected["actions"], "count": corrected["count"]}, "passed": after["passed"]}
+    roads_report = None
+    if "roads" in config:
+        heights_cm = [[transform["location_z_cm"] + (value - 32768) * transform["scale_xyz_cm"][2] / 128 for value in row] for row in samples]
+        roads_report = build_roads(heights_cm, config["roads"], transform.get("unit_cm", 100.0), water_cells)
+        (output / "roads.json").write_text(json.dumps({"roads": roads_report}, indent=2) + "\n", encoding="utf-8")
+        report["roads"] = {"road_count": len(roads_report), "total_length_cm": sum(item["length_cm"] for item in roads_report),
+                            "bridge_count": sum(len(item["bridges"]) for item in roads_report),
+                            "unresolved_count": sum(len(item["unresolved"]) for item in roads_report),
+                            "terrain_flattening_applied": False}
     if water_report is not None: report["water"] = water_report
     if caves_report is not None:
         report["caves"] = caves_report
@@ -96,6 +108,9 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     markdown = "# World build report\n\n" + f"- Objects requested: {placement['requested']}\n- Objects placed: {placement['placed']}\n- Before violations: {sum(before['counts'].values())}\n- After violations: {sum(after['counts'].values())}\n- Passed: {after['passed']}\n"
     if water_report is not None: markdown += "\n## Water\n\n" + "\n".join(f"- {key}: {value}" for key, value in water_report.items()) + "\n"
     if caves_report is not None: markdown += "\n## Caves\n\n" + "\n".join(f"- {key}: {value}" for key, value in caves_report.items()) + "\n"
+    if roads_report is not None:
+        summary = report["roads"]
+        markdown += "\n## Roads\n\n" + "\n".join(f"- {key}: {value}" for key, value in summary.items()) + "\n- Terrain flattening along roads is not applied.\n"
     (output / "report.md").write_text(markdown + "\nNot verified in UEFN.\n", encoding="utf-8")
     digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
     (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
