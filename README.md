@@ -1,325 +1,172 @@
 # UEFN Landscape Automation
 
-UEFN Landscape Automation is an open-source, configuration-driven Python CLI tool for generating, modifying, and validating 16-bit Landscape heightmaps for Unreal Editor for Fortnite (UEFN).
+Build worlds faster. Edit safely. Use fewer AI tokens.
 
-The tool currently supports non-destructive, water-only seabed deepening, protected-region preservation, image previews, and machine-readable validation reports. It runs locally and can be integrated into automated workflows using Python scripts or AI coding agents such as Codex and Claude Code.
+UEFN Landscape Automation is an open-source, configuration-driven Python CLI and offline Python API for generating, editing, validating, and exporting data around synthetic or user-supplied UEFN Landscape heightmaps. The current heightmap operation is non-destructive `deepen_seabed`; the wider offline world-building modules are available through the CLI/API and are tested without claiming UEFN editor integration.
 
-> **Scope:** Current release supports the `deepen_seabed` operation. It does **not** design an entire island, place actors or Water Bodies, or import anything into UEFN automatically. UEFN import/reimport requires a human review.
+![Concept Illustration: offline terrain and object-editing workflow, not a real UEFN render](docs/images/concept-workflow.svg)
 
-## Project purpose
+*Concept Illustration: a schematic of the offline workflow, not a real island render.*
 
-The goal is to reduce the manual work needed to build and edit worlds in UEFN, while keeping terrain and objects spatially consistent when they are changed.
+> **Honesty boundary:** UEFN direct import has not been performed, and in-editor verification is the user's step. The wheel build on Python 3.11 has not been formally verified. NumPy is not used by the default path.
 
-- **Terrain from parameters**: generate and edit terrain (plains, mountains, islands, seabed) from a configuration file and a random seed, so that the same settings reproduce the same world.
-- **Objects that fit the ground**: place buildings, trees and rocks, and detect and correct sinking, floating, collisions and submersion, with tolerances defined per object type.
-- **Editing without starting over**: the configuration file is the design source. Changing a mountain, a building, a forest or a lake should update only the affected parts, and keep the IDs and placements of unaffected objects stable.
-- **Verifiable output for UEFN**: write 16-bit heightmaps, placement data and validation reports that a human can check before importing into UEFN. Anything that requires the UEFN editor to verify is marked as unverified.
+## What it does
 
-Success is measured by how much manual UEFN work is saved and whether the generated world stays spatially consistent. The project does not depend on unofficial UEFN APIs. Progress and the phased plan are in [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md).
+- **Implemented — terrain generation:** seeded procedural terrain and 16-bit heightmap generation through [terrain_generator.py](src/terrain_generator.py) and the [terrain pipeline](docs/terrain_pipeline.md).
+- **Implemented — AI-driven editing through CLI and Python API:** structured queries and commands through [landscape_tool.py](src/landscape_tool.py), [agent_api.py](src/agent_api.py), and [AGENT_API.md](docs/AGENT_API.md).
+- **Implemented — automatic placement:** offline placement for supported feature/object definitions in [placement.py](src/placement.py).
+- **Implemented — spatial constraint validation:** penetration, floating, collision, submersion, slope, and protected-region checks in [constraints.py](src/constraints.py) and [CONSTRAINTS.md](docs/CONSTRAINTS.md).
+- **Implemented — automatic correction:** bounded correction and revalidation in [correction.py](src/correction.py).
+- **Implemented — transactional batch editing:** atomic operations, dry-run, undo/redo, rollback, request deduplication, and journal recovery in [batch_edit.py](src/batch_edit.py) and [BATCH_EDIT.md](docs/BATCH_EDIT.md).
+- **Partial — incremental updates:** local terrain edits exist, but feature moves/resizes return `terrain_effect: requires_rebuild`; see [INCREMENTAL.md](docs/INCREMENTAL.md) and [ROADMAP.md](ROADMAP.md#phase-22-5-first-stage-of-phase-23-integrated-feature-edit-transaction).
+- **Implemented — token-efficient agent integration:** compact structured output is measured as bytes; actual LLM token usage is not measured. See [the benchmark](docs/benchmarks/phase20_agent_output.md).
+- **Partial — UEFN-compatible export preparation:** offline export packages and static checks exist in [uefn_export.py](src/uefn_export.py) and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md), but import and editor verification remain manual.
 
-**Project author:** [Hiroyuki Chishiro](https://github.com/chishiro) · **License:** [BSD-2-Clause](LICENSE) · **Python:** 3.11.x (3.11.8 recommended)
+## Implemented
 
-### Documentation map
+The implemented offline surface includes heightmap generation/edit/validation, seeded terrain generation, agent queries, object placement, constraint validation, bounded correction, batch transactions, previews, and export preparation. Evidence is linked above and in [FEATURES.md](docs/FEATURES.md), [PREVIEW3D.md](docs/PREVIEW3D.md), and [PHASE_STATUS.md](docs/PHASE_STATUS.md).
 
-- **New users:** Follow [Get started in 3 steps](#1-get-started-in-3-steps-without-uefn) with synthetic data.
-- **UEFN creators:** Read [Use your own UEFN Landscape](#2-use-your-own-uefn-landscape) before importing anything.
-- **Configuration:** See [Configuration reference](docs/CONFIGURATION.md).
-- **AI coding agents:** Read [the Codex / Claude Code workflow](#4-use-from-codex--claude-code--other-coding-agents) and [`AGENTS.md`](AGENTS.md).
-- **Contributors:** See [tests and CI](#5-run-tests-and-contribute) and [future development ideas](#7-future-development-ideas).
+## Planned (see ROADMAP.md)
 
-## Why use it?
+Integrated feature-driven terrain regeneration, a complete world edit transaction for feature changes, NumPy-independent speed work, wheel verification, and UEFN editor verification remain planned or unverified. See [ROADMAP.md](ROADMAP.md).
 
-- **Project-agnostic:** No hard-coded project names, 505×505 dimensions, actor coordinates, or local paths. Works with any supported PNG dimensions; the image must separately be suitable for the target UEFN Landscape.
-- **Configurable:** Set world-coordinate transform, row orientation, sea sample, water threshold, shoreline blend, map-edge depth and protected zones in JSON.
-- **Correct distance metric:** Calculates the *exact Euclidean distance to the nearest land pixel centre*, not approximate 8-neighbour queue distances. Uses the configured X/Y pixel size (including unequal scales).
-- **Safe by default:** Never rewrites the source PNG, preserves protected regions and source land above the configured cutoff, never raises elevation, fails validation on unexpected changes, and refuses to overwrite generated outputs unless `--force` is passed.
-- **Auditable:** Produces `report.json` for scripts/agents and `report.md` for human inspection. Never claims that Y orientation is "verified" without measured control points.
-- **No runtime third-party dependencies:** Python **3.11.x** (3.11.8 recommended) with the standard library. `pytest` is required only to run developer tests.
+## Before / after workflow
 
-## Python requirements and UEFN compatibility
+```mermaid
+flowchart LR
+  subgraph Manual
+    M1[Manual terrain editing] --> M2[Object placement] --> M3[Collision checking] --> M4[Manual correction] --> M5[Repeated validation]
+  end
+  subgraph This_tool[This tool]
+    T1[Natural language or JSON] --> T2[CLI or batch edit API] --> T3[Procedural world engine] --> T4[Spatial constraint engine] --> T5[Validation] --> T6[UEFN export]
+  end
+```
 
-- **Supported Python:** Python **3.11.x**, with **3.11.8** as the reference version.
-- **Why 3.11.8?** Epic's Unreal Engine 5.8 Python Editor Script Plugin embeds Python 3.11.8. Matching that minor version reduces friction when adding future integrations. Always check your installed UEFN build if using in-editor Python.
-- **Execution model:** This release is an **external, offline command-line utility**. It does not run inside UEFN, use the UEFN Python API, or require enabling Python scripting in UEFN. Heightmap import remains a separate manual step. Python 3.11 compatibility does **not** imply editor integration has been implemented or tested.
-- **CI baseline:** GitHub Actions tests the package and command using Python 3.11.8. Other Python versions are not part of the supported/tested range.
+An agent calls existing local algorithms rather than writing new code for each change. The expected benefit is fewer repeated steps, not a measured percentage.
 
-Check your installed Python version:
+## Spatial Constraint Engine
+
+The offline checks cover penetration, floating, collision/overlap, submersion, slope limits, and protected regions. A bounded correction can repair an allowed violation; an unresolved or protected violation is reported as failure and the transaction is rejected. The cases and regression coverage are documented in [test_constraints.py](tests/test_constraints.py) and [test_correction.py](tests/test_correction.py).
+
+| Check | Possible outcome |
+| --- | --- |
+| Ground contact / penetration | corrected when within configured repair limits, otherwise unresolved |
+| Floating | corrected by bounded auto-grounding when allowed, otherwise unresolved |
+| Collision / overlap | corrected within configured bounds, otherwise failure |
+| Submersion, slope, protected region | reported; protected data is never silently changed |
+
+## Performance measurements
+
+These are recorded measurements, not UEFN runtime claims.
+
+| Measurement | Condition | Result | Source |
+| --- | --- | --- | --- |
+| Spatial index vs linear search | 5,000 objects; 200 bounds plus 200 nearest queries | 25.463489900008426 s vs 0.9074928000045475 s, about 28.1× | [phase20_spatial_grid.md](docs/benchmarks/phase20_spatial_grid.md) |
+| World cache vs uncached loading | best-of-three repeated loads | 57.317156699995394 s vs 1.293586800005869 s, about 44.3× | [phase20_world_cache.md](docs/benchmarks/phase20_world_cache.md) |
+| Tiled generation | 4,096 × 4,096, one run | 246.93592669999634 s; 24,197,157 bytes | [phase20_4096.md](docs/benchmarks/phase20_4096.md) |
+| Compact JSON output | synthetic 65 × 65 world, 200 objects | 37 bytes for compact `get_height`; 3,431 bytes for compact bounds query; 123 bytes for compact summary | [phase20_agent_output.md](docs/benchmarks/phase20_agent_output.md) |
+| Batch vs individual edits | one batch vs 10 separate calls | 0.2548007999866968 s / 1 CLI / 285 bytes vs 2.9337439999944763 s / 10 CLI / 2,389 bytes; `validate_world` calls were not instrumented | [phase22_batch_edit.md](docs/benchmarks/phase22_batch_edit.md) |
+| Memory | 512 × 512 tiled generation with tracemalloc | peak 3,368,578 bytes; 172.15443809999852 s | [phase12d_tiled.md](docs/benchmarks/phase12d_tiled.md) |
+
+## Token efficiency
+
+```mermaid
+flowchart LR
+  A[AI agent] --> B[Compact commands]
+  B --> C[Local geometry processing]
+  C --> D[Compact JSON results]
+```
+
+Three measures are separate: JSON output size in bytes is measured in [phase20_agent_output.md](docs/benchmarks/phase20_agent_output.md); CLI invocation count is measured in [phase22_batch_edit.md](docs/benchmarks/phase22_batch_edit.md); LLM token usage is not measured. Fewer repeated CLI calls and compact results are an expected benefit, not a measured token-reduction rate.
+
+## Incremental editing
+
+```mermaid
+flowchart LR
+  F[Full terrain regeneration] --> F1[Rewrite full generated heightmap]
+  U[Changed-region update] --> U1[Patch affected terrain cells]
+  U1 --> U2[Revalidate affected world]
+```
+
+The current limit is important: `feature_move` and `feature_resize` change `features.json` only and return `terrain_effect: requires_rebuild`; this is not a complete world edit. The integrated transaction is planned in [ROADMAP.md Phase 22-5](ROADMAP.md#phase-22-5-first-stage-of-phase-23-integrated-feature-edit-transaction).
+
+## Transactional batch edit
+
+Supported/documented capabilities in [BATCH_EDIT.md](docs/BATCH_EDIT.md): atomic transactions, batch operations, dry-run, undo and redo, revision control, request deduplication through `request_id`, rollback, and journal recovery.
+
+```bash
+python src/landscape_tool.py batch-edit --build-dir build/world --request request.json
+```
+
+```json
+{"schema_version": 1, "operations": [], "request_id": "example-1", "expected_revision": 0}
+```
+
+The `batch-edit`, `batch-edit-undo`, and `batch-edit-redo` commands exist in [landscape_tool.py](src/landscape_tool.py).
+
+## Example gallery
+
+All examples are synthetic configurations; none is a real island render.
+
+| Configuration | Seed | Command | Image |
+| --- | --- | --- | --- |
+| [examples/demo_config.json](examples/demo_config.json) | not applicable to `deepen_seabed` | `python scripts/make_demo_heightmap.py --output assets/input/demo_heightmap_505.png` then `python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --config examples/demo_config.json --output-dir outputs/demo` | [synthetic preview](docs/images/demo_preview.png) |
+| [examples/presets/gentle_shelf.json](examples/presets/gentle_shelf.json) | not applicable to `deepen_seabed` | `python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --config examples/presets/gentle_shelf.json --dry-run` | image not yet generated |
+| [examples/presets/steep_shelf.json](examples/presets/steep_shelf.json) | not applicable to `deepen_seabed` | `python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --config examples/presets/steep_shelf.json --dry-run` | image not yet generated |
+
+## System architecture
+
+```mermaid
+flowchart TB
+  X[Claude Code / Codex / Human / 3D editor] --> A[agent_api.py]
+  A --> B[batch_edit.py]
+  B --> W[world_build.py]
+  W --> F[features.py]
+  W --> P[placement.py]
+  W --> S[surface_registry.py]
+  S --> G[spatial_grid.py]
+  W --> C[constraints.py]
+  C --> U[uefn_export.py]
+  W --> V[preview3d.py]
+```
+
+These are offline source modules. The 3D editor is an external human-operated endpoint; direct import and in-editor verification have not been performed.
+
+## Installation and Python requirements
+
+The supported reference is Python 3.11.8. Check it with:
 
 ```bash
 python --version
-# Expected: Python 3.11.x
 ```
 
-On Windows, select Python 3.11 explicitly with `py -3.11`; on macOS/Linux, `python3.11` typically selects it. For an isolated environment:
+The default runtime uses the Python standard library. `pytest` is needed only for developer tests. An editable install is optional:
 
 ```bash
-# Windows PowerShell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-
-# macOS/Linux (run instead of the above Windows commands)
-# python3.11 -m venv .venv
-# source .venv/bin/activate
-
-python --version
+python -m pip install -e .
+uefn-landscape --help
 ```
 
-Once activated, the commands below use the selected environment's `python`. For the editor's API, see [Epic's Python documentation](https://dev.epicgames.com/documentation/unreal-engine/scripting-the-unreal-editor-using-python).
+The wheel build on Python 3.11 has not been formally verified.
 
-## 1. Get started in 3 steps (without UEFN)
+## Quick Start
 
-From the repository root (the folder containing this `README.md`):
+From the repository root:
 
 ```bash
-# 1. Make a fictional 505x505 16-bit PNG; no project assets needed.
-python scripts/make_demo_heightmap.py --output assets/input/demo_heightmap_505.png
-
-# 2. Generate an adjusted heightmap and reports.
-python src/landscape_tool.py generate \
-  --input assets/input/demo_heightmap_505.png \
-  --config examples/demo_config.json \
-  --output-dir outputs/demo
-
-# 3. Independently validate the generated heightmap against the source.
-python src/landscape_tool.py validate \
-  --input assets/input/demo_heightmap_505.png \
-  --candidate outputs/demo/heightmap.png \
-  --config examples/demo_config.json
-```
-
-The commands above use Bash-style line continuation (`\`). On **Windows PowerShell**, use the commands on separate lines without backslashes:
-
-```powershell
 python scripts/make_demo_heightmap.py --output assets/input/demo_heightmap_505.png
 python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --config examples/demo_config.json --output-dir outputs/demo
 python src/landscape_tool.py validate --input assets/input/demo_heightmap_505.png --candidate outputs/demo/heightmap.png --config examples/demo_config.json
 ```
 
-If `python` does not resolve to Python 3.11 on Windows, activate the Python 3.11 virtual environment shown above, or use `py -3.11` in place of `python`. On macOS/Linux, `python3.11` can be used when no virtual environment is active.
+Use a new output directory by default. Review `preview.png`, `difference.png`, `report.json`, and `report.md`; import only after human inspection. Exit code `0` means passed and `1` means failed. The source heightmap is never overwritten.
 
-The `assets/input/` and `outputs/` directories are **local working directories**: they are created as needed and ignored by Git. You do not need an `assets/` folder in the public repository. Only the synthetic illustration images in `docs/images/` are tracked.
+## Important usage cautions
 
-These images show the output from the **synthetic demo**, not a real Fortnite island:
+The configuration transform, row orientation, sea-level sample, and protection geometry must be measured for the target landscape; a PNG alone does not establish them. An empty `orientation_checks` list means configured but not independently verified. Do not infer verified UEFN compatibility from a successful offline run. Keep private/game assets out of public commits. Never reimport automatically; the human must inspect generated files and perform any UEFN import.
 
-| Generated terrain preview | Lowered-seabed difference preview |
-| --- | --- |
-| ![Illustrative synthetic island heightmap preview](docs/images/demo_preview.png) | ![Illustrative deepening difference, brighter blue is a larger lowering](docs/images/demo_difference.png) |
+## Author and licence
 
-The second command writes these files:
+**Project author:** [Hiroyuki Chishiro](https://github.com/chishiro) · **License:** [BSD-2-Clause](LICENSE)
 
-| File | Use |
-| --- | --- |
-| `outputs/demo/heightmap.png` | **16-bit grayscale** heightmap for manual UEFN import |
-| `outputs/demo/preview.png` | RGB preview for inspection; **do not import** as terrain |
-| `outputs/demo/difference.png` | RGB visualization of how much the source was lowered |
-| `outputs/demo/report.json` | Machine-readable metrics, status, source SHA-256 and orientation state |
-| `outputs/demo/report.md` | Human-readable report and warnings |
-
-The output directory is created automatically. If you run generation a second time with the same directory, use a different output directory or `--force` **only after reviewing the existing results**. `--force` still refuses to overwrite the original source image.
-
-To check settings **without creating files**:
-
-```bash
-python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --config examples/demo_config.json --dry-run
-```
-
-**Exit codes:** `0` means the command passed; `1` means an input, configuration, or validation error. Treat nonzero exit codes as a failed job and do not import its outputs.
-
-### Optional: install the command as a local Python CLI
-
-Instead of running `python src/landscape_tool.py`, you can install the package in
-an isolated Python environment and call `uefn-landscape` directly:
-
-```bash
-python -m pip install -e .
-uefn-landscape --help
-uefn-landscape generate \
-  --input assets/input/demo_heightmap_505.png \
-  --config examples/demo_config.json \
-  --dry-run
-```
-
-This step is optional. A virtual environment is recommended if you do not want
-to install the command into your system Python. Package installation requires
-`pip` and its build tooling; running the script directly uses only Python's
-standard library.
-
-## 2. Use your own UEFN Landscape
-
-1. In UEFN, **back up/version-control your island** and export the existing Landscape heightmap as a **16-bit grayscale PNG**. This tool does not perform an export.
-2. Keep your exported PNG **outside Git-tracked public content** (e.g. `assets/input/my_island.png`, ignored by `.gitignore`). Do not commit game assets, private map layouts, project files, or actor data unless you have confirmed the right to redistribute them.
-3. Copy `examples/demo_config.json` to your own private filename (for example `assets/private/my_island_config.json`). Adjust every value to match your landscape; **the example transform and sea level are synthetic**.
-4. Verify `landscape.transform` and `row_zero_world_y` against your exported PNG. A PNG alone does not establish whether its first row represents minimum or maximum world Y.
-5. Make sure `ocean.sea_level_sample` matches your intended water surface height **in the landscape's 16-bit sample space**. The tool **does not** inspect any Ocean actor.
-6. First run `generate --dry-run`; inspect the metrics, then generate into a *new* output directory. Review `preview.png`, `difference.png` and `report.md` before proceeding.
-7. Run `validate` against `heightmap.png`, then manually re-import **only `heightmap.png`** into your existing UEFN Landscape using the editor's supported workflow. Keep the existing landscape transform and component layout consistent with the source, and inspect protected sites, land, beach and all edges before saving.
-
-Example with your own files:
-
-```bash
-python src/landscape_tool.py generate \
-  --input assets/input/my_island.png \
-  --config assets/private/my_island_config.json \
-  --output-dir outputs/my_island_v1
-
-python src/landscape_tool.py validate \
-  --input assets/input/my_island.png \
-  --candidate outputs/my_island_v1/heightmap.png \
-  --config assets/private/my_island_config.json
-```
-
-**Supported inputs:** single-channel, non-interlaced or Adam7-interlaced **16-bit grayscale PNG** (PNG color type 0) with common filters; **8-bit grayscale PNG is supported only when `input.allow_8bit_scaling` is `true`, and is scaled x257**. 8-bit RGB, indexed PNG, 16-bit RGB, `.r16`, `.raw`, and EXR are **not** supported by this CLI. Dimensions are read from the PNG and retained. Unreal Landscape has its own valid dimension rules; for example, 505×505 and 1009×1009 are documented recommended configurations. The CLI does not certify import compatibility for arbitrary dimensions or configurations.
-
-Epic references: [Importing and Exporting Landscape Heightmaps](https://dev.epicgames.com/documentation/en-us/unreal-engine/importing-and-exporting-landscape-heightmaps-in-unreal-engine), [Landscape Technical Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine). Check the documentation for **your installed UEFN version** before reimporting.
-
-## 3. Understand and edit the JSON configuration
-
-See [Configuration reference](docs/CONFIGURATION.md) for every field and unit. Here is the structure (numbers are **fictional demo values**):
-
-```json
-{
-  "schema_version": 1,
-  "name": "My coastal island",
-  "landscape": {
-    "row_zero_world_y": "min",
-    "transform": {
-      "origin_xy_cm": [-25200, -25200],
-      "location_z_cm": 0,
-      "scale_xyz_cm": [100, 100, 100]
-    }
-  },
-  "ocean": {
-    "sea_level_sample": 30000,
-    "land_threshold_offset_samples": 75
-  },
-  "operation": {
-    "type": "deepen_seabed",
-    "shore_start_m": 18,
-    "shore_full_depth_m": 150,
-    "shore_extra_samples": 1500,
-    "boundary_start_m": 22,
-    "boundary_end_m": 130,
-    "boundary_extra_samples": 1500,
-    "edge_target_sample": 25500
-  },
-  "protected_regions": [],
-  "orientation_checks": [],
-  "validation": {"require_all_edges_below_sea": true}
-}
-```
-
-Presets `gentle_shelf` and `steep_shelf` provide generic synthetic examples; they do not verify orientation. For example:
-
-```bash
-python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.png --preset gentle_shelf --dry-run
-```
-
-**How it decides what to edit:** `source_sample > sea_level_sample + land_threshold_offset_samples` is considered **land** and is never changed. All other samples are candidates for **lowering**, except protected pixel regions. Depth is blended based on true Euclidean distance in **metres** from the nearest land pixel centre and distance from the image boundary. It never raises samples. The outermost editable samples are capped at `edge_target_sample`, if that is lower than their generated elevation. If the output boundary remains above sea level (e.g. because of uneditable land or a protected edge), default validation fails rather than editing protected data.
-
-**Coordinate conversion:** `origin_xy_cm` is the world position of the **minimum-X and minimum-Y pixel**, not automatically the Landscape actor location. `scale_xyz_cm` is the actual world scale you want to use for sample spacing. With row 0 set to `"min"`, pixel row 0 is the minimum world Y; with `"max"`, it is the maximum world Y. Use measured control points under `orientation_checks` to validate the chosen row direction. Without them, the report says **configured_not_independently_verified**, even if the PNG is generated successfully. If the measurements also fit the opposite direction, the status is **control_points_consistent_but_orientation_ambiguous** instead of claiming verification. World Z is reported using `location_z_cm + (sample - 32768) * scale_z / 128`.
-
-## 4. Use from Codex / Claude Code / other coding agents
-
-For transactional object, feature, and local terrain edits, see [Batch edit API](docs/BATCH_EDIT.md).
-
-This repository is designed to be **called by an agent through shell commands**, not to provide a native MCP server or a UEFN editor plugin.
-
-**Agent instructions:** Read [`AGENTS.md`](AGENTS.md) (used by Codex and compatible tools) and [`CLAUDE.md`](CLAUDE.md) (Claude Code entry point) before asking an agent to edit or run the workflow.
-
-Copyable prompt:
-
-> You are working in the `uefn-landscape-automation` repository. Read `AGENTS.md` and `docs/CONFIGURATION.md`. Do not modify any original or ignored heightmap. First inspect the provided JSON configuration and use `generate --dry-run`. Report the configured row orientation and whether it is independently verified; do not invent UEFN actor measurements. If validation passes, run `generate` into a **new** output directory, inspect `report.json`, then run `validate`. Present the output paths and any uncertainty to me. **Never operate UEFN or import a heightmap without my explicit review.**
-
-An agent can parse `outputs/<job>/report.json` and use the boolean `statistics.passed`, `orientation.status`, and process exit status as checks. The separate `validate` command also recomputes the expected pixels and fails if the candidate contains any unexpected differences (`statistics.expected_mismatched_samples`). For example:
-
-```python
-import json
-import subprocess
-
-command = [
-    "python", "src/landscape_tool.py", "generate",
-    "--input", "assets/input/my_island.png",
-    "--config", "assets/private/my_island_config.json",
-    "--output-dir", "outputs/agent_run_001",
-]
-subprocess.run(command, check=True)  # abort if validation fails
-with open("outputs/agent_run_001/report.json", encoding="utf-8") as file:
-    report = json.load(file)
-assert report["statistics"]["passed"]
-print(report["orientation"]["status"])
-```
-
-For multiple synthetic or private jobs, create a manifest whose paths are relative to the manifest file:
-
-```json
-{"schema_version": 1, "jobs": [
-  {"name": "coast_a", "input": "assets/input/a.png", "config": "assets/private/a.json"},
-  {"name": "coast_b", "input": "assets/input/b.png", "config": "assets/private/b.json"}
-]}
-```
-
-Run `python src/landscape_tool.py batch --manifest batch.json --output-root outputs/batch` to generate each job and write comparison reports. A failed job does not stop the remaining jobs; the command exits 1 if any job fails.
-
-For the offline world pipeline, use [`docs/MVP_WORKFLOW.md`](docs/MVP_WORKFLOW.md) for `build-world`, [`docs/WORLD_MODEL.md`](docs/WORLD_MODEL.md) for `query`, and [`docs/UEFN_EXPORT.md`](docs/UEFN_EXPORT.md) for `export-uefn` and `verify-uefn`:
-
-```bash
-python src/landscape_tool.py build-world --world-config world.json --output-dir build/world
-python src/landscape_tool.py query --build-dir build/world --op get_height --x-cm 0 --y-cm 0
-python src/landscape_tool.py export-uefn --build-dir build/world --package-dir build/package
-python src/landscape_tool.py verify-uefn --package-dir build/package
-```
-
-These outputs remain unverified in UEFN and require human inspection before any manual import.
-
-Do not assume that successful *offline sample validation* proves the result is correct in a live Fortnite island. Protected regions may need manually measured coordinates, and UEFN's landscape orientation, dimensions and transforms must be checked on-screen.
-
-## 5. Run tests and contribute
-
-The transactional batch-edit API is documented in [docs/BATCH_EDIT.md](docs/BATCH_EDIT.md).
-
-```bash
-python -m pip install pytest
-python -m pytest
-```
-
-The tests cover exact (including anisotropic) shoreline distances, PNG data integrity, protected regions, validation failures, expected-output matching, and CLI behavior. GitHub Actions tests and exercises the installed CLI on Python 3.11.8. Core execution itself does not require pytest.
-
-The repository also tracks a small, fictional regression fixture in
-`tests/fixtures/`. It includes a deterministic 33×33 input PNG, its matching
-configuration, and a generator script (`scripts/make_test_fixture.py`). The
-fixture test runs the actual file-based `generate` and `validate` commands and
-checks its source hash and key metrics, so contributors can reproduce the same
-contract without sharing a real island heightmap. Regenerate it only with the
-script and review the resulting hash/metrics if the fixture algorithm changes.
-To check reproducibility without modifying the tracked files, run
-`python scripts/make_test_fixture.py --check`.
-
-**Continuous integration:** [`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs on `pull_request` updates and pushes to `main`. It uses **Ubuntu 24.04** and **Python 3.11.8**, then installs the package, runs pytest, and smoke-tests the CLI. For a PR, check the test run associated with its **latest commit** in [Actions](https://github.com/chishiro/uefn-landscape-automation/actions). An older failed run is not evidence that the latest commit failed; conversely, a conflict-free PR is not evidence that tests passed. The workflow currently has no manual `workflow_dispatch` trigger.
-
-Development flow: `fix:` for correctness changes; `feat:` for configuration/CLI changes; `docs:` for README and agent docs; `chore:` for licensing and automation. Suggested staging commands are in [Git commit guide](docs/GIT_COMMITS.md).
-
-## 6. Security and limitations
-
-- Offline utility only; **no direct UEFN import, actor editing, island saving, or material modification**.
-- Only an ocean/seabed **heightmap transformation** is implemented. No river, beach, island coastline or Water Body placement in the current public version.
-- The input file stays untouched. Local config and inputs may reveal a project's layout; keep them outside the public repository.
-- Preview colors are only illustrative, **not physically accurate material/water appearance**.
-- If the source contains no land pixels according to your cutoff, the tool fails. If land or protected regions touch a boundary, the strict edge check may fail (can be explicitly disabled, but investigate the cause first).
-*This is an independent community tool, not an official Epic Games product.*
-
-## 7. Future development ideas
-
-The following items are **proposed work**, not features available in the current release:
-
-- [ ] Support more heightmap input formats: 16-bit RGB, indexed PNG and EXR are not supported yet. (Adam7-interlaced 16-bit grayscale and opt-in 8-bit grayscale are already supported.)
-- [ ] Investigate UEFN editor integration when a suitable, supported API is available; keep offline generation usable independently.
-
-The larger direction (parametric terrain generation, a spatial constraint engine for object placement, water, caves, UEFN export and agent interfaces) is planned in [ROADMAP.md](ROADMAP.md), with progress in [PROGRESS.md](PROGRESS.md).
-
-Open an issue before implementing a major new operation so scope and compatibility can be discussed first.
-
-## 8. Author and license
-
-**Author:** [Hiroyuki Chishiro](https://github.com/chishiro)
-
-Licensed under the **BSD 2-Clause License**; see [`LICENSE`](LICENSE). The copyright notice in `LICENSE` identifies Hiroyuki Chishiro. Contributors must ensure they have the right to distribute any code or assets they add. This license applies to this repository's code, not to third-party Fortnite/UEFN materials.
+See [CONFIGURATION.md](docs/CONFIGURATION.md), [AGENT_SKILLS.md](docs/AGENT_SKILLS.md), and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md) for details.
