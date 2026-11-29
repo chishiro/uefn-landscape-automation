@@ -118,7 +118,8 @@ def _result(rev,req,ao,af,status="committed",considered_objects=None):
         considered_objects = globals().get("_CURRENT_CONSIDERED", 0)
     return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"considered_objects":considered_objects,"changed_cells":0,"written_cells":0,"visited_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
 def _feature_bounds(fs):
-    return [(f.center_cm[0]-f.radius_cm, f.center_cm[1]-f.radius_cm, f.center_cm[0]+f.radius_cm, f.center_cm[1]+f.radius_cm) for f in fs]
+    from feature_regen import _feature_bounds as feature_bounds
+    return [feature_bounds(f) for f in fs]
 def _union_bounds(before, after, objects):
     boxes = _feature_bounds(before) + _feature_bounds(after)
     if not boxes: return None
@@ -210,6 +211,12 @@ def execute_batch(build_dir,request,dry_run=False):
             considered_objects = repair_stats.get("considered_objects", 0)
             globals()["_CURRENT_CONSIDERED"] = considered_objects
             changed_neighbours=[after.id for before, after in zip(original_objects, objs) if before != after and after.id not in repaired]
+            if terrain_bounds is not None:
+                changed_neighbours.extend(after.id for before, after in zip(original_objects, objs)
+                                          if before != after and after.id in repaired and not (
+                                              terrain_bounds[0] <= after.position_cm[0] <= terrain_bounds[2]
+                                              and terrain_bounds[1] <= after.position_cm[1] <= terrain_bounds[3]))
+                changed_neighbours = sorted(set(changed_neighbours))
             if changed_neighbours:
                 return {**_failure("neighbour_changed",rev,message="terrain repair changed an object outside the edited area"),"unresolved_constraints":sorted(changed_neighbours)}
             if unresolved:

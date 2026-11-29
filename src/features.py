@@ -100,7 +100,17 @@ class FeatureSet:
         if not any(item.id == feature_id for item in self._features): raise ValueError(f"unknown feature ID: {feature_id}")
         return FeatureSet(replace(item, **changes) if item.id == feature_id else item for item in self._features)
 
-    def move(self, feature_id: str, center_cm: tuple[float, float]) -> "FeatureSet": return self._update(feature_id, center_cm=center_cm)
+    def move(self, feature_id: str, center_cm: tuple[float, float]) -> "FeatureSet":
+        feature = next((item for item in self._features if item.id == feature_id), None)
+        if feature is None:
+            raise ValueError(f"unknown feature ID: {feature_id}")
+        center = tuple(_finite(value, "center_cm") for value in center_cm)
+        extra = dict(feature.extra)
+        dx, dy = center[0] - feature.center_cm[0], center[1] - feature.center_cm[1]
+        for key in ("ridge_start_cm", "ridge_end_cm"):
+            if key in extra:
+                extra[key] = [extra[key][0] + dx, extra[key][1] + dy]
+        return self._update(feature_id, center_cm=center, extra=extra)
     def resize(self, feature_id: str, radius_cm: float) -> "FeatureSet": return self._update(feature_id, radius_cm=radius_cm)
     def modify(self, feature_id: str, amount_samples: float | None = None, extra: dict[str, float] | None = None) -> "FeatureSet":
         changes = {}
