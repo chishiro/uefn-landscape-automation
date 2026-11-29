@@ -44,8 +44,8 @@ runner returned.
 {"scenario":"S6","grid":"257x257","seconds_median":1.1162824000057299,"seconds_best":0.8933174999983748,"visited_cells":882,"evaluated_cells":506,"written_cells":241,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":52,"peak_memory_bytes":"stated only at 65x65","write_bytes":350255,"history_bytes":0}
 {"scenario":"S7","grid":"65x65","seconds_median":1.0251897999987705,"seconds_best":1.017873699995107,"visited_cells":"not_applicable","evaluated_cells":"not_applicable","written_cells":"not_applicable","validate_world_calls":0,"cli_invocations":1,"stdout_bytes":43,"peak_memory_bytes":0,"write_bytes":0,"history_bytes":0}
 {"scenario":"S7","grid":"257x257","seconds_median":1.1572811000078218,"seconds_best":1.009463099995628,"visited_cells":"not_applicable","evaluated_cells":"not_applicable","written_cells":"not_applicable","validate_world_calls":0,"cli_invocations":1,"stdout_bytes":43,"peak_memory_bytes":"stated only at 65x65","write_bytes":0,"history_bytes":0}
-{"scenario":"S8","grid":"65x65","seconds_median":9.652071299991803,"seconds_best":8.783659599997918,"visited_cells":4225,"evaluated_cells":4225,"written_cells":4225,"written_cells_base_terrain":4225,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}
-{"scenario":"S8","grid":"257x257","seconds_median":8.154380199994193,"seconds_best":7.177326700009871,"visited_cells":66049,"evaluated_cells":66049,"written_cells":66049,"written_cells_base_terrain":66049,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":128,"peak_memory_bytes":"stated only at 65x65","write_bytes":423394,"history_bytes":0}
+{"scenario":"S8","grid":"65x65","seconds_median":2.1920626999926753,"seconds_best":1.9051147999998648,"visited_cells":4225,"evaluated_cells":4225,"written_cells":4225,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}
+{"scenario":"S8","grid":"257x257","seconds_median":1.64577120001195,"seconds_best":1.4912688999902457,"visited_cells":66049,"evaluated_cells":66049,"written_cells":66049,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":128,"peak_memory_bytes":"stated only at 65x65","write_bytes":423394,"history_bytes":0}
 ```
 
 ## Scenario table
@@ -66,15 +66,18 @@ runner returned.
 | S6 | 257x257 | 1.1162824000057299 | 0.8933174999983748 | 882 | 506 | 241 | 2 |
 | S7 | 65x65 | 1.0251897999987705 | 1.017873699995107 | not_applicable | not_applicable | not_applicable | 0 |
 | S7 | 257x257 | 1.1572811000078218 | 1.009463099995628 | not_applicable | not_applicable | not_applicable | 0 |
-| S8 | 65x65 | 9.652071299991803 | 8.783659599997918 | 4225 | 4225 | 4225 | 2 |
-| S8 | 257x257 | 8.154380199994193 | 7.177326700009871 | 66049 | 66049 | 66049 | 2 |
+| S8 | 65x65 | 2.1920626999926753 | 1.9051147999998648 | 4225 | 4225 | 4225 | 2 |
+| S8 | 257x257 | 1.64577120001195 | 1.4912688999902457 | 66049 | 66049 | 66049 | 2 |
 
 ## Limits
 
-- `written_cells` is instrumented for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run counts, with `heightmap.png` writes only in `written_cells` and `base_terrain.png` writes in `written_cells_base_terrain`.
-- `visited_cells` and `evaluated_cells` are measured for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run counts from the in-process `build_world` probe.
+- `written_cells` is instrumented for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run `heightmap.png` counts from `build_world`'s optional stats argument.
+- `visited_cells` and `evaluated_cells` are measured for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run counts from `build_world`'s optional stats argument.
 - `validate_world_calls` is 2 for S1, S2, S3, S4, S5, and S6 at both sizes, 0 for S7, and 2 for S8; this measures one in-process build-world run where applicable, while S7 is an export refusal path.
 - `peak_memory_bytes` for every 257x257 row is stated only at 65x65; S7 reports zero on its refusal path.
-- The command `python scripts/benchmark_phase23_full.py --legacy-history` printed `{"history_measurement":{"current_commit":"452ea58","current_bytes":246208,"legacy_commit":"6b90500","legacy_bytes":258892}}`. This is a real run of the old code at commit `6b90500` and the current code at `452ea58` on the scenario that the script defines; the difference is about 5 percent. This differs from the earlier computed figure of 16658 versus 76238 bytes in `docs/benchmarks/phase23_history.md`, which compared against a computed old size on a different scenario. The two results are not reconciled here.
+- Representative history measurement: legacy `6b90500` = `258,892` bytes versus optimized/current `452ea58` = `246,208` bytes. The values are comparable: both use `measure_history` in `scripts/benchmark_phase23_full.py`, with the same 65x65 config (config seed 22, mountain feature seed 7), ten identical one-sample `terrain_edit` batches, and the same `batch-edit` command.
+- Current representative breakdown for that scenario, measured through the script's history path across 10 entries: `heightmap.png` 221,064 bytes; `manual_edits.json` 4,694 bytes; `terrain_state.json` 4,596 bytes; `revision.json` 2,000 bytes; `objects.json` 0 bytes; `features.json` 0 bytes; other keys 0 bytes. The 221,064-byte heightmap payload dominates; the remaining measured metadata totals 11,290 bytes, so the small saving is concentrated in the dominant heightmap payload rather than the absent object/feature keys.
+- Reference only: the computed `16,658` versus `76,238` bytes from `docs/benchmarks/phase23_history.md`, for a synthetic 65x65 build after 10 committed object batches with the journal excluded; it is not an old-code rerun and is a different scenario.
+- S7 remains `not_applicable`: `src/uefn_export.py:8-20` performs stale-data checks and package-directory validation before `package.mkdir`, and `src/landscape_tool.py:914-916` dispatches the export command to that function. The refusal path therefore raises before any package directory or file is written, including heightmap cells.
 - No scenario command failed or was unfinished.
 - Synthetic fixtures only; this is an offline CLI benchmark, not UEFN runtime verification.
