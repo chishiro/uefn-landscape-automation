@@ -5,6 +5,7 @@ import json
 import os
 import time
 import uuid
+import zlib
 from dataclasses import replace
 from pathlib import Path
 from agent_api import load_world
@@ -35,6 +36,18 @@ def _record(o):
     return ObjectRecord(o["id"],o["kind"],tuple(o["position_cm"]),tuple(o["rotation_deg"]),tuple(o["scale"]),footprint_half_extent_cm=tuple(o["footprint_half_extent_cm"]),height_cm=o["height_cm"],pivot_offset_cm=tuple(o.get("pivot_offset_cm",(0,0,0))),fixed=bool(o.get("fixed",False)),depends_on=tuple(o.get("depends_on",())),protected=bool(o.get("protected",False)))
 def _hist(root):
     p=root/"history.json";return json.loads(p.read_text()) if p.exists() else {"schema_version":1,"entries":[],"cursor":0}
+def _history_value(data):
+    if data is None:
+        return {"exists": False}
+    return {"exists": True, "encoding": "zlib+base64", "data": base64.b64encode(zlib.compress(data)).decode()}
+def _history_bytes(item):
+    if isinstance(item, str):
+        return base64.b64decode(item)
+    if "encoding" not in item:
+        return base64.b64decode(item.get("data", "")) if item.get("exists", True) else None
+    if not item.get("exists", True):
+        return None
+    return zlib.decompress(base64.b64decode(item.get("data", "")))
 def _manual_edits(root):
     p = root / "manual_edits.json"
     if not p.exists():
@@ -115,7 +128,7 @@ def execute_batch(build_dir,request,dry_run=False):
     try:request=_read_request(request)
     except ValueError as e:return _failure("invalid_json" if str(e)=="invalid_json" else "invalid_argument",0,message=str(e))
     try:
-        rev=json.loads(rp.read_text()).get("revision",0) if rp.exists() else 0;world=load_world(root);side=json.loads((root/"sidecar.json").read_text()) if (root/"sidecar.json").exists() else {};cfg=side.get("config",{});fp=root/"features.json";fs=FeatureSet.from_dict(json.loads(fp.read_text())) if fp.exists() else FeatureSet();manual_edits=_manual_edits(root);h=_hist(root)
+        rev=json.loads(rp.read_text()).get("revision",0) if rp.exists() else 0;world=load_world(root);side=json.loads((root/"sidecar.json").read_text()) if (root/"sidecar.json").exists() else {};cfg=side.get("config",{});fp=root/"features.json";fs=FeatureSet.from_dict(json.loads(fp.read_text())) if fp.exists() and fp.stat().st_size else FeatureSet();manual_edits=_manual_edits(root);h=_hist(root)
         if request.get("expected_revision") is not None and request["expected_revision"]!=rev:return _failure("revision_conflict",rev,message="expected revision does not match current revision")
         rid=request.get("request_id")
         for e in h["entries"][:h["cursor"]]:
@@ -230,8 +243,8 @@ def execute_batch(build_dir,request,dry_run=False):
             import tempfile
             with tempfile.NamedTemporaryFile(delete=False) as temp: temp_name=temp.name
             write_heightmap(temp_name, edited_samples); changed["heightmap.png"] = Path(temp_name).read_bytes(); os.unlink(temp_name)
-        if fp.exists() and fs.to_dict()!=json.loads(fp.read_text()):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
-        elif not fp.exists() and len(fs):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
+        if fp.exists() and fp.stat().st_size and fs.to_dict()!=json.loads(fp.read_text()):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
+        elif (not fp.exists() or not fp.stat().st_size) and len(fs):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
         if terrain_seen:
             changed["manual_edits.json"]=(json.dumps({"schema_version":1,"edits":manual_edits},indent=2)+"\n").encode()
         nrev=rev+1
@@ -247,14 +260,14 @@ def execute_batch(build_dir,request,dry_run=False):
         changed["revision.json"]=(json.dumps({"revision":nrev},indent=2)+"\n").encode()
         old = {}
         for n in changed:
-            old[n] = (root / n).read_bytes() if (root / n).exists() else (None if n == "manual_edits.json" else (json.dumps({"revision": 0}, indent=2) + "\n").encode() if n == "revision.json" else b"")
-        entry={"batch_id":uuid.uuid4().hex,"request_id":request.get("request_id"),"revision_before":rev,"revision_after":nrev,"operations_applied":len(request["operations"]),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"heightmap_patch":heightmap_patch,"files":{n:{"before":base64.b64encode(b).decode() if b is not None else None,"after":base64.b64encode(changed[n]).decode()} for n,b in old.items()}}
+            old[n] = (root / n).read_bytes() if (root / n).exists() else (json.dumps({"revision": 0}, indent=2) + "\n").encode() if n == "revision.json" else None
+        entry={"batch_id":uuid.uuid4().hex,"request_id":request.get("request_id"),"revision_before":rev,"revision_after":nrev,"operations_applied":len(request["operations"]),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"heightmap_patch":heightmap_patch,"files":{n:{"before":_history_value(b),"after":_history_value(changed[n])} for n,b in old.items()}}
         h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["visited_cells"]=visited_cells;r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=nrev;r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
     except OSError as e:return _failure("io_error",rev,message=str(e),rejected=False)
     except Exception as e:return _failure("constraint_violation",rev,message=str(e))
 def _action(build_dir,redo=False):
     root=Path(build_dir);recovered=_recover(root);h=_hist(root);c=h["cursor"]
     if (not redo and c==0) or (redo and c==len(h["entries"])):return {"status":"nothing_to_redo" if redo else "nothing_to_undo","revision":json.loads((root/"revision.json").read_text()).get("revision",0) if (root/"revision.json").exists() else 0,"recovered":recovered}
-    e=h["entries"][c if redo else c-1];files={n:base64.b64decode(v["after" if redo else "before"]) if v["after" if redo else "before"] is not None else None for n,v in e["files"].items()};h["cursor"]=c+1 if redo else c-1;files["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,files);return {"status":"redone" if redo else "undone","revision":e["revision_after" if redo else "revision_before"],"recovered":recovered}
+    e=h["entries"][c if redo else c-1];files={n:_history_bytes(v["after" if redo else "before"]) for n,v in e["files"].items()};h["cursor"]=c+1 if redo else c-1;files["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,files);return {"status":"redone" if redo else "undone","revision":e["revision_after" if redo else "revision_before"],"recovered":recovered}
 def undo_batch(build_dir):return _action(build_dir)
 def redo_batch(build_dir):return _action(build_dir,True)
