@@ -1,5 +1,37 @@
 # Progress log
 
+# Phase 23 counters and legacy history measured
+
+- `validate_world` calls: 2 for S1 to S6 and S8 (in-process); 0 for S7 export refusal.
+- Legacy measured values: `current_commit` `452ea58`, `current_bytes` 246208, `legacy_commit` `6b90500`, `legacy_bytes` 258892; this is about a 5 percent difference on the scenario defined by the script. This differs from the earlier computed 16658 versus 76238 bytes in `docs/benchmarks/phase23_history.md`, which used a different scenario.
+- Full suite: `330 passed in 101.91s`.
+- Remaining `not_instrumented` items: `written_cells` for all scenarios; `visited_cells` and `evaluated_cells` for S1 to S4, S7, and S8.
+
+# Phase 23 split measurement — 2026-11-29
+
+- Completed rows: S1 65, S1 257, S2 65, S2 257, S3 65, S3 257, S4 65,
+  S4 257, S5 65, S5 257, S6 65, S6 257, S7 65, S7 257, S8 65, S8 257.
+- Split `scripts/benchmark_phase23_full.py` into one scenario/grid invocation
+  with append-only JSONL results under the system temp directory; preserved the
+  in-process counters and retained `--legacy-history` with a bare clone and
+  `git --git-dir`.
+- Legacy-history command: did not finish with observable output; stdout and
+  stderr were empty, so no legacy measurement is available.
+- Full suite: `330 passed in 340.75s (0:05:40)`.
+
+# Phase 23 counters and legacy history — 2026-11-29
+
+- Done: ran `python scripts/benchmark_phase23_full.py` once and captured its
+  complete printed output verbatim; the capture was empty (0 bytes), and no
+  legacy-history error or measurement was emitted.
+- Done: rewrote `docs/benchmarks/phase23_full.md` with the command, machine and
+  Python notes, empty printed-output capture, S1–S8 scenario table, and all
+  remaining `not_instrumented` limits.
+- Tests: `python -m pytest -p no:cacheprovider` — `330 passed in 494.60s
+  (0:08:14)`.
+- Result: documentation and tests are complete; benchmark measurements and the
+  legacy-history comparison could not be measured from the single invocation.
+
 # Phase 23 preview contrast — 2026-11-29
 
 - Done: improved the Phase 22-5 preview renderer with percentile elevation
