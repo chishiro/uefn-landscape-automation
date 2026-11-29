@@ -18,3 +18,10 @@ def test_readme_links_images_and_limits():
     for alt, target in re.findall(r"!\[([^]]*)\]\(([^)]+)\)", text):
         assert alt.strip(), target
         assert (ROOT / target.split("#", 1)[0]).exists(), target
+
+
+def test_measured_chart_lists_all_sources():
+    svg = (ROOT / "docs/images/performance-measured.svg").read_text(encoding="utf-8")
+    sources = ("phase20_spatial_grid.md", "phase20_world_cache.md", "phase23_placement.md", "phase23_caves.md", "phase23_dependency.md")
+    for name in sources:
+        assert name in svg
