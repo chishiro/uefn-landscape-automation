@@ -69,11 +69,15 @@ def get_slope(world,x_cm,y_cm):
 def get_normal(world,x_cm,y_cm):
     s=_surface(world,x_cm,y_cm); return _result(normal=list(s.normal)) if s else _result(error="outside heightmap coverage")
 def _xy_bounds(b): return Bounds((b[0],b[1],-float('inf')),(b[2],b[3],float('inf')))
+def _json_bound(value): return value if math.isfinite(value) else None
+def _json_bounds(bounds):
+    return {"min": [_json_bound(value) for value in bounds.min_xyz],
+            "max": [_json_bound(value) for value in bounds.max_xyz]}
 def get_bounds(world):
     h,w=len(world._samples),len(world._samples[0]); frame=world.frame; terrain=Bounds((frame.origin_xy_cm[0],frame.origin_xy_cm[1],-float('inf')),(frame.origin_xy_cm[0]+(w-1)*frame.unit_cm,frame.origin_xy_cm[1]+(h-1)*frame.unit_cm,float('inf')))
     objects=None
     for o in world.objects: objects=Bounds((o.bounds_xy()[0],o.bounds_xy()[1],-float('inf')),(o.bounds_xy()[2],o.bounds_xy()[3],float('inf'))) if objects is None else objects.union(Bounds((o.bounds_xy()[0],o.bounds_xy()[1],-float('inf')),(o.bounds_xy()[2],o.bounds_xy()[3],float('inf'))))
-    return _result(heightmap_bounds={"min":list(terrain.min_xyz),"max":list(terrain.max_xyz)}, object_bounds=None if objects is None else {"min":list(objects.min_xyz),"max":list(objects.max_xyz)})
+    return _result(heightmap_bounds=_json_bounds(terrain), object_bounds=None if objects is None else _json_bounds(objects))
 def get_region_summary(world,bounds_xy):
     vals=[]; slopes=[]
     for r,row in enumerate(world._samples):

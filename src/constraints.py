@@ -171,7 +171,7 @@ def check_object_on_registry(record: ObjectRecord, registry, tolerance: Toleranc
 
 def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
     base = record.position_cm[2] + record.pivot_offset_cm[2]
-    top = base + record.height_cm
+    top = base + record.height_cm * record.scale[2]
     return min(base, top), max(base, top)
 
 

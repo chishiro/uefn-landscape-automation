@@ -24,6 +24,8 @@ python -m landscape_tool query --build-dir BUILD --op get_region_summary --bound
 The Python API in `src/agent_api.py` additionally exposes `load_world`,
 `get_bounds`, `find_flat_regions`, `check_collision`, and
 `validate_world_summary`. Its query results include `schema_version: 1`.
+`get_bounds` uses JSON `null` for unknown/non-finite Z bounds; finite XY
+values are preserved.
 `get_height` returns `height_cm`; `get_slope` returns `slope_deg`; `get_normal`
 returns a three-value `normal`; object queries return short object fields;
 and region summaries return min, max, mean height, mean slope, and sample count.

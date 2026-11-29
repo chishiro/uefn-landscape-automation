@@ -114,3 +114,51 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - Agent Skills — done (`docs/AGENT_SKILLS.md`, PR #52, with a test that checks documented commands).
 - Token and speed benchmarks — partial. Output size with length/4 approximation is recorded (PR #52). Excluded: a real tokenizer, because none is installed and no network is used; reproduction: install a tokenizer into a venv and re-run `scripts/benchmark_agent_output.py` with it.
 - Wheel build and clean-environment install verification (carried over from Phase 14/18) — excluded. Blocker: pip hangs in this environment. Reproduction: `python -m pip wheel --no-deps .` in an environment where pip works.
+
+## Phase 20 approval
+
+Phase 20 is approved as complete by the user. External review results: Python 3.13.5, 212 tests passed in 56.96 seconds, NumPy 2.3.5 and SciPy 1.17.0 imported, wheel build succeeded (93,072 bytes), and wheel installation and CLI launch outside the source tree succeeded. Python 3.11 formal wheel verification was not performed; UEFN real-machine verification is deferred.
+
+Suggested wheel command: `python -m pip wheel --no-deps --no-index --no-build-isolation .`. The reviewer used `--ignore-requires-python` on Python 3.13; that does not replace Python 3.11 verification.
+
+## Phase 21: Correctness and Integration
+
+1. Done — Z scale in collision bounds (`test_scaled_height_is_used_for_collision_z_bounds`).
+2. Done — placement preserves `height_cm` (`test_placement_preserves_requested_height_cm`).
+3. Open.
+4. Open.
+5. Done — `row_zero_world_y="max"` bilinear direction (`test_row_zero_world_y_max_reverses_bilinear_direction_and_normal_is_upward`; `test_row_zero_world_y_min_keeps_existing_bilinear_direction`).
+6. Done — JSON-safe bounds (`test_get_bounds_serializes_non_finite_values_as_null`; `test_get_bounds_keeps_finite_object_values_unchanged`).
+7. Open.
+8. Open.
+9. Open.
+10. Open.
+11. Open.
+
+## Phase 22: Transactional batch edit API
+
+Transactional batch edit API.
+
+## Phase 23: NumPy-independent speed-up
+
+NumPy-independent speed-up.
+
+## Phase 24: NumPy/SciPy backend
+
+NumPy/SciPy backend.
+
+## Phase 25: AI agent optimisation
+
+AI agent optimisation.
+
+## Phase 26: 3D editor and generation quality
+
+3D editor and generation quality.
+
+## Phase 27: Integrated benchmark
+
+Integrated benchmark.
+
+## Phase 28: UEFN real-machine verification
+
+UEFN real-machine verification, deferred.
