@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 23 P0 manual layer — 2026-11-29
+
+- Done: persisted terrain edits in `manual_edits.json` as ordered operation dictionaries; regeneration composes `base_terrain.png`, features, then the manual layer. The reproduction values are 32896 after a 100 cm raise, 32868 for the mountain alone, and 32896 after removing the mountain.
+- Done: same-batch terrain edits survive feature addition; undo removes the manual-layer file and redo restores it byte for byte; dry-run writes no files; journal recovery restores the prior manual-layer bytes after a replace failure.
+- Tests: `tests/test_phase23_manual_layer.py` (5 passed), focused related tests (27 passed), full `python -m pytest -p no:cacheprovider` — `280 passed in 59.60s`.
+- Existing exact file-set expectations were not changed; no unrelated files were modified.
+
 ## Phase 22-5 stage 3 measured results and limits — 2026-11-29
 
 - Done: measured full regeneration `0.2470134000031976` s and local regeneration `0.08665900000778493` s (best of three); local recomputed `840` cells of `263169` total.
