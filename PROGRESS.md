@@ -1,5 +1,13 @@
 # Progress log
 
+## README rewrite
+
+- Rewrote `README.md` as a concise project introduction with explicit Implemented and Planned sections, honest UEFN boundaries, Mermaid workflow/architecture diagrams, measured benchmark tables, batch-edit examples, and repository-backed examples.
+- Added `docs/images/concept-workflow.svg` (Concept Illustration; not a real render).
+- Added `tests/test_readme.py`, which checks README links, image paths and alt text, line count, and prohibited words/URLs.
+- Test result: `python -m pytest -p no:cacheprovider` — `264 passed in 120.67s (0:02:00)`.
+- Images: `docs/images/concept-workflow.svg` — Concept Illustration; `docs/images/demo_preview.png` — existing synthetic demo render; `docs/images/demo_difference.png` — existing synthetic demo difference render.
+
 ## Phase 22 closeout
 
 - Stages 1 to 4 merged (PRs 62, 63, 64, 65).
@@ -58,7 +66,7 @@
 - Item 2 done: added `test_placement_preserves_requested_height_cm`; placement now stores the requested `height_cm` on each `ObjectRecord`.
 - Item 5 done: added `test_row_zero_world_y_max_reverses_bilinear_direction_and_normal_is_upward` and `test_row_zero_world_y_min_keeps_existing_bilinear_direction`; max-row bilinear interpolation now reverses the source coordinate and preserves upward finite normals, while min-row behavior remains unchanged.
 - Item 6 done: added `test_get_bounds_serializes_non_finite_values_as_null` and `test_get_bounds_keeps_finite_object_values_unchanged`; `get_bounds` serializes non-finite values as JSON `null` and preserves finite values.
-- Full-suite result: `python -m pytest -p no:cacheprovider` — pending final run.
+- Full-suite result: `python -m pytest -p no:cacheprovider` — 264 passed in 306.81s (0:05:06)
 
 ## Phase 20 closeout
 
