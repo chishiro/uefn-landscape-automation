@@ -4,6 +4,9 @@ import base64,json,os,time,uuid
 from dataclasses import replace
 from pathlib import Path
 from agent_api import load_world
+from heightmap_png import read_heightmap, write_heightmap
+from batch_terrain import apply_terrain_edit, repair_after_terrain
+from constraints import TOLERANCES_BY_KIND
 from constraints import validate_world
 from features import Feature,FeatureSet
 from world_model import Bounds,ObjectRecord,WorldRecord
@@ -33,7 +36,7 @@ def _atomic(root,files):
         for n,d in old.items(): (root/n).unlink(missing_ok=True) if d is None else (root/n).write_bytes(d)
         for t,_ in ts:t.unlink(missing_ok=True)
         (root/".batch-edit-journal").unlink(missing_ok=True);raise
-def _result(rev,req,ao,af,status="committed"):return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"unresolved_constraints":[]}
+def _result(rev,req,ao,af,status="committed"):return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"unresolved_constraints":[],"changed_cells":0,"terrain_effect":"none"}
 def execute_batch(build_dir,request,dry_run=False):
     start=time.perf_counter();root=Path(build_dir);rp=root/"revision.json"
     try:request=_read_request(request)
@@ -45,11 +48,19 @@ def execute_batch(build_dir,request,dry_run=False):
         for e in h["entries"][:h["cursor"]]:
             if rid is not None and e.get("request_id")==rid:return _result(rev,e,e.get("affected_objects",[]),e.get("affected_features",[]),"duplicate_ignored")
     except Exception as e:return _failure("io_error",0,message=str(e))
-    objs=list(world.objects);ao=[];af=[]
+    objs=list(world.objects);ao=[];af=[]; terrain_seen=False; feature_changed=False; edited_samples=world._samples; heightmap_patch=[]; repaired=[]; terrain_bounds=None
+    max_rounds=request.get("max_repair_rounds",5)
+    if not isinstance(max_rounds,int) or not 0 <= max_rounds <= 20:return _failure("invalid_argument",rev,message="max_repair_rounds must be between 0 and 20")
     try:
         for i,o in enumerate(request["operations"]):
             name=o.get("op") if isinstance(o,dict) else None;target=o.get("id") if isinstance(o,dict) else None
-            if name not in {"object_add","object_remove","object_move","object_rotate","object_scale","feature_remove","feature_set_params","feature_add"}:return _failure("unknown_operation",rev,i,message="unknown operation")
+            if name not in {"object_add","object_remove","object_move","object_rotate","object_scale","feature_remove","feature_set_params","feature_add","feature_move","feature_resize","terrain_edit"}:return _failure("unknown_operation",rev,i,message="unknown operation")
+            if name=="terrain_edit":
+                centre=o.get("centre_xy"); radius=float(o.get("radius_cm"))
+                edit_bounds=(centre[0]-radius, centre[1]-radius, centre[0]+radius, centre[1]+radius)
+                if terrain_bounds is None: terrain_bounds=edit_bounds
+                else: terrain_bounds=(min(terrain_bounds[0],edit_bounds[0]),min(terrain_bounds[1],edit_bounds[1]),max(terrain_bounds[2],edit_bounds[2]),max(terrain_bounds[3],edit_bounds[3]))
+                edited_samples, patch=apply_terrain_edit(edited_samples,cfg.get("transform",{"scale_xyz_cm":[100,100,100],"location_z_cm":0}),world.frame,o);heightmap_patch.extend(patch);terrain_seen=True;continue
             if name=="object_add":
                 r=_record(o)
                 if any(x.id==r.id for x in objs):return _failure("duplicate_id",rev,i,r.id,"object ID already exists")
@@ -73,22 +84,38 @@ def execute_batch(build_dir,request,dry_run=False):
                 if "id" not in o:return _failure("invalid_argument",rev,i,message="missing id")
                 if not any(x.id==target for x in fs):return _failure("unknown_id",rev,i,target,"unknown feature ID")
                 if name=="feature_remove":fs=fs.remove(target)
+                elif name=="feature_move": fs=fs.move(target,tuple(o["centre_xy"]));feature_changed=True
+                elif name=="feature_resize": fs=fs.resize(target,float(o["radius_cm"]));feature_changed=True
                 else:
                     p=o.get("params",{});ch={"amount_samples":p["amount"]} if "amount" in p else {};ch.update({"radius_cm":p["radius_cm"]} if "radius_cm" in p else {});ch.update({"center_cm":tuple(p["centre_xy"])} if "centre_xy" in p else {});fs=FeatureSet(replace(x,**ch) if x.id==target else x for x in fs)
                 af.append(target)
     except (KeyError,TypeError,ValueError) as e:return _failure("invalid_argument",rev,i,target,str(e))
     try:
-        before=validate_world(world.objects,world._ground,getattr(world,"_sea_level",0),_bounds(cfg));after=validate_world(objs,world._ground,getattr(world,"_sea_level",0),_bounds(cfg))
+        if terrain_seen:
+            from surface_query import HeightmapGround
+            ground=HeightmapGround(edited_samples,cfg.get("transform",{"scale_xyz_cm":[100,100,100],"location_z_cm":0}),world.frame)
+            objs,repaired,unresolved=repair_after_terrain(objs,ground,{x.id:TOLERANCES_BY_KIND.get(x.kind) for x in objs},getattr(world,"_sea_level",0),_bounds(cfg),{},max_rounds,terrain_bounds)
+            if unresolved:
+                fixed_ids={x.id for x in objs if x.fixed}; protected_ids={x.id for x in objs if x.protected}
+                code = "protected_region" if any(x.get("id") in protected_ids or x.get("reason") == "protected" for x in unresolved) else ("constraint_violation" if any(x.get("id") in fixed_ids or x.get("reason") == "fixed" for x in unresolved) else "unresolved_constraint")
+                return {**_failure(code,rev,message="terrain repair unresolved"),"unresolved_constraints":unresolved}
+        else: ground=world._ground; unresolved=[]
+        before=validate_world(world.objects,world._ground,getattr(world,"_sea_level",0),_bounds(cfg));after=validate_world(objs,ground,getattr(world,"_sea_level",0),_bounds(cfg))
         for oid,vs in after["violations"].items():
             old={json.dumps(v,sort_keys=True) for v in before["violations"].get(oid,[])};new=[v for v in vs if json.dumps(v,sort_keys=True) not in old]
             if new:return _failure("protected_region" if any(v["kind"]=="protected_intrusion" for v in new) else "constraint_violation",rev,target=oid,message=new[0]["detail"])
-        if dry_run:r=_result(rev,request,ao,af,"dry_run");r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);return r
+        if dry_run:
+            r=_result(rev,request,ao,af,"dry_run");r["repaired_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["terrain_effect"]="requires_rebuild" if feature_changed else ("applied" if terrain_seen else "none");r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);return r
         nw=WorldRecord(world.frame,objs);changed={}
         if nw.to_dict()!=world.to_dict():changed["objects.json"]=(json.dumps(nw.to_dict(),indent=2)+"\n").encode()
+        if terrain_seen:
+            import tempfile
+            with tempfile.NamedTemporaryFile(delete=False) as temp: temp_name=temp.name
+            write_heightmap(temp_name,edited_samples);changed["heightmap.png"]=Path(temp_name).read_bytes();os.unlink(temp_name)
         if fp.exists() and fs.to_dict()!=json.loads(fp.read_text()):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
         elif not fp.exists() and len(fs):changed["features.json"]=(json.dumps(fs.to_dict(),indent=2)+"\n").encode()
-        nrev=rev+1;changed["revision.json"]=(json.dumps({"revision":nrev},indent=2)+"\n").encode();old={n:(root/n).read_bytes() if (root/n).exists() else ((json.dumps({"revision":0},indent=2)+"\n").encode() if n=="revision.json" else b"") for n in changed};entry={"batch_id":uuid.uuid4().hex,"request_id":request.get("request_id"),"revision_before":rev,"revision_after":nrev,"operations_applied":len(request["operations"]),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"files":{n:{"before":base64.b64encode(b).decode(),"after":base64.b64encode(changed[n]).decode()} for n,b in old.items()}}
-        h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);return r
+        nrev=rev+1;changed["revision.json"]=(json.dumps({"revision":nrev},indent=2)+"\n").encode();old={n:(root/n).read_bytes() if (root/n).exists() else ((json.dumps({"revision":0},indent=2)+"\n").encode() if n=="revision.json" else b"") for n in changed};entry={"batch_id":uuid.uuid4().hex,"request_id":request.get("request_id"),"revision_before":rev,"revision_after":nrev,"operations_applied":len(request["operations"]),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"heightmap_patch":heightmap_patch,"files":{n:{"before":base64.b64encode(b).decode(),"after":base64.b64encode(changed[n]).decode()} for n,b in old.items()}}
+        h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["repaired_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["terrain_effect"]="requires_rebuild" if feature_changed else ("applied" if terrain_seen else "none");r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);return r
     except OSError as e:return _failure("io_error",rev,message=str(e),rejected=False)
     except Exception as e:return _failure("constraint_violation",rev,message=str(e))
 def _action(build_dir,redo=False):
