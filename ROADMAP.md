@@ -105,7 +105,7 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - NumPy and SciPy introduction — blocked in the current environment until available (NumPy was not importable in earlier checks in this environment; re-check before starting).
 - Vectorisation of numeric code (carried over from Phase 12).
 - Large-heightmap processing, including 4096 by 4096 performance measurement — 4096 by 4096 measurement done as one run with no repeats; see `docs/benchmarks/phase20_4096.md`.
-- Incremental update and cache (open: no measured repeated-query workload yet).
+- Incremental update and cache — done for repeated-query loading: the in-process cache is keyed by resolved build directory, invalidated by file stamps, and limited to four LRU entries. The CLI is one process per call, so the cache helps only within one process or a batch.
 - Spatial index optimisation — done in Phase 20 for bounds queries and nearest-object search; the full suite has 209 tests passing.
 - CLI and Python API efficiency.
 - Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
