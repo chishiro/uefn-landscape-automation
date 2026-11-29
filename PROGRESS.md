@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 21 batch B — 2026-11-29
+
+- Item 3 done: added `test_placement_ids_are_unique_across_specs_of_the_same_kind`; placement IDs now use a per-kind counter across all specs in one call, preserving `building-0001` for the first building.
+- Item 4 done: added `test_correct_object_auto_flatten_writes_heightmap_ground_samples` and `test_auto_flatten_revalidates_objects_outside_flattened_area`; auto-flatten now writes through `HeightmapGround.set_samples`, rebuilds derived sampling state, and revalidates every corrected-world object against the updated ground.
+- `flatten_footprint` investigation found and fixed the position/radius argument confusion; `test_flatten_footprint_uses_position_and_radius_in_frame_units` locks the exact frame-unit footprint behavior.
+- Items 7 to 11 remain open.
+- Full-suite result: `python -m pytest -p no:cacheprovider` — `222 passed in 195.29s (0:03:15)`.
+
 ## Phase 21 batch A — 2026-11-29
 
 - Item 1 done: added `test_scaled_height_is_used_for_collision_z_bounds`; collision bounds now multiply the unscaled `height_cm` by `scale[2]`.

@@ -63,10 +63,12 @@ def correct_object(record: ObjectRecord, ground, tolerance: Tolerance, sea_level
         if heights:
             target = round(sum(heights) / len(heights))
             transform = ground.transform
-            flattened = flatten_footprint(samples, (ox, oy), result.record.position_cm[:2], frame.unit_cm,
+            hx, hy = result.record.footprint_half_extent_cm
+            flattened = flatten_footprint(samples, (ox, oy), result.record.position_cm[:2],
+                                           (hx + frame.unit_cm, hy + frame.unit_cm), frame.unit_cm,
                                            target, transform, kind=result.record.kind, allow_flatten=True)
-            flat_ground = HeightmapGround(flattened, transform, frame)
-            flat_after = tuple(check_object_on_ground(result.record, flat_ground, tolerance, sea_level_cm)) + tuple(check_protected(result.record, protected_regions))
+            ground.set_samples(flattened)
+            flat_after = tuple(check_object_on_ground(result.record, ground, tolerance, sea_level_cm)) + tuple(check_protected(result.record, protected_regions))
             if not flat_after:
                 return CorrectionResult(result.record, "flattened", before, flat_after, "footprint flattened and slope rechecked")
             after = flat_after
@@ -77,7 +79,7 @@ def correct_object(record: ObjectRecord, ground, tolerance: Tolerance, sea_level
 
 
 def flatten_footprint(samples: list[list[int]], origin_xy: tuple[float, float],
-                      record_footprint: tuple[float, float], unit: float,
+                      position_xy: tuple[float, float], radius: tuple[float, float], unit: float,
                       target_height_cm: float, transform: Mapping[str, object] | None = None,
                       *, kind: str = "tree", allow_flatten: bool = False) -> list[list[int]]:
     """Return a copied sample grid with the footprint lowered to a target height."""
@@ -86,12 +88,13 @@ def flatten_footprint(samples: list[list[int]], origin_xy: tuple[float, float],
     scale_z = float(transform["scale_z_cm"] if "scale_z_cm" in transform else transform["scale_xyz_cm"][2])
     location_z = float(transform.get("location_z_cm", 0.0))
     value = max(0, min(65535, int(round(32768 + (target_height_cm - location_z) * 128 / scale_z))))
-    hx, hy = record_footprint
+    hx, hy = radius
     ox, oy = origin_xy
+    px, py = position_xy
     for row in range(len(result)):
         for column in range(len(result[row])):
             x, y = ox + column * unit, oy + row * unit
-            if abs(x - ox) <= hx and abs(y - oy) <= hy:
+            if abs(x - px) <= hx and abs(y - py) <= hy:
                 if kind == "building" and allow_flatten:
                     result[row][column] = value
                 else:
@@ -104,10 +107,10 @@ def correct_world(records: Iterable[ObjectRecord], samples: list[list[int]], tra
                   protected_regions: Iterable[Bounds], allow_flatten: bool = False) -> dict:
     records = list(records)
     ground = HeightmapGround(samples, transform, frame)
+    before = validate_world(records, ground, sea_level_cm, protected_regions)
     results = [correct_object(record, ground, tolerance_by_id.get(record.id, Tolerance()),
                               sea_level_cm, protected_regions, allow_flatten) for record in records]
     corrected = [result.record for result in results]
-    before = validate_world(records, ground, sea_level_cm, protected_regions)
     after = validate_world(corrected, ground, sea_level_cm, protected_regions)
     actions = {result.record.id: result.action for result in results}
     counts = {action: sum(value == action for value in actions.values())

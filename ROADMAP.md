@@ -125,8 +125,8 @@ Suggested wheel command: `python -m pip wheel --no-deps --no-index --no-build-is
 
 1. Done — Z scale in collision bounds (`test_scaled_height_is_used_for_collision_z_bounds`).
 2. Done — placement preserves `height_cm` (`test_placement_preserves_requested_height_cm`).
-3. Open.
-4. Open.
+3. Done — duplicate placement IDs across same-kind specs (`test_placement_ids_are_unique_across_specs_of_the_same_kind`). Items 7 to 11 remain open.
+4. Done — auto-flatten writes back to `HeightmapGround` and revalidates the full world (`test_correct_object_auto_flatten_writes_heightmap_ground_samples`; `test_auto_flatten_revalidates_objects_outside_flattened_area`; `test_flatten_footprint_uses_position_and_radius_in_frame_units`). Items 7 to 11 remain open.
 5. Done — `row_zero_world_y="max"` bilinear direction (`test_row_zero_world_y_max_reverses_bilinear_direction_and_normal_is_upward`; `test_row_zero_world_y_min_keeps_existing_bilinear_direction`).
 6. Done — JSON-safe bounds (`test_get_bounds_serializes_non_finite_values_as_null`; `test_get_bounds_keeps_finite_object_values_unchanged`).
 7. Open.
