@@ -1,5 +1,11 @@
 # Progress log
 
+# Phase 23 full measurement — 2026-11-29
+
+- Done: updated `scripts/benchmark_phase23_full.py` to copy each scenario/grid base build into a fresh directory for every repeat, including isolated S6 undo/redo setup; updated `docs/benchmarks/phase23_full.md` with the command, machine note, verbatim output, populated scenario table, and all `not_instrumented` limits.
+- Benchmark command: `python scripts/benchmark_phase23_full.py` completed successfully and emitted 16 measurement rows.
+- Full-suite result: `322 passed in 71.08s (0:01:11)`.
+
 # README Phase 23 — 2026-11-29
 
 - Done: added the unchanged `docs/images/why-uefn-landscape-automation.png` hero, honest AI/CLI/Batch Edit explanation, measured performance chart (`scripts/render_performance_chart.py`, `docs/images/performance-measured.svg`), and token-efficiency diagram (`docs/images/token-efficiency.svg`) with no unmeasured percentage.
