@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 23 decisions applied — 2026-11-30
+
+- S8 result: 65x65 = 4,225 visited/evaluated/written cells; 257x257 = 66,049 visited/evaluated/written cells.
+- Representative history: legacy `6b90500` = `258,892` bytes; optimized/current `452ea58` = `246,208` bytes. Comparable scenario: the script's 65x65 seed-22/mountain-seed-7 build followed by ten identical one-sample `terrain_edit` batches through `batch-edit`.
+- Current history breakdown: `heightmap.png` 221,064 bytes; `manual_edits.json` 4,694; `terrain_state.json` 4,596; `revision.json` 2,000; `objects.json` 0; `features.json` 0; other keys 0.
+- S7 remains `not_applicable`: `src/uefn_export.py:8-20` checks stale data and package validity before `package.mkdir`; `src/landscape_tool.py:914-916` dispatches to that function, so refusal writes no package files or heightmap cells.
+- Full suite: `python -m pytest -p no:cacheprovider` — `333 passed in 88.41s (0:01:28)`.
+
 ## Phase 23 S8 probe counters — 2026-11-29
 
 - S8 65x65 printed row: `{"scenario":"S8","grid":"65x65","seconds_median":9.652071299991803,"seconds_best":8.783659599997918,"visited_cells":4225,"evaluated_cells":4225,"written_cells":4225,"written_cells_base_terrain":4225,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}`.

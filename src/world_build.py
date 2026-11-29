@@ -45,7 +45,7 @@ def _preview(samples, objects, frame):
     return [[bytes(channel for pixel in row for channel in pixel) for row in pixels]][0]
 
 
-def build_world(config: dict, output_dir: str | Path) -> dict:
+def build_world(config: dict, output_dir: str | Path, *, stats=None) -> dict:
     if not isinstance(config, dict):
         raise ValueError("world config must be an object")
     for key in ("width", "height", "seed", "terrain", "transform"):
@@ -77,6 +77,10 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     terrain = config["terrain"]
     samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"], terrain.get("params"))
+    if isinstance(stats, dict):
+        cells = config["width"] * config["height"]
+        stats["evaluated_cells"] = stats.get("evaluated_cells", 0) + cells
+        stats["visited_cells"] = stats.get("visited_cells", 0) + cells
     erosion_settings = config.get("erosion")
     if erosion_settings is not None:
         samples = thermal_erosion(samples, config["transform"].get("unit_cm", 100.0),
@@ -163,6 +167,8 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
     world = WorldRecord(frame, final_objects)
     write_heightmap(output / "heightmap.png", samples)
+    if isinstance(stats, dict):
+        stats["written_cells"] = stats.get("written_cells", 0) + config["width"] * config["height"]
     write_rgb(output / "preview.png", _preview(samples, final_objects, frame), config["width"])
     (output / "objects.json").write_text(json.dumps(world.to_dict(), indent=2) + "\n", encoding="utf-8")
     report = {"placement": placement, "before_validation": before, "after_validation": after,
