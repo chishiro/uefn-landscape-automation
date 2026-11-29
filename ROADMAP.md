@@ -175,6 +175,7 @@ NumPy-independent speed-up.
 - Done — Phase 23 P0 manual terrain edit layer: `manual_edits.json` is persisted and replayed on every feature regeneration, with staged commit, undo/redo, dry-run, and recovery coverage (`tests/test_phase23_manual_layer.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_terrain.py`, `tests/test_batch_undo_redo.py`, `tests/test_batch_recovery.py`).
 - Done — Phase 23 P0 protected terrain: changed heightmap cells inside sidecar protected regions reject atomically with `protected_terrain`, while unchanged protected cells and border-only changes remain allowed (`tests/test_phase23_protected_terrain.py`).
 - Done — Phase 23 P0 derived staleness: terrain-changing batches mark present derived artifacts stale, export refuses stale data, undo/redo restores the state bytes, and full builds reset the list (`tests/test_phase23_derived_stale.py`).
+- Done — Phase 23 P1 feature kinds: mountains and ridges raise, lakes lower to a flat water level, and benchmark/render examples use kind `lake` (`tests/test_phase23_feature_kinds.py`).
 
 ## Phase 24: NumPy/SciPy backend
 

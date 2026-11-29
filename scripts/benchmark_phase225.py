@@ -25,7 +25,8 @@ from world_model import Frame  # noqa: E402
 
 
 def _feature(fid, center, radius=900, amount=180):
-    return Feature(fid, "mountain", center, radius, amount, seed=7, extra={})
+    kind = "lake" if fid == "lake" else "ridge" if fid == "ridge" else "mountain"
+    return Feature(fid, kind, center, radius, amount, seed=7, extra={})
 
 
 def _build(root: Path, size: int = 513) -> Path:

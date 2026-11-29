@@ -1,4 +1,8 @@
-"""Stable-ID, non-destructive radial terrain features."""
+"""Stable-ID, non-destructive radial terrain features.
+
+Mountains and ridges add positive height. Lakes lower terrain to a flat water
+level based on the surrounding level at the feature centre.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -116,6 +120,12 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
         result = [row[:] for row in previous]
         noise_amount = feature.extra.get("noise_amount_samples", 0.0)
         noise_scale = feature.extra.get("noise_scale", 0.05)
+        if feature.kind not in _KINDS:
+            raise ValueError(f"unknown feature kind: {feature.kind}")
+        center_column, center_row = frame.world_to_local(*feature.center_cm)
+        center_column = min(max(int(round(center_column * frame.unit_cm / unit)), 0), len(previous[0]) - 1)
+        center_row = min(max(int(round(center_row * frame.unit_cm / unit)), 0), len(previous) - 1)
+        lake_level = previous[center_row][center_column] - feature.amount_samples if feature.kind == "lake" else None
         for row in range(len(previous)):
             for column in range(len(previous[row])):
                 x, y = frame.local_to_world(column * unit / frame.unit_cm, row * unit / frame.unit_cm)
@@ -126,5 +136,11 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
                 delta = feature.amount_samples * falloff
                 if noise_amount:
                     delta += noise_amount * _hash_lattice(math.floor((x - feature.center_cm[0]) * noise_scale), math.floor((y - feature.center_cm[1]) * noise_scale), feature.seed) * falloff
-                result[row][column] = max(0, min(65535, int(round(previous[row][column] + (delta if feature.kind == "mountain" else -delta)))))
+                if feature.kind == "lake":
+                    value = min(previous[row][column], lake_level)
+                elif feature.kind in {"mountain", "ridge"}:
+                    value = previous[row][column] + delta
+                else:
+                    raise ValueError(f"unknown feature kind: {feature.kind}")
+                result[row][column] = max(0, min(65535, int(round(value))))
     return result
