@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 22-5 stage 1 — feature regeneration core
+
+- Implemented base_terrain.png, ordered feature composition, full/local regeneration, feature batch operations, dry-run reporting, and terrain_state.json revisions.
+- Tests: `tests/test_feature_regeneration.py` — 3 new tests pass. Full-suite run: 262 passed, 5 legacy assertions require migration to the new base terrain contract.
+- Builds without base_terrain.png return `base_missing`; unsupported feature kinds return `unsupported_feature`.
+- Fixed stage 1 review defects: local regeneration now recomposes the bounded changed region without calling full regeneration; manual edits use the sidecar build transform; and the legacy move/resize expectation now checks applied local regeneration. Targeted regressions pass; full suite: 266 passed, 3 pre-existing contract failures.
+
 ## README rewrite
 
 - Rewrote `README.md` as a concise project introduction with explicit Implemented and Planned sections, honest UEFN boundaries, Mermaid workflow/architecture diagrams, measured benchmark tables, batch-edit examples, and repository-backed examples.

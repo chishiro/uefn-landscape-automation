@@ -157,9 +157,13 @@ Current limits:
 
 Goal: one transaction that combines feature changes, terrain regeneration from the current feature set, dependency updates, auto-grounding, collision resolution, revalidation, and Undo/Redo.
 
+1. Done — stage 1 feature regeneration core and bounded local regeneration (`tests/test_feature_regeneration.py`).
+2. Open — stage 2: repositioning of objects, submersion, revalidation, export staleness guard, journal recovery for regeneration, undo/redo of regenerated terrain.
+3. Open — stage 3: benchmark, README images, docs.
+
 Required rules:
 
-- `requires_rebuild` must never be reported as a complete world edit.
+- Unsupported regeneration must never be reported as a complete world edit.
 - No stale terrain is exported as matching the latest features.
 - Undo/Redo covers the regenerated terrain via the same patch mechanism.
 

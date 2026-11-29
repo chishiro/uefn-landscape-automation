@@ -114,14 +114,17 @@ def test_terrain_undo_redo_restores_png_bytes(tmp_path):
     assert redo_batch(root)["status"] == "redone" and (root / "heightmap.png").read_bytes() == edited
 
 
-def test_feature_move_resize_requires_rebuild_and_undo(tmp_path):
+def test_feature_move_resize_regenerates_and_undoes(tmp_path):
     feature = {"id": "lake", "kind": "lake", "center_cm": [100, 100], "radius_cm": 50,
                "amount_samples": 1, "seed": 1, "extra": {}}
     root = _build(tmp_path, features=[feature])
+    write_heightmap(root / "base_terrain.png", [[32768] * 65 for _ in range(65)])
     original = (root / "features.json").read_bytes()
     result = execute_batch(root, _request({"op": "feature_move", "id": "lake", "centre_xy": [200, 200]},
         {"op": "feature_resize", "id": "lake", "radius_cm": 75}))
-    assert result["terrain_effect"] == "requires_rebuild"
+    assert result["terrain_effect"] == "applied"
+    assert result["regeneration"] == "local"
+    assert (root / "heightmap.png").read_bytes() != (root / "base_terrain.png").read_bytes()
     assert undo_batch(root)["status"] == "undone" and (root / "features.json").read_bytes() == original
 
 
