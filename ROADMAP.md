@@ -172,6 +172,8 @@ Remaining limits: no UEFN verification, no NumPy path, and feature regeneration 
 
 NumPy-independent speed-up.
 
+- Done — Phase 23 P0 manual terrain edit layer: `manual_edits.json` is persisted and replayed on every feature regeneration, with staged commit, undo/redo, dry-run, and recovery coverage (`tests/test_phase23_manual_layer.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_terrain.py`, `tests/test_batch_undo_redo.py`, `tests/test_batch_recovery.py`).
+
 ## Phase 24: NumPy/SciPy backend
 
 NumPy/SciPy backend.
