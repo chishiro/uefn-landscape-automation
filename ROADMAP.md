@@ -158,7 +158,7 @@ Current limits:
 Goal: one transaction that combines feature changes, terrain regeneration from the current feature set, dependency updates, auto-grounding, collision resolution, revalidation, and Undo/Redo.
 
 1. Done — stage 1 feature regeneration core and bounded local regeneration (`tests/test_feature_regeneration.py`).
-2. Open — stage 2: repositioning of objects, submersion, revalidation, export staleness guard, journal recovery for regeneration, undo/redo of regenerated terrain.
+2. Done — stage 2: repositioning of objects, submersion, revalidation, export staleness guard, journal recovery for regeneration, undo/redo of regenerated terrain (`tests/test_phase225_repositioning.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_recovery.py`, `tests/test_batch_undo_redo.py`).
 3. Open — stage 3: benchmark, README images, docs.
 
 Required rules:

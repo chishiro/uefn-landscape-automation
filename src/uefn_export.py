@@ -7,6 +7,11 @@ FILES = ("heightmap.png", "objects.json", "report.json", "report.md", "sidecar.j
 
 def export_package(build_output_dir, package_dir):
     source, package = Path(build_output_dir), Path(package_dir)
+    state_path = source / "terrain_state.json"
+    if state_path.exists():
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        if state.get("features_revision", 0) > state.get("generated_features_revision", 0):
+            raise ValueError("stale_terrain")
     if package.exists() and any(package.iterdir()): raise ValueError("package directory must not exist or must be empty")
     if not source.is_dir(): raise ValueError("build output directory does not exist")
     package.mkdir(parents=True, exist_ok=True)

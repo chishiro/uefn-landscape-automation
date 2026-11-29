@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 22-5 stage 2 — 2026-11-29
+
+- Done: feature regeneration now repositions affected non-fixed objects through `repair_after_terrain`, rejects unresolved/fixed/protected/neighbour changes atomically, revalidates the resulting world, and reports both `repaired_objects` and `repositioned_objects`.
+- Done: regenerated heightmaps use sparse patch history for exact undo/redo, `terrain_state.json` records `generated_features_revision`, export rejects `stale_terrain`, and journal recovery covers regenerated terrain in the same staged commit.
+- Decisions: the affected region is the union of before/after feature bounds expanded by object footprint; fixed/protected objects never move; unchanged neighbours reject; no UEFN editor writes occur.
+- Tests: `tests/test_phase225_repositioning.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_recovery.py`, `tests/test_batch_undo_redo.py`; the legacy compact-summary expectation now requires a committed result with the repaired object. Focused result: 26 passed. Full suite: all tests passed (pytest output completed at 100%; 274 passed in 55.48s).
+
 ## Phase 22-5 stage 1 — feature regeneration core
 
 - Implemented base_terrain.png, ordered feature composition, full/local regeneration, feature batch operations, dry-run reporting, and terrain_state.json revisions.
