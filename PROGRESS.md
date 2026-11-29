@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 22 closeout
+
+- Stages 1 to 4 merged (PRs 62, 63, 64, 65).
+- Full-suite result: 263 passed from the stage 4 run.
+- Known gaps: feature-driven terrain recompute; `feature_move` and `feature_resize` change `features.json` only and report `terrain_effect="requires_rebuild"`; exported or preview heightmaps can be stale after feature changes; benchmark `validate_world` calls are not instrumented; residual neighbour risk is rejected with `neighbour_changed`; NumPy, wheel verification, and UEFN verification remain open.
+- Added the Phase 22-5 integrated feature edit transaction entry to `ROADMAP.md`.
+- The Phase 22 goal is considered complete for the offline scope.
+
 ## Phase 22 stage 4 — 2026-11-29
 
 - Done: journal recovery, atomic restore, neighbour-change rejection, batch API documentation, docs command coverage, and benchmark (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Best run: one batch 0.2548007999866968s / 1 CLI / 285 stdout bytes; 10 separate 2.9337439999944763s / 10 CLI / 2389 stdout bytes; validation-call counter not instrumented.

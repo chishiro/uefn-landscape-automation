@@ -146,6 +146,25 @@ Transactional batch edit API.
 3. Done — terrain edits, auto-grounding, bounded repair, feature move/resize, patch history, cache/index consistency (`tests/test_batch_terrain.py`).
 4. Done — crash recovery, neighbour-change rejection, benchmark script/documentation, API documentation, and readable batch-edit implementation (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Limits remain: no feature-driven terrain recompute, NumPy, wheel verification, or UEFN verification.
 
+Current limits:
+
+- `feature_move` and `feature_resize` change `features.json` only; the heightmap is not regenerated. A batch containing feature changes reports `terrain_effect="requires_rebuild"`. This result is not a complete world edit and must not be read as success of the full edit.
+- The exported or preview heightmap after such a batch does not reflect the latest feature settings. Do not export a stale terrain as if it matched the current features.
+- The benchmark does not count `validate_world` calls (recorded as not instrumented).
+- The residual neighbour risk is now rejected with `neighbour_changed` (stage 4).
+
+## Phase 22-5 (first stage of Phase 23): integrated feature edit transaction
+
+Goal: one transaction that combines feature changes, terrain regeneration from the current feature set, dependency updates, auto-grounding, collision resolution, revalidation, and Undo/Redo.
+
+Required rules:
+
+- `requires_rebuild` must never be reported as a complete world edit.
+- No stale terrain is exported as matching the latest features.
+- Undo/Redo covers the regenerated terrain via the same patch mechanism.
+
+NumPy, wheel verification, 4096 re-measurement and UEFN checks stay in their own entries.
+
 ## Phase 23: NumPy-independent speed-up
 
 NumPy-independent speed-up.
