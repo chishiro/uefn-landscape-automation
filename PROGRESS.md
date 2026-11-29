@@ -1,5 +1,17 @@
 # Progress log
 
+# PCG integration plan — 2026-11-29
+
+- Recorded the planned optional PCG Bridge, ownership model, exposed data,
+  offline Phase 25-2 design, real-machine Phase 29 verification plan, failure
+  and rollback rules, token policy, and explicit unimplemented boundaries in
+  `docs/specs/pcg-integration.md`.
+- Added planned Phase 25-2 and Phase 29 roadmap entries and the README planned
+  feature link. These tools, nodes, and APIs are not checked on a real UEFN
+  machine by this project; none are assumed beyond runtime detection.
+- Tests: `python -m pytest -p no:cacheprovider tests/test_pcg_docs.py` — 1
+  passed; full suite — `323 passed in 76.19s (0:01:16)`.
+
 # Phase 23 full measurement — 2026-11-29
 
 - Done: updated `scripts/benchmark_phase23_full.py` to copy each scenario/grid base build into a fresh directory for every repeat, including isolated S6 undo/redo setup; updated `docs/benchmarks/phase23_full.md` with the command, machine note, verbatim output, populated scenario table, and all `not_instrumented` limits.

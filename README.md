@@ -32,6 +32,8 @@ The implemented offline surface includes heightmap generation/edit/validation, s
 
 NumPy-independent speed work, wheel verification, and UEFN editor verification remain planned or unverified. See [ROADMAP.md](ROADMAP.md).
 
+- **Planned — optional PCG integration:** offline PCG Bridge export and future UEFN verification are not verified in UEFN; see the [PCG integration plan](docs/specs/pcg-integration.md).
+
 ## Before / after workflow
 
 ```mermaid
