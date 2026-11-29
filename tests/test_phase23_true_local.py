@@ -46,7 +46,7 @@ def test_local_regeneration_visits_far_fewer_cells_and_matches_full():
     before = FeatureSet([_mountain(center=(-5000, -5000))])
     after = before.move("peak", (0, 0))
     stats = {}
-    local = regenerate_local(base, before, after, frame=frame, unit_cm=100, stats=stats)
+    local = regenerate_local(base, before, after, frame=frame, unit_cm=100, previous=regenerate_full(base, before, frame=frame, unit_cm=100), stats=stats)
     full = regenerate_full(base, after, frame=frame, unit_cm=100)
     assert stats["visited_cells"] < (257 * 257) / 10
     assert local == full

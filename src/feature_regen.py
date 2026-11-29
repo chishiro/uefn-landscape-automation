@@ -7,6 +7,10 @@ from batch_terrain import apply_terrain_edit
 
 def _feature_bounds(feature):
     x, y = feature.center_cm; r = feature.radius_cm
+    if feature.kind == "ridge" and {"ridge_start_cm", "ridge_end_cm"} <= feature.extra.keys():
+        points = (feature.extra["ridge_start_cm"], feature.extra["ridge_end_cm"])
+        return (min(p[0] for p in points)-r, min(p[1] for p in points)-r,
+                max(p[0] for p in points)+r, max(p[1] for p in points)+r)
     return (x-r, y-r, x+r, y+r)
 
 def _edit_bounds(edit):
@@ -51,6 +55,16 @@ def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(
             return _apply(base, feature_set_after, manual_edits, frame, unit_cm, transform, stats=stats)
     if not boxes:
         return [list(row) for row in (previous if previous is not None else base)]
+    if previous is None:
+        return _apply(base, feature_set_after, manual_edits, frame, unit_cm, transform, stats=stats)
+    expanded = True
+    while expanded:
+        expanded = False
+        current = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+        for feature in (*feature_set_before, *feature_set_after):
+            bounds = _feature_bounds(feature)
+            if _intersects(bounds, current) and bounds not in boxes:
+                boxes.append(bounds); expanded = True
     min_x = min(b[0] for b in boxes) - frame.unit_cm; min_y = min(b[1] for b in boxes) - frame.unit_cm
     max_x = max(b[2] for b in boxes) + frame.unit_cm; max_y = max(b[3] for b in boxes) + frame.unit_cm
     bounds = (min_x, min_y, max_x, max_y)

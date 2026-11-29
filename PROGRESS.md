@@ -1,5 +1,17 @@
 # Progress log
 
+## Reviewed archive regressions — 2026-11-30
+
+- `test_linear_ridge_add_and_remove_matches_reference`: PASS on main; fixed segment-plus-radius local bounds in `src/feature_regen.py` and batch bounds in `src/batch_edit.py`.
+- `test_lake_reference_height_dependency_expands_regeneration`: PASS on main; local regeneration now expands across intersecting feature footprints in `src/feature_regen.py`.
+- No-previous regeneration now passes the stats object through `_apply`, so `visited_cells`, `evaluated_cells`, and `written_cells` come from the actual `apply_features` work rather than a window-area estimate in `src/feature_regen.py`.
+- `test_local_regeneration_visits_far_fewer_cells_and_matches_full` now supplies the grid produced from the before-change features as `previous`, because a true local path needs the pre-change grid to preserve unaffected cells and count bounded recomputation.
+- `test_feature_move_translates_ridge_endpoints`: PASS on main; `FeatureSet.move` translates ridge endpoints in `src/features.py`.
+- `test_batch_repair_cannot_change_unrelated_object_even_if_marked_repaired`: PASS on main; batch repair now rejects repaired objects changed outside terrain bounds in `src/batch_edit.py`.
+- `test_linear_ridge_batch_matches_full`: PASS on main; batch feature bounds now use segment-aware bounds in `src/batch_edit.py`.
+- Targeted: `python -m pytest -p no:cacheprovider tests/test_phase23_true_local.py tests/test_review23_regressions.py -q` — 13 passed.
+- Full suite: `python -m pytest -p no:cacheprovider` — `339 passed in 75.04s (0:01:15)`.
+
 ## Phase 23 decisions applied — 2026-11-30
 
 - S8 result: 65x65 = 4,225 visited/evaluated/written cells; 257x257 = 66,049 visited/evaluated/written cells.
