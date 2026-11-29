@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 23 P0 protected terrain — 2026-11-29
+
+- Done: reproduced feature and terrain edits changing samples inside protected regions; protected terrain is now rejected atomically with error code `protected_terrain` at changed-cell level. Unchanged protected cells are allowed, and border-only feature changes commit while preserving those cells.
+- Decision: protected regions use the build sidecar `protected_regions`; each changed heightmap sample is mapped from its cell centre through the world frame before commit or dry-run success. No files are written on rejection.
+- Tests: `tests/test_phase23_protected_terrain.py` (5 passed); full `python -m pytest -p no:cacheprovider` — `285 passed in 84.57s (0:01:24)`.
+
 ## Phase 23 P0 manual layer — 2026-11-29
 
 - Done: persisted terrain edits in `manual_edits.json` as ordered operation dictionaries; regeneration composes `base_terrain.png`, features, then the manual layer. The reproduction values are 32896 after a 100 cm raise, 32868 for the mountain alone, and 32896 after removing the mountain.

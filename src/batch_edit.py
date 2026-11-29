@@ -197,6 +197,15 @@ def execute_batch(build_dir,request,dry_run=False):
         for oid,vs in after["violations"].items():
             old={json.dumps(v,sort_keys=True) for v in before["violations"].get(oid,[])};new=[v for v in vs if json.dumps(v,sort_keys=True) not in old]
             if new:return _failure("protected_region" if any(v["kind"]=="protected_intrusion" for v in new) else "constraint_violation",rev,target=oid,message=new[0]["detail"])
+        protected_regions = _bounds(cfg)
+        changed_cells = {(row, column) for row, column, old, new in heightmap_patch if old != new}
+        for row, column in changed_cells:
+            world_x, world_y = world.frame.local_to_world(column, row)
+            if any(region.min_xyz[0] <= world_x <= region.max_xyz[0]
+                   and region.min_xyz[1] <= world_y <= region.max_xyz[1]
+                   for region in protected_regions):
+                return _failure("protected_terrain", rev,
+                                message="terrain change intersects a protected region")
         if dry_run:
             r=_result(rev,request,ao,af,"dry_run");r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=rev + (1 if feature_changed or af or terrain_seen else 0);r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
         if terrain_seen:
