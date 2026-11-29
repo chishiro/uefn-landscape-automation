@@ -83,18 +83,43 @@ def vertical_extent_at(cave: Cave, x: float, y: float, z_step_cm: float = 50.0) 
     return [(start + first * z_step_cm, start + last * z_step_cm) for first, last in inside]
 
 
-def cave_surfaces(caves: Iterable[Cave], frame: Frame, xy_grid: Iterable[tuple[int, int]]) -> dict[tuple[int, int], list[Surface]]:
-    """Create floor/ceiling surfaces for each local integer grid cell in ``xy_grid``."""
+def cave_surfaces(caves: Iterable[Cave], frame: Frame, xy_grid: Iterable[tuple[int, int]],
+                  stats: dict[str, int] | None = None) -> dict[tuple[int, int], list[Surface]]:
+    """Create cave surfaces, evaluating each cave only in its local XY bounding box."""
+    caves = tuple(caves)
+    grid = [(int(u), int(v)) for u, v in xy_grid]
+    grid_set = set(grid)
+    per_position: dict[tuple[int, int], dict[int, list[Surface]]] = {}
+    for cave_index, cave in enumerate(caves):
+        minimum_x = min(min(capsule.a[0], capsule.b[0]) - capsule.radius_cm for capsule in cave.capsules)
+        maximum_x = max(max(capsule.a[0], capsule.b[0]) + capsule.radius_cm for capsule in cave.capsules)
+        minimum_y = min(min(capsule.a[1], capsule.b[1]) - capsule.radius_cm for capsule in cave.capsules)
+        maximum_y = max(max(capsule.a[1], capsule.b[1]) + capsule.radius_cm for capsule in cave.capsules)
+        margin = frame.unit_cm
+        start_u = math.ceil((minimum_x - margin - frame.origin_xy_cm[0]) / frame.unit_cm)
+        end_u = math.floor((maximum_x + margin - frame.origin_xy_cm[0]) / frame.unit_cm)
+        start_v = math.ceil((minimum_y - margin - frame.origin_xy_cm[1]) / frame.unit_cm)
+        end_v = math.floor((maximum_y + margin - frame.origin_xy_cm[1]) / frame.unit_cm)
+        for v in range(start_v, end_v + 1):
+            for u in range(start_u, end_u + 1):
+                position = (u, v)
+                if position not in grid_set:
+                    continue
+                if stats is not None:
+                    stats["evaluated_cells"] = stats.get("evaluated_cells", 0) + 1
+                x, y = frame.local_to_world(u, v)
+                surfaces = []
+                for floor, ceiling in vertical_extent_at(cave, x, y):
+                    surfaces.extend((Surface(SurfaceKind.CAVE_FLOOR, floor, (0, 0, 1), cave.id, True),
+                                     Surface(SurfaceKind.CAVE_CEILING, ceiling, (0, 0, -1), cave.id, False)))
+                if surfaces:
+                    per_position.setdefault(position, {})[cave_index] = surfaces
     result: dict[tuple[int, int], list[Surface]] = {}
-    for u, v in xy_grid:
-        x, y = frame.local_to_world(u, v)
-        surfaces = []
-        for cave in caves:
-            for floor, ceiling in vertical_extent_at(cave, x, y):
-                surfaces.extend((Surface(SurfaceKind.CAVE_FLOOR, floor, (0, 0, 1), cave.id, True),
-                                 Surface(SurfaceKind.CAVE_CEILING, ceiling, (0, 0, -1), cave.id, False)))
-        if surfaces:
-            result[(int(u), int(v))] = surfaces
+    for position in grid:
+        by_cave = per_position.get(position)
+        if by_cave:
+            result[position] = [surface for cave_index in range(len(caves))
+                                for surface in by_cave.get(cave_index, [])]
     return result
 
 

@@ -1,5 +1,10 @@
 # Progress log
 
+# Phase 23 cave local computation — 2026-11-29
+
+- Done: cave surface evaluation is restricted to each cave's XY bounding box plus one cell, with original output ordering preserved and an evaluation counter (`tests/test_phase23_cave_local.py`). Full-reference equality, overlapping caves, and out-of-grid caves are covered.
+- Benchmark script added at `scripts/benchmark_caves.py`. Completed one-cave printed result: full median/best `17.032763199997135`/`14.500071499991463` seconds and `1050625` cells; bounded median/best `0.348581500002183`/`0.31448340001225006` seconds and `18` cells; lists equal. The 5- and 20-cave five-repeat cases were not completed because the pure-Python full reference was too slow in this run; see `docs/benchmarks/phase23_caves.md`.
+
 # Phase 23 placement grid — 2026-11-29
 
 - Done: placement spacing uses a cell-sized accepted-position grid and checks only the 3 × 3 neighbouring cells after 200 placed objects; smaller placements retain the linear path and output remains deterministic.
