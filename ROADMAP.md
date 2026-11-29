@@ -144,7 +144,7 @@ Transactional batch edit API.
 1. Done — stage 1 transaction core for object and feature operations, dry-run, revision checks, rollback, and CLI (`tests/test_batch_edit_core.py`; `tests/test_batch_edit_cli.py`).
 2. Done — undo/redo, persisted history, and request_id idempotency (`tests/test_batch_undo_redo.py`; `tests/test_batch_undo_cli.py`).
 3. Done — terrain edits, auto-grounding, bounded repair, feature move/resize, patch history, cache/index consistency (`tests/test_batch_terrain.py`).
-4. Open — crash recovery of the journal, full atomic restore, benchmark, documentation, and reformatting `src/batch_edit.py`.
+4. Done — crash recovery, neighbour-change rejection, benchmark script/documentation, API documentation, and readable batch-edit implementation (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Limits remain: no feature-driven terrain recompute, NumPy, wheel verification, or UEFN verification.
 
 ## Phase 23: NumPy-independent speed-up
 

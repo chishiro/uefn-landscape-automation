@@ -220,6 +220,8 @@ python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.pn
 
 ## 4. Use from Codex / Claude Code / other coding agents
 
+For transactional object, feature, and local terrain edits, see [Batch edit API](docs/BATCH_EDIT.md).
+
 This repository is designed to be **called by an agent through shell commands**, not to provide a native MCP server or a UEFN editor plugin.
 
 **Agent instructions:** Read [`AGENTS.md`](AGENTS.md) (used by Codex and compatible tools) and [`CLAUDE.md`](CLAUDE.md) (Claude Code entry point) before asking an agent to edit or run the workflow.
@@ -272,6 +274,8 @@ These outputs remain unverified in UEFN and require human inspection before any 
 Do not assume that successful *offline sample validation* proves the result is correct in a live Fortnite island. Protected regions may need manually measured coordinates, and UEFN's landscape orientation, dimensions and transforms must be checked on-screen.
 
 ## 5. Run tests and contribute
+
+The transactional batch-edit API is documented in [docs/BATCH_EDIT.md](docs/BATCH_EDIT.md).
 
 ```bash
 python -m pip install pytest
