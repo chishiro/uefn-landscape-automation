@@ -101,13 +101,13 @@ The current limit is important: feature regeneration is bounded to the affected 
 
 ## Feature regeneration (Phase 22-5)
 
-These are tool output previews from a synthetic build, not UEFN renders. Each PNG is 1024 × 1024 and uses the same extent, camera, hillshade, and elevation range: the minimum and maximum of the before terrain. The difference map is signed: red means raised, blue means lowered, and neutral grey means zero change; the yellow outline marks the changed region.
+These are tool output previews from a synthetic build, not UEFN renders. Each PNG is 1024 × 1024 and uses the same extent, camera, hillshade, and shared 2nd–98th-percentile elevation range from the before terrain. The example mountain uses `EXAMPLE_AMOUNT_SAMPLES = 7000`, chosen to make its peak about one third of that full before-terrain elevation range. The difference map is signed: red means raised, blue means lowered, and neutral grey means zero change; the 3 px yellow outline marks the changed region. The old and new feature centres are marked with 9 px crosses whose arms are 3 px thick: dark grey on light terrain and white on dark terrain. The close-up enlarges the changed region with a margin of twice the feature radius using the same colour scale.
 
 | Before | After | Difference | Close-up |
 | --- | --- | --- | --- |
 | ![Synthetic feature build before a mountain move — tool output on a synthetic build](docs/images/phase225_before.png) | ![Synthetic feature build after a mountain move — tool output on a synthetic build](docs/images/phase225_after.png) | ![Signed tool-output difference on a synthetic build](docs/images/phase225_difference.png) | ![Tool-output close-up of the changed region on a synthetic build](docs/images/phase225_closeup.png) |
 
-Script: `scripts/render_phase225_examples.py`. Reproduce with: `python scripts/render_phase225_examples.py`. Settings are reproducible: terrain seed `22`, preset `mountains`, 1024 × 1024 extent, shared before-terrain elevation min/max, and the moved `peak` feature target `(900, 700)`. The terrain generator provides no water output for this preset, so no water overlay is drawn.
+Script: `scripts/render_phase225_examples.py`. Reproduce with: `python scripts/render_phase225_examples.py`. Settings are reproducible: terrain seed `22`, preset `mountains`, 1024 × 1024 extent, shared before-terrain percentile range, and the moved `peak` feature target `(900, 700)`. The terrain generator provides no water output for this preset, so no water overlay is drawn.
 
 Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, `840` local cells of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
 
