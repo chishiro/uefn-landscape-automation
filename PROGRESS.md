@@ -1,5 +1,14 @@
 # Progress log
 
+## Phase 23 closeout — 2026-11-30
+
+- S8 per-run counts: 65x65 = 4,225 visited/evaluated/written cells; 257x257 = 66,049 visited/evaluated/written cells.
+- Representative history: legacy `6b90500` = `258892` bytes versus optimized/current `452ea58` = `246208` bytes, mapped to the 65x65 seed-22/mountain-seed-7 build followed by ten identical one-sample `terrain_edit` batches through `batch-edit`. Reference scenario: `16658` bytes after versus computed old-format `76238` bytes, mapped to the earlier 65x65 synthetic build with ten committed batches; the old size was computed from decoded entries, not a re-run of old code.
+- S7 is `not_applicable`: `src/uefn_export.py` lines 11-20 check stale data and package validity before `package.mkdir`, so refusal writes no package files or heightmap cells.
+- Preview-image visibility: after image — terrain readable, moved feature subtle; difference image — change clearly visible.
+- Remaining limits: S8 counters come from the optional `build_world` stats path, not from a separate process; the after-image feature change is subtle and the difference map carries the message; ZIP archive integration done through regression tests on the reviewed copy.
+- Full suite: `python -m pytest -p no:cacheprovider` — `339 passed in 52.67s`.
+
 ## Reviewed archive regressions — 2026-11-30
 
 - `test_linear_ridge_add_and_remove_matches_reference`: PASS on main; fixed segment-plus-radius local bounds in `src/feature_regen.py` and batch bounds in `src/batch_edit.py`.
