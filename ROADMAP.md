@@ -191,6 +191,10 @@ NumPy/SciPy backend.
 
 AI agent optimisation.
 
+- Planned — Phase 25-2: PCG Bridge (offline): define export and validation
+  boundaries and a placement-plan artifact without UEFN calls; see
+  [the PCG integration plan](docs/specs/pcg-integration.md).
+
 ## Phase 26: 3D editor and generation quality
 
 3D editor and generation quality.
@@ -202,3 +206,11 @@ Integrated benchmark.
 ## Phase 28: UEFN real-machine verification
 
 UEFN real-machine verification, deferred.
+
+## Phase 29: UEFN PCG and official MCP integration (real machine)
+
+- Planned — detect official MCP tools and PCG nodes at runtime and record the
+  detected names; see [the PCG integration plan](docs/specs/pcg-integration.md).
+- Planned — verify graph reuse, ownership boundaries, rollback, and manual
+  review on a real UEFN machine; these tools, nodes, and APIs have not been
+  checked on a real UEFN machine by this project.
