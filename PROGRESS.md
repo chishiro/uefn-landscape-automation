@@ -1,5 +1,11 @@
 # Progress log
 
+# Phase 23 P1 feature kinds — 2026-11-29
+
+- Done: feature semantics are explicit and consistent: mountains and ridges raise the surface with positive amounts; lakes lower terrain to a flat water level inside the radius, with positive amount as depth and no result above the surrounding level.
+- Done: benchmark and render examples now construct the `lake` feature as kind `lake` (and the linear feature as kind `ridge`). Unknown kinds are rejected.
+- Tests: `tests/test_phase23_feature_kinds.py` covers ridge raising, flat lake floors, mountain/lake composition, helper construction, and rejection of unknown kinds. Focused result: 9 passed. Full-suite result: `295 passed in 57.78s`.
+
 ## Phase 23 P0 derived staleness — 2026-11-29
 
 - Done: terrain-changing batches mark every present derived candidate stale without deleting or rewriting it; no-op feature regeneration with an empty heightmap patch leaves the list unchanged. Undo/redo restores `terrain_state.json` through the existing history bytes.
