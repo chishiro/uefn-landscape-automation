@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 23 preview final — 2026-11-30
+
+- Updated `scripts/render_phase225_examples.py` to render before/after/difference previews with the before-terrain min/max elevation range, shared extent/camera, hillshade, signed red-raised/blue-lowered/neutral-grey difference colors, and a yellow changed-region outline; added a 1024 × 1024 close-up.
+- Visibility: `phase225_before.png` shows the synthetic terrain and outline, but the moved feature is subtle; `phase225_after.png` shows the same with a subtle local change; `phase225_difference.png` clearly shows the changed region with red and blue pixels; `phase225_closeup.png` clearly shows the changed region and outline, while relief remains subtle.
+- Full suite: `python -m pytest -p no:cacheprovider` — `333 passed in 89.93s (0:01:29)`.
+
 ## Phase 23 decisions applied — 2026-11-30
 
 - S8 result: 65x65 = 4,225 visited/evaluated/written cells; 257x257 = 66,049 visited/evaluated/written cells.
