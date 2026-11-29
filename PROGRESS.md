@@ -1,5 +1,15 @@
 # Progress log
 
+# Phase 23 preview contrast — 2026-11-29
+
+- Done: improved the Phase 22-5 preview renderer with percentile elevation
+  stretching, brighter colors, reduced semi-transparent contours, and standard
+  north-west hillshade while preserving the changed-region outline and legend.
+- Image checks: all three regenerated PNGs have luminance standard deviation at
+  least 25 and mean luminance between 60 and 200.
+- Result: after-image relief is readable; full suite — `330 passed in 91.04s
+  (0:01:31)`.
+
 # Phase 23 linear ridge — 2026-11-29
 
 - Done: ridges support `ridge_start_cm` and `ridge_end_cm` endpoints in world

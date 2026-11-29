@@ -22,23 +22,32 @@ def _features():
 
 
 def _render_preview(path, samples, water_mask=None, changed=None, difference=None):
-    low, high = min(map(min, samples)), max(map(max, samples))
+    displayed = sorted(value for row in samples for value in row)
+    low = displayed[len(displayed) * 2 // 100]
+    high = displayed[len(displayed) * 98 // 100]
     span = max(1, high - low)
     pixels = []
     for r, row in enumerate(samples):
         rendered = []
         for c, value in enumerate(row):
-            t = (value - low) / span
-            shade = max(0.55, min(1.15, 0.72 + 0.35 * t + (0.08 if r and c and samples[r - 1][c] < value and samples[r][c - 1] < value else -0.04)))
-            base = (int(55 + 155 * t), int(90 + 125 * t), int(130 + 95 * t))
+            t = max(0.0, min(1.0, (value - low) / span))
+            north = samples[r - 1][c] if r else value
+            south = samples[r + 1][c] if r + 1 < len(samples) else value
+            west = samples[r][c - 1] if c else value
+            east = samples[r][c + 1] if c + 1 < len(row) else value
+            dx = (east - west) / 2.0
+            dy = (south - north) / 2.0
+            normal_length = max(1.0, (dx * dx + dy * dy + 1_000_000.0) ** 0.5)
+            hillshade = max(0.55, min(1.15, (-dx - dy + 1000.0) / normal_length))
+            base = (int(105 + 125 * t), int(125 + 115 * t), int(145 + 100 * t))
             if water_mask is not None and water_mask[r][c]:
                 base = (45, 120, 205)
-            contour = (value // 20 != samples[r - 1][c] // 20 if r else False) or (value // 20 != samples[r][c - 1] // 20 if c else False)
+            contour = (value // 50 != samples[r - 1][c] // 50 if r else False) or (value // 50 != samples[r][c - 1] // 50 if c else False)
             if contour:
-                base = (35, 55, 75)
+                base = tuple((channel * 3 + contour_channel * 1) // 4 for channel, contour_channel in zip(base, (35, 55, 75)))
             if difference is not None and difference[r][c]:
                 base = (220, 75, 55)
-            rendered.append(bytes(max(0, min(255, int(channel * shade))) for channel in base))
+            rendered.append(bytes(max(0, min(255, int(channel * hillshade))) for channel in base))
         pixels.append(b"".join(rendered))
     if changed:
         r0, c0, r1, c1 = changed
@@ -53,7 +62,7 @@ def _render_preview(path, samples, water_mask=None, changed=None, difference=Non
     legend = bytearray(pixels[-1])
     for c in range(len(samples[0])):
         t = c / max(1, len(samples[0]) - 1)
-        legend[3 * c:3 * c + 3] = bytes((int(55 + 155 * t), int(90 + 125 * t), int(130 + 95 * t)))
+        legend[3 * c:3 * c + 3] = bytes((int(105 + 125 * t), int(125 + 115 * t), int(145 + 100 * t)))
     pixels[-1] = bytes(legend)
     write_rgb(path, pixels, len(samples[0]))
 
