@@ -134,7 +134,7 @@ def measure_scenario(scenario: str, size: int) -> dict:
                             cmd = [sys.executable, str(SRC / "landscape_tool.py"), "batch-edit-redo", "--build-dir", str(current)]
                         started = time.perf_counter(); out = subprocess.run(cmd, capture_output=True, check=False); elapsed = time.perf_counter() - started
                         if out.returncode: raise RuntimeError(out.stderr.decode("utf-8", "replace"))
-                        values.append({"seconds": elapsed, "result": first["result"], "write_bytes": first["write_bytes"], "peak_memory_bytes": first["peak_memory_bytes"], "stdout_bytes": len(out.stdout), "validate_world_calls": probe["validate_world_calls"], "written_cells": probe["result"].get("changed_cells", "not_instrumented")})
+                        values.append({"seconds": elapsed, "result": first["result"], "write_bytes": first["write_bytes"], "peak_memory_bytes": first["peak_memory_bytes"], "stdout_bytes": len(out.stdout), "validate_world_calls": probe["validate_world_calls"], "written_cells": probe["result"].get("written_cells", "not_instrumented")})
                 elif scenario == "S7":
                         state = json.loads((current / "terrain_state.json").read_text()); state["derived_stale"] = ["water_mask.png"]; (current / "terrain_state.json").write_text(json.dumps(state), encoding="utf-8")
                         started = time.perf_counter(); out = subprocess.run([sys.executable, str(SRC / "landscape_tool.py"), "export-uefn", "--build-dir", str(current), "--package-dir", str(current / "package")], capture_output=True, check=False); elapsed = time.perf_counter() - started
@@ -142,7 +142,7 @@ def measure_scenario(scenario: str, size: int) -> dict:
                         values.append({"seconds": elapsed, "result": {}, "write_bytes": 0, "peak_memory_bytes": 0, "stdout_bytes": len(out.stdout), "validate_world_calls": 0, "written_cells": "not_instrumented"})
                 else:
                         cli = run_cli(current, scenario, measure_memory=(size == 65))
-                        values.append({**cli, **probe, "written_cells": probe["result"].get("changed_cells", "not_instrumented")})
+                        values.append({**cli, **probe, "written_cells": probe["result"].get("written_cells", "not_instrumented")})
             result = values[0]["result"]
             rows.append({"scenario": scenario, "grid": f"{size}x{size}", "seconds_median": statistics.median(v["seconds"] for v in values), "seconds_best": min(v["seconds"] for v in values), "visited_cells": result.get("visited_cells", "not_instrumented"), "evaluated_cells": result.get("regenerated_cells", "not_instrumented"), "written_cells": values[0].get("written_cells", "not_instrumented"), "validate_world_calls": values[0]["validate_world_calls"], "cli_invocations": 1, "stdout_bytes": values[0]["stdout_bytes"], "peak_memory_bytes": values[0]["peak_memory_bytes"] if size == 65 else "stated only at 65x65", "write_bytes": values[0]["write_bytes"], "history_bytes": (build / "history.json").stat().st_size if (build / "history.json").exists() else 0})
         else:
