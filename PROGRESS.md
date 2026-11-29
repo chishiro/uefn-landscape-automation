@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 20 compact JSON and validation baseline — 2026-11-29
+
+- Added the opt-in `query --compact` JSON output while preserving the default output byte-for-byte; added one regression test. Final result: `203 passed`.
+- Validation benchmark baseline: 500 objects — `0.03969109999889042` seconds, 0 violations; 2000 — `0.3566337999945972` seconds, 0 violations; 5000 — `1.2136483000067528` seconds, 0 violations. See `docs/benchmarks/phase20_validation.md`.
+- Remaining Phase 20 items are open: NumPy/SciPy, vectorisation, large-heightmap/4096 measurement, incremental cache, spatial index, batch edit API, Agent Skills, wheel verification, and other efficiency work.
+
 ## Phase closeout and hand-off to Phase 20 — 2026-11-29
 
 - Status accepted by the user: Phases 12, 14 and 18 are partial. Their open items are excluded from this closeout and are not counted as complete.
