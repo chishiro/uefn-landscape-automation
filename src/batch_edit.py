@@ -113,8 +113,10 @@ def _atomic(root, files):
         if item["after_tmp"] is None:
             (root / name).unlink(missing_ok=True)
     journal.unlink(missing_ok=True)
-def _result(rev,req,ao,af,status="committed"):
-    return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"changed_cells":0,"visited_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
+def _result(rev,req,ao,af,status="committed",considered_objects=None):
+    if considered_objects is None:
+        considered_objects = globals().get("_CURRENT_CONSIDERED", 0)
+    return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"considered_objects":considered_objects,"changed_cells":0,"visited_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
 def _feature_bounds(fs):
     return [(f.center_cm[0]-f.radius_cm, f.center_cm[1]-f.radius_cm, f.center_cm[0]+f.radius_cm, f.center_cm[1]+f.radius_cm) for f in fs]
 def _union_bounds(before, after, objects):
@@ -203,7 +205,10 @@ def execute_batch(build_dir,request,dry_run=False):
             from surface_query import HeightmapGround
             ground=HeightmapGround(edited_samples,cfg.get("transform",{"scale_xyz_cm":[100,100,100],"location_z_cm":0}),world.frame)
             original_objects = list(objs)
-            objs,repaired,unresolved=repair_after_terrain(objs,ground,{x.id:TOLERANCES_BY_KIND.get(x.kind) for x in objs},getattr(world,"_sea_level",0),_bounds(cfg),{},max_rounds,terrain_bounds)
+            repair_stats = {}
+            objs,repaired,unresolved=repair_after_terrain(objs,ground,{x.id:TOLERANCES_BY_KIND.get(x.kind) for x in objs},getattr(world,"_sea_level",0),_bounds(cfg),{},max_rounds,terrain_bounds,repair_stats)
+            considered_objects = repair_stats.get("considered_objects", 0)
+            globals()["_CURRENT_CONSIDERED"] = considered_objects
             changed_neighbours=[after.id for before, after in zip(original_objects, objs) if before != after and after.id not in repaired]
             if changed_neighbours:
                 return {**_failure("neighbour_changed",rev,message="terrain repair changed an object outside the edited area"),"unresolved_constraints":sorted(changed_neighbours)}
