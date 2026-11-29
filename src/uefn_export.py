@@ -10,6 +10,9 @@ def export_package(build_output_dir, package_dir):
     state_path = source / "terrain_state.json"
     if state_path.exists():
         state = json.loads(state_path.read_text(encoding="utf-8"))
+        stale = state.get("derived_stale", [])
+        if stale:
+            raise ValueError("stale_derived:" + ",".join(stale))
         if state.get("features_revision", 0) > state.get("generated_features_revision", 0):
             raise ValueError("stale_terrain")
     if package.exists() and any(package.iterdir()): raise ValueError("package directory must not exist or must be empty")
