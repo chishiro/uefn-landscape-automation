@@ -85,11 +85,18 @@ class HeightmapGround:
         u, v = self.frame.world_to_local(x_cm, y_cm)
         if not (0 <= u <= self._columns - 1 and 0 <= v <= self._rows - 1):
             return []
-        column, local_row = math.floor(u), math.floor(v)
-        fu, fv = u - column, v - local_row
+        column = math.floor(u)
+        fu = u - column
+        if self._row_zero_world_y == "min":
+            local_row = math.floor(v)
+            fv = v - local_row
+            row = local_row
+        else:
+            source_row = self._rows - 1 - v
+            row = math.floor(source_row)
+            fv = source_row - row
         def interp(row_offset, col_offset):
             return ((1-fu)*(1-fv)*self._sample_height(row_offset, column+col_offset) + fu*(1-fv)*self._sample_height(row_offset, column+col_offset+1) + (1-fu)*fv*self._sample_height(row_offset+1, column+col_offset) + fu*fv*self._sample_height(row_offset+1, column+col_offset+1))
-        row = local_row if self._row_zero_world_y == "min" else self._rows - 1 - local_row
         height = interp(row, 0)
         dx = (self._sample_height(row, min(self._columns-1, column+1)) - self._sample_height(row, max(0, column-1))) / (2 * self._scale_x)
         row_dz = (self._sample_height(min(self._rows-1,row+1), column) - self._sample_height(max(0,row-1), column)) / (2 * self._scale_y)

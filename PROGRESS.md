@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 21 batch A — 2026-11-29
+
+- Item 1 done: added `test_scaled_height_is_used_for_collision_z_bounds`; collision bounds now multiply the unscaled `height_cm` by `scale[2]`.
+- Item 2 done: added `test_placement_preserves_requested_height_cm`; placement now stores the requested `height_cm` on each `ObjectRecord`.
+- Item 5 done: added `test_row_zero_world_y_max_reverses_bilinear_direction_and_normal_is_upward` and `test_row_zero_world_y_min_keeps_existing_bilinear_direction`; max-row bilinear interpolation now reverses the source coordinate and preserves upward finite normals, while min-row behavior remains unchanged.
+- Item 6 done: added `test_get_bounds_serializes_non_finite_values_as_null` and `test_get_bounds_keeps_finite_object_values_unchanged`; `get_bounds` serializes non-finite values as JSON `null` and preserves finite values.
+- Full-suite result: `python -m pytest -p no:cacheprovider` — pending final run.
+
 ## Phase 20 closeout
 
 - NumPy and SciPy introduction — excluded. Blocker: NumPy is not importable in this environment. Reproduction: install NumPy into a venv, then run `python -c "import numpy; print(numpy.__version__)"`.

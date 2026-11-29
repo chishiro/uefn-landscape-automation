@@ -43,6 +43,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
         min_height = float(spec.get("min_height_cm", float("-inf")))
         max_height = float(spec.get("max_height_cm", float("inf")))
         water_margin = float(spec.get("min_water_margin_cm", 0.0))
+        height_cm = float(spec.get("height_cm", 0.0))
         requested += count
         by_kind.setdefault(kind, {"requested": 0, "placed": 0})["requested"] += count
         attempts = max(100, count * 200)
@@ -72,7 +73,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
                 continue
             record = ObjectRecord(f"{kind}-{accepted + 1:04d}", kind, (x, y, surface.height_cm),
                                   (0.0, 0.0, 0.0), (1.0, 1.0, 1.0),
-                                  footprint_half_extent_cm=(hx, hy))
+                                  footprint_half_extent_cm=(hx, hy), height_cm=height_cm)
             tolerance = _tolerance(kind, spec)
             if check_object_on_ground(record, ground, tolerance, sea_level_cm) or check_protected(record, protected_regions):
                 continue
