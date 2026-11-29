@@ -1,5 +1,12 @@
 # Progress log
 
+# Phase 23 placement grid — 2026-11-29
+
+- Done: placement spacing uses a cell-sized accepted-position grid and checks only the 3 × 3 neighbouring cells after 200 placed objects; smaller placements retain the linear path and output remains deterministic.
+- Tests: `tests/test_phase23_placement_grid.py` — focused equality, strict Euclidean spacing, grid-path, and world-output tests passed; full `python -m pytest -p no:cacheprovider` — `316 passed in 70.73s (0:01:10)`.
+- Measurement: `scripts/benchmark_placement.py`; exact printed medians and best values are recorded in `docs/benchmarks/phase23_placement.md`.
+- Result: complete for the requested offline placement-spacing scope; UEFN/editor behavior remains a human verification step.
+
 # Phase 23 dependency index — 2026-11-29
 
 - Done: candidate selection uses the spatial grid for large object lists, preserves order, includes one-hop dependants, and reports `considered_objects` through terrain repair batches.

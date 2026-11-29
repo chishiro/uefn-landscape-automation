@@ -8,6 +8,30 @@ from constraints import Tolerance, check_object_on_ground, check_object_on_regis
 from world_model import Bounds, Frame, ObjectRecord
 
 
+def _linear_spacing_reject(placed, x, y, spacing):
+    return any(math.hypot(x - old.position_cm[0], y - old.position_cm[1]) < spacing
+               for old in placed)
+
+
+class _PlacementGrid:
+    def __init__(self, cell_cm):
+        self.cell_cm = cell_cm
+        self.cells = {}
+
+    def _cell(self, x, y):
+        return math.floor(x / self.cell_cm), math.floor(y / self.cell_cm)
+
+    def add(self, record):
+        self.cells.setdefault(self._cell(record.position_cm[0], record.position_cm[1]), []).append(record)
+
+    def spacing_reject(self, x, y, spacing):
+        gx, gy = self._cell(x, y)
+        return any(math.hypot(x - old.position_cm[0], y - old.position_cm[1]) < spacing
+                   for nx in range(gx - 1, gx + 2)
+                   for ny in range(gy - 1, gy + 2)
+                   for old in self.cells.get((nx, ny), ()))
+
+
 def _hash_value(index: int, seed: int) -> int:
     value = (index * 0x9E3779B1 + seed * 0xC2B2AE3D) & 0xFFFFFFFF
     value ^= value >> 16
@@ -29,6 +53,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
     placed: list[ObjectRecord] = []
     requested, by_kind, entries = 0, {}, []
     next_id_by_kind: dict[str, int] = {}
+    placement_grid = None
     protected_regions = tuple(protected_regions)
     if frame is None:
         frame = ground.frame if hasattr(ground, "frame") else ground.surface_set.frame
@@ -40,6 +65,10 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
             hx = hy = float(spec["footprint_half_extent_cm"])
         hx, hy = float(hx), float(hy)
         spacing = float(spec.get("min_spacing_cm", 0.0))
+        if count >= 200 and spacing > 0 and (placement_grid is None or placement_grid.cell_cm != spacing):
+            placement_grid = _PlacementGrid(spacing)
+            for old in placed:
+                placement_grid.add(old)
         max_slope = float(_tolerance(kind, spec).max_slope_deg)
         min_height = float(spec.get("min_height_cm", float("-inf")))
         max_height = float(spec.get("max_height_cm", float("inf")))
@@ -72,7 +101,11 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
                 continue
             if surface.height_cm < sea_level_cm + water_margin:
                 continue
-            if any(math.hypot(x - old.position_cm[0], y - old.position_cm[1]) < spacing for old in placed):
+            if len(placed) < 200 or spacing <= 0:
+                too_close = _linear_spacing_reject(placed, x, y, spacing)
+            else:
+                too_close = placement_grid.spacing_reject(x, y, spacing)
+            if too_close:
                 continue
             next_id_by_kind[kind] += 1
             record = ObjectRecord(f"{kind}-{next_id_by_kind[kind]:04d}", kind, (x, y, surface.height_cm),
@@ -84,6 +117,8 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
             if contact or check_protected(record, protected_regions):
                 continue
             placed.append(record)
+            if placement_grid is not None and placement_grid.cell_cm == spacing:
+                placement_grid.add(record)
             entries.append({"id": record.id, "surface_source": getattr(surface, "source", "heightmap_ground")})
             accepted += 1
         by_kind[kind]["placed"] += accepted
