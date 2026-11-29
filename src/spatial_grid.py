@@ -73,3 +73,20 @@ def _ring_min_distance(x, y, cell_x, cell_y, radius, cell_cm):
 
 def _overlaps(a, b):
     return a[0] <= b[2] and a[2] >= b[0] and a[1] <= b[3] and a[3] >= b[1]
+
+
+def candidate_objects(records, changed_bounds_xy, margin_cm):
+    records = list(records)
+    min_x, min_y, max_x, max_y = changed_bounds_xy
+    margin_cm = float(margin_cm)
+    query = (min_x - margin_cm, min_y - margin_cm,
+             max_x + margin_cm, max_y + margin_cm)
+    if len(records) > 200:
+        selected = {id(record) for record in ObjectGrid(records).query_bounds(*query)}
+        candidates = [record for record in records if id(record) in selected]
+    else:
+        candidates = [record for record in records if _overlaps(record.bounds_xy(), query)]
+    candidate_ids = {record.id for record in candidates}
+    candidate_ids.update(record.id for record in records
+                         if any(dependency in candidate_ids for dependency in record.depends_on))
+    return [record for record in records if record.id in candidate_ids]

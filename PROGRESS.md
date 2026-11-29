@@ -1,5 +1,12 @@
 # Progress log
 
+# Phase 23 dependency index — 2026-11-29
+
+- Done: candidate selection uses the spatial grid for large object lists, preserves order, includes one-hop dependants, and reports `considered_objects` through terrain repair batches.
+- Tests: `tests/test_phase23_dependency_index.py`; full `python -m pytest -p no:cacheprovider` — `312 passed in 71.72s (0:01:11)`.
+- Measurement: `scripts/benchmark_dependency.py`; results recorded exactly in `docs/benchmarks/phase23_dependency.md`.
+- Result: complete for the requested offline dependency-index scope; UEFN/editor behavior remains a human verification step.
+
 # Phase 23 history compaction — 2026-11-29
 
 - Done: history file entries now store `exists`, `encoding: zlib+base64`, and compressed `data`; undo/redo preserve exact bytes, distinguish missing files from existing empty files, and keep old plain-base64 entries readable. The short-lived `.batch-edit-journal` remains separate.

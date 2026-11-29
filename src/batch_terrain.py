@@ -8,6 +8,7 @@ from constraints import TOLERANCES_BY_KIND, Tolerance, check_object_on_ground, c
 from coords import cm_to_sample, sample_to_cm
 from revalidate import revalidate_loop
 from world_model import Bounds
+from spatial_grid import candidate_objects
 
 
 def ground_height_at(samples, transform, frame, x, y):
@@ -60,11 +61,15 @@ def apply_terrain_edit(samples, transform, frame, op, window=None, stats=None):
     return result, patch
 
 
-def repair_after_terrain(records, ground, tolerances, sea_level, protected, fixed_rules, max_rounds, edited_bounds=None):
+def repair_after_terrain(records, ground, tolerances, sea_level, protected, fixed_rules, max_rounds, edited_bounds=None, stats=None, use_candidates=True):
     current = list(records)
     repaired = []
     protected = tuple(protected)
-    for i, record in enumerate(current):
+    scan = candidate_objects(current, edited_bounds, 0) if edited_bounds is not None and use_candidates else current
+    for record in scan:
+        if stats is not None:
+            stats["considered_objects"] = stats.get("considered_objects", 0) + 1
+        i = current.index(record)
         if record.fixed or record.protected:
             continue
         if edited_bounds is not None:

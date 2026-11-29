@@ -178,6 +178,7 @@ NumPy-independent speed-up.
 - Done — Phase 23 P1 feature kinds: mountains and ridges raise, lakes lower to a flat water level, and benchmark/render examples use kind `lake` (`tests/test_phase23_feature_kinds.py`).
 - Done — Phase 23 true local scan: feature and terrain loops are window-bounded with exact visit/evaluation/write counters; local regeneration uses the affected bounds plus one cell (`tests/test_phase23_true_local.py`).
 - Done — Phase 23 history compaction: zlib+base64 history entries retain exact undo/redo semantics, distinguish missing and empty files, and read stage-2 plain-base64 history (`tests/test_phase23_history_compact.py`; `docs/benchmarks/phase23_history.md`).
+- Done — Phase 23 dependency index: terrain repair selects spatial candidates, includes one-hop dependants, preserves fixed/protected behavior, and reports considered records (`tests/test_phase23_dependency_index.py`; `scripts/benchmark_dependency.py`; `docs/benchmarks/phase23_dependency.md`).
 
 ## Phase 24: NumPy/SciPy backend
 
