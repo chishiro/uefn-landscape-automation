@@ -106,7 +106,7 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - Vectorisation of numeric code (carried over from Phase 12).
 - Large-heightmap processing, including 4096 by 4096 performance measurement — 4096 by 4096 measurement done as one run with no repeats; see `docs/benchmarks/phase20_4096.md`.
 - Incremental update and cache (open: no measured repeated-query workload yet).
-- Spatial index optimisation — partial in Phase 20: bounds query indexed; nearest not indexed. `find_nearest_object` still scans all objects through the same helper.
+- Spatial index optimisation — done in Phase 20 for bounds queries and nearest-object search; the full suite has 209 tests passing.
 - CLI and Python API efficiency.
 - Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
 - Batch edit API.

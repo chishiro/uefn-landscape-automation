@@ -29,5 +29,29 @@ def test_grid_matches_linear_queries_and_nearest():
     assert ObjectGrid([]).query_bounds(0, 0, 1, 1) == []
 
 
+def test_indexed_nearest_matches_linear_for_random_points_and_kinds():
+    rng = random.Random(20261129)
+    for count in (50, 500, 3000):
+        records = _records(count, count)
+        grid = ObjectGrid(records)
+        for kind in (None, "ground", "missing"):
+            for _ in range(300):
+                point = (rng.uniform(-5000, 5000), rng.uniform(-5000, 5000))
+                candidates = (record for record in records
+                              if kind is None or record.kind == kind)
+                expected = min(candidates,
+                               key=lambda record: ((record.position_cm[0] - point[0]) ** 2 +
+                                                   (record.position_cm[1] - point[1]) ** 2) ** 0.5,
+                               default=None)
+                actual = grid.nearest(*point, kind=kind)
+                assert actual is expected
+
+
+def test_nearest_tie_returns_earlier_record():
+    records = [ObjectRecord("first", "ground", (-100, 0, 0), (0, 0, 0), (1, 1, 1)),
+               ObjectRecord("second", "ground", (100, 0, 0), (0, 0, 0), (1, 1, 1))]
+    assert ObjectGrid(records).nearest(0, 0) is records[0]
+
+
 def _intersects(a, b):
     return a[0] <= b[2] and a[2] >= b[0] and a[1] <= b[3] and a[3] >= b[1]

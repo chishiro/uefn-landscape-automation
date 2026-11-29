@@ -9,7 +9,11 @@ class ObjectGrid:
         self.records = records
         self.cell_cm = cell_cm
         self._cells = defaultdict(list)
+        self._position_cells = defaultdict(list)
         for index, record in enumerate(records):
+            position = record.position_cm
+            position_cell = (math.floor(position[0] / cell_cm), math.floor(position[1] / cell_cm))
+            self._position_cells[position_cell].append(index)
             min_x, min_y, max_x, max_y = record.bounds_xy()
             for gx in range(math.floor(min_x / cell_cm), math.floor(max_x / cell_cm) + 1):
                 for gy in range(math.floor(min_y / cell_cm), math.floor(max_y / cell_cm) + 1):
@@ -27,10 +31,44 @@ class ObjectGrid:
                 if _overlaps(self.records[i].bounds_xy(), (min_x, min_y, max_x, max_y))]
 
     def nearest(self, x, y, kind=None):
-        candidates = (record for record in self.records if kind is None or record.kind == kind)
-        return min(candidates, key=lambda record: math.hypot(record.position_cm[0] - x,
-                                                              record.position_cm[1] - y),
-                   default=None)
+        cell_x, cell_y = math.floor(x / self.cell_cm), math.floor(y / self.cell_cm)
+        max_radius = max((max(abs(gx - cell_x), abs(gy - cell_y))
+                          for gx, gy in self._position_cells), default=-1)
+        best_index = None
+        best_distance = math.inf
+        for radius in range(max_radius + 1):
+            for gx, gy in _ring(cell_x, cell_y, radius):
+                for index in self._position_cells.get((gx, gy), ()):
+                    record = self.records[index]
+                    if kind is not None and record.kind != kind:
+                        continue
+                    distance = math.hypot(record.position_cm[0] - x,
+                                         record.position_cm[1] - y)
+                    if distance < best_distance or (distance == best_distance and
+                                                    (best_index is None or index < best_index)):
+                        best_index, best_distance = index, distance
+            if _ring_min_distance(x, y, cell_x, cell_y, radius + 1, self.cell_cm) > best_distance:
+                break
+        return self.records[best_index] if best_index is not None else None
+
+
+def _ring(cell_x, cell_y, radius):
+    if radius == 0:
+        return ((cell_x, cell_y),)
+    return tuple((gx, gy) for gx in range(cell_x - radius, cell_x + radius + 1)
+                 for gy in range(cell_y - radius, cell_y + radius + 1)
+                 if max(abs(gx - cell_x), abs(gy - cell_y)) == radius)
+
+
+def _ring_min_distance(x, y, cell_x, cell_y, radius, cell_cm):
+    distances = []
+    for gx, gy in _ring(cell_x, cell_y, radius):
+        min_x, max_x = gx * cell_cm, (gx + 1) * cell_cm
+        min_y, max_y = gy * cell_cm, (gy + 1) * cell_cm
+        dx = max(min_x - x, 0, x - max_x)
+        dy = max(min_y - y, 0, y - max_y)
+        distances.append(math.hypot(dx, dy))
+    return min(distances)
 
 
 def _overlaps(a, b):
