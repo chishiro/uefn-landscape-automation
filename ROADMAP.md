@@ -159,6 +159,7 @@ Goal: one transaction that combines feature changes, terrain regeneration from t
 1. Done — stage 1 feature regeneration core and bounded local regeneration (`tests/test_feature_regeneration.py`).
 2. Done — stage 2: repositioning of objects, submersion, revalidation, export staleness guard, journal recovery for regeneration, undo/redo of regenerated terrain (`tests/test_phase225_repositioning.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_recovery.py`, `tests/test_batch_undo_redo.py`).
 3. Done — stage 3: measured benchmark, README images, and documentation for the offline scope.
+4. Done — README Phase 23 preview/chart closeout, including `tests/test_readme.py`.
 
 Required rules:
 

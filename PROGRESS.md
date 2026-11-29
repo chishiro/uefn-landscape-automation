@@ -1,5 +1,12 @@
 # Progress log
 
+# README Phase 23 — 2026-11-29
+
+- Done: added the unchanged `docs/images/why-uefn-landscape-automation.png` hero, honest AI/CLI/Batch Edit explanation, measured performance chart (`scripts/render_performance_chart.py`, `docs/images/performance-measured.svg`), and token-efficiency diagram (`docs/images/token-efficiency.svg`) with no unmeasured percentage.
+- Done: preview drawing for the README Phase 23 examples lives in `scripts/render_phase225_examples.py`; `src/world_build.py` is unchanged. Generated `docs/images/phase225_before.png`, `phase225_after.png`, and `phase225_difference.png` at 1024 × 1024 from a synthetic build. These are real repository-tool outputs, not UEFN renders.
+- Done: the Phase 23 preview fixture now starts from the terrain generator's `mountains` preset with fixed seed `22`, then applies the explicit feature list and manual mountain move so the README previews show real relief.
+- Done: README table and limits cite the benchmark source files; README remains under 300 lines. Test: `321 passed in 373.04s (0:06:13)` with `python -m pytest -p no:cacheprovider`.
+
 # Phase 23 cave local computation — 2026-11-29
 
 - Done: cave surface evaluation is restricted to each cave's XY bounding box plus one cell, with original output ordering preserved and an evaluation counter (`tests/test_phase23_cave_local.py`). Full-reference equality, overlapping caves, and out-of-grid caves are covered.

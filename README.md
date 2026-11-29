@@ -2,11 +2,13 @@
 
 Build worlds faster. Edit safely. Use fewer AI tokens.
 
+<img src="docs/images/why-uefn-landscape-automation.png" alt="Concept illustration comparing manual terrain and object work with UEFN Landscape Automation: sinking objects, floating props, and repeated manual fixes on the left; auto grounding, collision detection, auto correction with revalidation, and batch edits on the right." />
+
+Concept illustration, not a UEFN screenshot.
+
+Natural language or JSON instructions are interpreted by an AI agent such as Claude Code or Codex, which calls this tool's CLI or Batch Edit API; failures are reported with an error and the batch is rolled back when automatic correction is not possible.
+
 UEFN Landscape Automation is an open-source, configuration-driven Python CLI and offline Python API for generating, editing, validating, and exporting data around synthetic or user-supplied UEFN Landscape heightmaps. The current heightmap operation is non-destructive `deepen_seabed`; the wider offline world-building modules are available through the CLI/API and are tested without claiming UEFN editor integration.
-
-![Concept Illustration: offline terrain and object-editing workflow, not a real UEFN render](docs/images/concept-workflow.svg)
-
-*Concept Illustration: a schematic of the offline workflow, not a real island render.*
 
 > **Honesty boundary:** UEFN direct import has not been performed, and in-editor verification is the user's step. The wheel build on Python 3.11 has not been formally verified. NumPy is not used by the default path.
 
@@ -49,15 +51,17 @@ An agent calls existing local algorithms rather than writing new code for each c
 The offline checks cover penetration, floating, collision/overlap, submersion, slope limits, and protected regions. A bounded correction can repair an allowed violation; an unresolved or protected violation is reported as failure and the transaction is rejected. The cases and regression coverage are documented in [test_constraints.py](tests/test_constraints.py) and [test_correction.py](tests/test_correction.py).
 
 | Check | Possible outcome |
-| --- | --- |
+| --- | --- | --- |
 | Ground contact / penetration | corrected when within configured repair limits, otherwise unresolved |
 | Floating | corrected by bounded auto-grounding when allowed, otherwise unresolved |
 | Collision / overlap | corrected within configured bounds, otherwise failure |
 | Submersion, slope, protected region | reported; protected data is never silently changed |
 
-## Performance measurements
+## Measured performance
 
-These are recorded measurements, not UEFN runtime claims.
+![Measured performance chart](docs/images/performance-measured.svg)
+
+These are recorded measurements, not UEFN runtime claims. The chart and table use exact values printed in the benchmark files.
 
 | Measurement | Condition | Result | Source |
 | --- | --- | --- | --- |
@@ -68,14 +72,17 @@ These are recorded measurements, not UEFN runtime claims.
 | Batch vs individual edits | one batch vs 10 separate calls | 0.2548007999866968 s / 1 CLI / 285 bytes vs 2.9337439999944763 s / 10 CLI / 2,389 bytes; `validate_world` calls were not instrumented | [phase22_batch_edit.md](docs/benchmarks/phase22_batch_edit.md) |
 | Memory | 512 × 512 tiled generation with tracemalloc | peak 3,368,578 bytes; 172.15443809999852 s | [phase12d_tiled.md](docs/benchmarks/phase12d_tiled.md) |
 
+| Spatial grid at 5,000 objects | linear vs grid | 25.463489900008426 s vs 0.9074928000045475 s | [phase20_spatial_grid.md](docs/benchmarks/phase20_spatial_grid.md) |
+| World cache | uncached vs cached | 57.317156699995394 s vs 1.293586800005869 s | [phase20_world_cache.md](docs/benchmarks/phase20_world_cache.md) |
+| Placement at 5,000 objects | linear vs grid median | 2.481417999995756 s vs 0.20799030001217034 s | [phase23_placement.md](docs/benchmarks/phase23_placement.md) |
+| Cave scan | full vs bounded median | 17.032763199997135 s vs 0.348581500002183 s | [phase23_caves.md](docs/benchmarks/phase23_caves.md) |
+| Dependency candidates at 5,000 objects | linear vs grid best | 9.924275700 s vs 5.444928300 s | [phase23_dependency.md](docs/benchmarks/phase23_dependency.md) |
+
+Limits: one machine and synthetic fixtures; each row is median or best exactly as stated by its source. The cave multi-cave rows were not completed. No UEFN runtime, import, or editor-speed claim is made.
+
 ## Token efficiency
 
-```mermaid
-flowchart LR
-  A[AI agent] --> B[Compact commands]
-  B --> C[Local geometry processing]
-  C --> D[Compact JSON results]
-```
+![Token efficiency comparison](docs/images/token-efficiency.svg)
 
 Three measures are separate: JSON output size in bytes is measured in [phase20_agent_output.md](docs/benchmarks/phase20_agent_output.md); CLI invocation count is measured in [phase22_batch_edit.md](docs/benchmarks/phase22_batch_edit.md); LLM token usage is not measured. Fewer repeated CLI calls and compact results are an expected benefit, not a measured token-reduction rate.
 
@@ -92,11 +99,11 @@ The current limit is important: feature regeneration is bounded to the affected 
 
 ## Feature regeneration (Phase 22-5)
 
-| Before (513 × 513) | After (513 × 513) |
+| Before (1024 × 1024) | After (1024 × 1024) | Difference (1024 × 1024) |
 | --- | --- |
-| ![Synthetic feature build before a mountain move](docs/images/phase225_before.png) | ![Synthetic feature build after a mountain move](docs/images/phase225_after.png) |
+| ![Synthetic feature build before a mountain move](docs/images/phase225_before.png) | ![Synthetic feature build after a mountain move](docs/images/phase225_after.png) | ![Synthetic feature build difference](docs/images/phase225_difference.png) |
 
-Generated by this tool from a synthetic build (not a UEFN render); command: `python scripts/render_phase225_examples.py`.
+Generated by this tool's repository preview writer from a synthetic build (not a UEFN render); command: `python scripts/render_phase225_examples.py`. The previews use a seeded `mountains` terrain preset (seed `22`) as the base, an elevation colour ramp, gradient hill-shade, 20-sample contours, changed-region outline, and a shared elevation legend. The terrain generator provides no water output for this preset, so no water overlay is drawn.
 
 Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, `840` local cells of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
 
