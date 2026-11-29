@@ -104,7 +104,7 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 
 - NumPy and SciPy introduction — blocked in the current environment until available (NumPy was not importable in earlier checks in this environment; re-check before starting).
 - Vectorisation of numeric code (carried over from Phase 12).
-- Large-heightmap processing, including 4096 by 4096 performance measurement (carried over from Phase 12; the 4096 benchmark is not done).
+- Large-heightmap processing, including 4096 by 4096 performance measurement — 4096 by 4096 measurement done as one run with no repeats; see `docs/benchmarks/phase20_4096.md`.
 - Incremental update and cache.
 - Spatial index optimisation.
 - CLI and Python API efficiency.

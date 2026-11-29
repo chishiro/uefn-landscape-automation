@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 20 4096 by 4096 heightmap measurement — 2026-11-29
+
+- Measured one streamed 4096 by 4096 mountains heightmap run in `246.93592669999634` seconds on `Windows-10-10.0.26300-SP0`.
+- Output file size was `24197157` bytes; standard-library IHDR verification confirmed dimensions `4096` by `4096` and bit depth `16`.
+- Final test result: `python -m pytest -p no:cacheprovider` — `204 passed in 52.82s`.
+- The measurement is a single run with no repeats and makes no speed-up claim. The tracemalloc run was intentionally not repeated at 4096. NumPy/vectorisation, incremental cache, spatial index, batch edit/API efficiency, wheel verification, and UEFN editor verification remain open.
+
 ## Phase 20 agent output benchmark and skills guide — 2026-11-29
 
 - Added `scripts/benchmark_agent_output.py` and recorded the one-run results in `docs/benchmarks/phase20_agent_output.md` on `Windows-10-10.0.26300-SP0`. The cases were query `get_height`, `get_objects_in_bounds` with limit 50, `get_region_summary`, each in default and compact form, plus `validate-world-edit`. Output sizes were 40/37, 3835/3431, 134/123 bytes (default/compact), and 3688 bytes for validation; approximate token counts were character count divided by four. Best-of-three timings are recorded in the benchmark table.
