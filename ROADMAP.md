@@ -129,11 +129,11 @@ Suggested wheel command: `python -m pip wheel --no-deps --no-index --no-build-is
 4. Done — auto-flatten writes back to `HeightmapGround` and revalidates the full world (`test_correct_object_auto_flatten_writes_heightmap_ground_samples`; `test_auto_flatten_revalidates_objects_outside_flattened_area`; `test_flatten_footprint_uses_position_and_radius_in_frame_units`). Items 7 to 11 remain open.
 5. Done — `row_zero_world_y="max"` bilinear direction (`test_row_zero_world_y_max_reverses_bilinear_direction_and_normal_is_upward`; `test_row_zero_world_y_min_keeps_existing_bilinear_direction`).
 6. Done — JSON-safe bounds (`test_get_bounds_serializes_non_finite_values_as_null`; `test_get_bounds_keeps_finite_object_values_unchanged`).
-7. Open.
-8. Open.
-9. Open.
-10. Open.
-11. Open.
+7. Done — connected buildable regions with area/width/slope metadata (`tests/test_phase21_flat_regions.py`).
+8. Open — registry query coverage exists (`tests/test_phase21_registry.py`), but full build/placement/correction/revalidation wiring remains.
+9. Done — shared local-footprint transform and AABB documentation (`tests/test_phase21_transform.py`).
+10. Done — world reports fail for placement, settlement, road, and unresolved-correction failures (`tests/test_phase21_pass_integrity.py`).
+11. Done — export includes sidecar/mesh files and static validation detects missing manifest files (`tests/test_phase21_export.py`).
 
 ## Phase 22: Transactional batch edit API
 

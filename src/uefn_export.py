@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, json, shutil
 from pathlib import Path
 
-FILES = ("heightmap.png", "objects.json", "report.json", "report.md", "water_mask.png", "roads.json", "caves.json", "biomes.png")
+FILES = ("heightmap.png", "objects.json", "report.json", "report.md", "sidecar.json", "water_mask.png", "roads.json", "caves.json", "biomes.png")
 
 def export_package(build_output_dir, package_dir):
     source, package = Path(build_output_dir), Path(package_dir)
@@ -11,8 +11,10 @@ def export_package(build_output_dir, package_dir):
     if not source.is_dir(): raise ValueError("build output directory does not exist")
     package.mkdir(parents=True, exist_ok=True)
     names = [name for name in FILES if (source / name).is_file()]
+    names += [path.relative_to(source).as_posix() for path in source.rglob("*") if path.is_file() and path.suffix.lower() in (".obj", ".fbx", ".glb")]
     if not names: raise ValueError("build output has no exportable files")
-    for name in names: shutil.copy2(source / name, package / name)
+    for name in names:
+        (package / name).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(source / name, package / name)
     sidecar = source / "sidecar.json"
     sidecar_hash = hashlib.sha256(sidecar.read_bytes()).hexdigest() if sidecar.exists() else None
     (package / "UEFN_IMPORT.md").write_text("""# UEFN import checklist

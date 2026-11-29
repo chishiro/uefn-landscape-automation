@@ -98,6 +98,34 @@ def find_flat_regions(world,min_size_cm,max_slope_deg):
         s=_surface(world,*world.frame.local_to_world(c,r)); slope=math.degrees(math.acos(max(-1,min(1,s.normal[2]))))
         if slope<=max_slope_deg: regions.append({"bounds_xy":[world.frame.local_to_world(c,r)[0],world.frame.local_to_world(c,r)[1],world.frame.local_to_world(c,r)[0]+step,world.frame.local_to_world(c,r)[1]+step],"mean_slope_deg":slope,"size_cm":step*step})
     return _result(regions=sorted([x for x in regions if x["size_cm"]>=min_size_cm],key=lambda x:x["size_cm"],reverse=True)[:100])
+
+def buildable_regions(world, min_area_cm2, max_slope_deg, min_width_cm):
+    """Return connected (4-neighbour) low-slope regions suitable for building."""
+    h, w = len(world._samples), len(world._samples[0]); good = set()
+    for r in range(h):
+        for c in range(w):
+            surface = _surface(world, *world.frame.local_to_world(c, r))
+            slope = math.degrees(math.acos(max(-1, min(1, surface.normal[2]))))
+            if slope <= max_slope_deg: good.add((r, c))
+    regions = []; seen = set(); cell_area = world.frame.unit_cm ** 2
+    for start in sorted(good):
+        if start in seen: continue
+        stack, component = [start], []; seen.add(start)
+        while stack:
+            r, c = stack.pop(); component.append((r, c))
+            for neighbour in ((r-1,c),(r+1,c),(r,c-1),(r,c+1)):
+                if neighbour in good and neighbour not in seen: seen.add(neighbour); stack.append(neighbour)
+        rs, cs = zip(*component); min_r, max_r, min_c, max_c = min(rs), max(rs), min(cs), max(cs)
+        x0, y0 = world.frame.local_to_world(min_c, min_r); x1, y1 = world.frame.local_to_world(max_c, max_r)
+        bounds = [x0, y0, x1 + world.frame.unit_cm, y1 + world.frame.unit_cm]
+        width = min((max_c-min_c+1) * world.frame.unit_cm, (max_r-min_r+1) * world.frame.unit_cm)
+        slopes = [math.degrees(math.acos(max(-1,min(1,_surface(world,*world.frame.local_to_world(c,r)).normal[2])))) for r,c in component]
+        area = len(component) * cell_area
+        if area >= min_area_cm2 and width >= min_width_cm:
+            regions.append({"id": len(regions), "area_cm2": area, "bounds_xy": bounds,
+                            "min_width_cm": width, "mean_slope_deg": sum(slopes)/len(slopes), "cell_count": len(component)})
+    regions.sort(key=lambda item: (-item["area_cm2"], item["id"]))
+    return regions
 def find_nearest_object(world,x_cm,y_cm,kind=None):
     o = (_grid(world).nearest(x_cm, y_cm, kind) if len(world.objects) > 200 else
          min((o for o in world.objects if kind is None or o.kind == kind),
