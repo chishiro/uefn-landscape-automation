@@ -801,6 +801,9 @@ def main(argv=None) -> int:
     batch_edit.add_argument("--build-dir", required=True)
     batch_edit.add_argument("--request", required=True)
     batch_edit.add_argument("--dry-run", action="store_true")
+    for history_command in ("batch-edit-undo", "batch-edit-redo"):
+        history_parser = commands.add_parser(history_command)
+        history_parser.add_argument("--build-dir", required=True)
     presets = commands.add_parser("presets", help="List available synthetic configuration presets")
     terrain = commands.add_parser("generate-terrain", help="Generate a seeded parametric terrain PNG")
     terrain.add_argument("--terrain-config", required=True, help="Terrain JSON config")
@@ -983,6 +986,11 @@ def main(argv=None) -> int:
             result = execute_batch(args.build_dir, Path(args.request).read_text(encoding="utf-8"), args.dry_run)
             print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
             return 0 if result.get("status") in ("committed", "dry_run") else 1
+        elif args.command in ("batch-edit-undo", "batch-edit-redo"):
+            from batch_edit import undo_batch, redo_batch
+            result = undo_batch(args.build_dir) if args.command.endswith("undo") else redo_batch(args.build_dir)
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0 if result.get("status") in ("undone", "redone") else 1
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
