@@ -1,5 +1,13 @@
 # Progress log
 
+# Phase 23 history compaction — 2026-11-29
+
+- Done: history file entries now store `exists`, `encoding: zlib+base64`, and compressed `data`; undo/redo preserve exact bytes, distinguish missing files from existing empty files, and keep old plain-base64 entries readable. The short-lived `.batch-edit-journal` remains separate.
+- Tests: `tests/test_phase23_history_compact.py`; full `python -m pytest -p no:cacheprovider` — `308 passed in 255.42s (0:04:15)`.
+- Measurement: 65 × 65 synthetic build, 10 committed batches; history `16658` bytes after versus computed old-format `76238` bytes; 10 undos best of three `0.679873000` seconds. The old size is computed from decoded entries, not a re-run of old code.
+- Limits: standard-library-only compression; heightmap patches remain unchanged; benchmark is offline and synthetic; UEFN re-import/editor verification remains a human step.
+- Result: complete for the requested offline history-compaction scope.
+
 # Phase 23 true local scan — 2026-11-29
 
 - Done: feature regeneration and terrain edits visit only their requested cell windows; exact `visited_cells`, `evaluated_cells`/`regenerated_cells`, and `written_cells` counters are propagated to batch results.
