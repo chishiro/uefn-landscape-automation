@@ -211,12 +211,15 @@ def check_protected(record: ObjectRecord, protected_regions: Iterable[Bounds]) -
 
 
 def validate_world(records: Iterable[ObjectRecord], ground, sea_level_cm: float,
-                   protected_regions: Iterable[Bounds], tolerance_overrides: Mapping[str, Mapping[str, object]] | None = None) -> dict:
+                   protected_regions: Iterable[Bounds], tolerance_overrides: Mapping[str, Mapping[str, object]] | None = None,
+                   registry=None) -> dict:
     records = list(records)
     violations: dict[str, list[Violation]] = {record.id: [] for record in records}
     for record in records:
         tolerance = resolve_tolerance(record.kind, (tolerance_overrides or {}).get(record.kind))
-        violations[record.id].extend(check_object_on_ground(record, ground, tolerance, sea_level_cm))
+        checker = check_object_on_registry if registry is not None else check_object_on_ground
+        violations[record.id].extend(checker(record, registry, tolerance, sea_level_cm, 100.0) if registry is not None
+                                     else checker(record, ground, tolerance, sea_level_cm))
         violations[record.id].extend(check_protected(record, protected_regions))
     for violation in check_collisions(records):
         violations[violation.object_id].append(violation)

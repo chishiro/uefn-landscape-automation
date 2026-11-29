@@ -61,8 +61,9 @@ class BridgeDeckSource(CaveSurfaceSource):
 class ObjectSurfaceSource:
     name = "objects"
 
-    def __init__(self, objects: Iterable[ObjectRecord], tolerance_cm: float = 1e-9):
-        self.objects, self.tolerance_cm = tuple(objects), tolerance_cm
+    def __init__(self, objects: Iterable[ObjectRecord], tolerance_cm: float = 1e-9,
+                 surface_kind: SurfaceKind = SurfaceKind.BUILDING_ROOF):
+        self.objects, self.tolerance_cm, self.surface_kind = tuple(objects), tolerance_cm, surface_kind
 
     def surfaces_at(self, x_cm, y_cm):
         result = []
@@ -73,7 +74,7 @@ class ObjectSurfaceSource:
                 continue
             if abs(y_cm - oy) > obj.footprint_half_extent_cm[1] * obj.scale[1] + self.tolerance_cm:
                 continue
-            kind = SurfaceKind.BUILDING_ROOF if obj.kind == "building" else None
+            kind = self.surface_kind if obj.kind == "building" else None
             if kind is None:
                 continue
             result.append(RegisteredSurface(kind, obj.position_cm[2] + obj.pivot_offset_cm[2] + obj.height_cm,
@@ -106,6 +107,21 @@ class SurfaceRegistry:
         if not surfaces:
             raise SurfaceNotFound("No matching standable surface at the requested position")
         return min(surfaces, key=lambda s: abs(s.height_cm - reference_height_cm))
+
+
+def build_surface_registry(ground, frame, cave_surfaces=None, water_surfaces=None,
+                           bridge_surfaces=None, objects=()):
+    """Assemble the canonical surface lookup used by world operations."""
+    sources = [HeightmapGroundSource(ground)]
+    if cave_surfaces:
+        sources.append(CaveSurfaceSource(cave_surfaces, frame))
+    if water_surfaces:
+        sources.append(WaterSurfaceSource(water_surfaces, frame))
+    if bridge_surfaces:
+        sources.append(BridgeDeckSource(bridge_surfaces, frame))
+    if objects:
+        sources.append(ObjectSurfaceSource(objects, surface_kind=SurfaceKind.BUILDING_FLOOR))
+    return SurfaceRegistry(sources)
 
 
 def check_surface_consistency(registry: SurfaceRegistry, sample_points, tolerance_cm: float = 1.0):

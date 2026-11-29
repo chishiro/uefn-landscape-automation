@@ -13,7 +13,7 @@ from hydrology import fill_depressions, flow_direction, flow_accumulation, extra
 from placement import place_objects
 from surface_query import HeightmapGround
 from terrain_generator import generate_heightmap
-from world_model import Bounds, Frame, WorldRecord
+from world_model import Bounds, Frame, SurfaceKind, WorldRecord
 from caves import Capsule, Cave, cave_surfaces
 from roads import build_roads
 from biomes import classify_cells, slope_deg, water_distance_m, _COLOURS
@@ -22,6 +22,7 @@ from erosion import thermal_erosion
 from waterfalls import find_waterfalls
 from coords import sample_to_cm
 from features import FeatureSet, apply_features
+from surface_registry import build_surface_registry, ObjectSurfaceSource
 
 
 def _bounds(value):
@@ -90,6 +91,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     water = config.get("water", {})
     water_report = None
     water_cells = set()
+    water_surface_inputs = None
     if water.get("enabled", False):
         filled = fill_depressions(samples, config["transform"].get("unit_cm", 100.0))
         directions = flow_direction(filled)
@@ -105,6 +107,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         sea = {(r, c) for r, row in enumerate(samples) for c, value in enumerate(row)
                if value < float(water.get("sea_level_sample", config["sea_level_sample"])) and (r in (0, len(samples)-1) or c in (0, len(row)-1))}
         water_cells = {(c, r) for r, c in lakes | rivers | sea}
+        water_surface_inputs = (lakes, lake_levels, sea)
         mask = [[255 if (r, c) in lakes or (r, c) in rivers or (r, c) in sea else 0 for c in range(config["width"])] for r in range(config["height"])]
         write_grayscale8(output / "water_mask.png", [bytes(row) for row in mask], config["width"])
         water_report = {"lake_cells": len(lakes), "river_cells": len(rivers), "sea_cells": len(sea),
@@ -112,6 +115,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         if water.get("waterfalls", False): water_report["waterfalls"] = waterfalls
     transform = config["transform"]
     frame = Frame(tuple(transform["origin_xy_cm"]), transform.get("unit_cm", 100.0))
+    sea_level_cm = sample_to_cm(config["sea_level_sample"], transform["location_z_cm"], transform["scale_xyz_cm"][2])
     caves = []
     caves_report = None
     if "caves" in config:
@@ -123,10 +127,14 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
                         "interval_count": sum(1 for surfaces in cave_positions.values() for surface in surfaces
                                                if surface.kind.value == "cave_floor")}
     ground = HeightmapGround(samples, {"scale_xyz_cm": transform["scale_xyz_cm"], "location_z_cm": transform["location_z_cm"]}, frame)
+    water_positions = (water_surfaces(water_surface_inputs[0], water_surface_inputs[1], sea_level_cm, frame,
+                                      water_surface_inputs[2])
+                       if water_surface_inputs is not None else None)
+    registry = build_surface_registry(ground, frame, cave_positions if caves else None, water_positions)
     protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
     bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
-    sea_level_cm = sample_to_cm(config["sea_level_sample"], transform["location_z_cm"], transform["scale_xyz_cm"][2])
-    objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, sea_level_cm, protected, frame=frame)
+    objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, sea_level_cm, protected, frame=frame, registry=registry)
+    registry.sources.append(ObjectSurfaceSource(objects, surface_kind=SurfaceKind.BUILDING_FLOOR))
     settlements_report = None
     if "settlements" in config:
         settlement_items = []
@@ -146,12 +154,12 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
                               "requested": sum(item["requested"] for item in settlement_items),
                               "placed": sum(item["placed"] for item in settlement_items)}
     tolerance_overrides = config.get("tolerance_overrides", {})
-    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides)
+    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
     corrected = correct_world(objects, samples, transform, frame, sea_level_cm,
                               {record.id: resolve_tolerance(record.kind, tolerance_overrides.get(record.kind)) for record in objects},
-                              protected, bool(config.get("allow_flatten", False)))
+                              protected, bool(config.get("allow_flatten", False)), registry=registry)
     final_objects = corrected.get("records", objects)
-    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides)
+    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
     world = WorldRecord(frame, final_objects)
     write_heightmap(output / "heightmap.png", samples)
     write_rgb(output / "preview.png", _preview(samples, final_objects, frame), config["width"])
