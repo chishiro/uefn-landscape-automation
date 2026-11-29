@@ -35,7 +35,7 @@ class Feature:
     radius_cm: float
     amount_samples: float
     seed: int = 0
-    extra: dict[str, float] | None = None
+    extra: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not self.id or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-" for ch in self.id):
@@ -59,7 +59,15 @@ class Feature:
         values = {} if self.extra is None else dict(self.extra)
         if any(not isinstance(key, str) for key in values):
             raise ValueError("extra keys must be strings")
-        object.__setattr__(self, "extra", {key: _finite(value, f"extra.{key}") for key, value in values.items()})
+        normalized = {}
+        for key, value in values.items():
+            if key in {"ridge_start_cm", "ridge_end_cm"}:
+                if not isinstance(value, (list, tuple)) or len(value) != 2:
+                    raise ValueError(f"extra.{key} must contain two finite values")
+                normalized[key] = [_finite(item, f"extra.{key}") for item in value]
+            else:
+                normalized[key] = _finite(value, f"extra.{key}")
+        object.__setattr__(self, "extra", normalized)
 
 
 class FeatureSet:
@@ -135,16 +143,39 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float, window=
         center_column = min(max(int(round(center_column * frame.unit_cm / unit)), 0), len(previous[0]) - 1)
         center_row = min(max(int(round(center_row * frame.unit_cm / unit)), 0), len(previous) - 1)
         lake_level = previous[center_row][center_column] - feature.amount_samples if feature.kind == "lake" else None
+        has_ridge_endpoints = feature.kind == "ridge" and {"ridge_start_cm", "ridge_end_cm"} <= feature.extra.keys()
+        linear_ridge = False
+        if has_ridge_endpoints:
+            start_x, start_y = feature.extra["ridge_start_cm"]
+            end_x, end_y = feature.extra["ridge_end_cm"]
+            linear_ridge = (end_x - start_x) ** 2 + (end_y - start_y) ** 2 != 0
         feature_evaluated = 0
         for row in range(row_min, row_max + 1):
             for column in range(col_min, col_max + 1):
                 if stats is not None: stats["visited_cells"] += 1
                 x, y = frame.local_to_world(column * unit / frame.unit_cm, row * unit / frame.unit_cm)
-                distance = math.hypot(x - feature.center_cm[0], y - feature.center_cm[1])
+                if has_ridge_endpoints:
+                    start_x, start_y = feature.extra["ridge_start_cm"]
+                    end_x, end_y = feature.extra["ridge_end_cm"]
+                    segment_x, segment_y = end_x - start_x, end_y - start_y
+                    segment_length_squared = segment_x * segment_x + segment_y * segment_y
+                    if segment_length_squared == 0:
+                        distance = math.hypot(x - start_x, y - start_y)
+                    else:
+                        projection = ((x - start_x) * segment_x + (y - start_y) * segment_y) / segment_length_squared
+                        projection = min(1.0, max(0.0, projection))
+                        closest_x = start_x + projection * segment_x
+                        closest_y = start_y + projection * segment_y
+                        distance = math.hypot(x - closest_x, y - closest_y)
+                else:
+                    distance = math.hypot(x - feature.center_cm[0], y - feature.center_cm[1])
                 if distance > feature.radius_cm: continue
                 feature_evaluated += 1
                 t = min(1.0, distance / feature.radius_cm)
-                falloff = 1.0 - (t * t * (3.0 - 2.0 * t))
+                if linear_ridge:
+                    falloff = (1.0 - t) ** 2
+                else:
+                    falloff = 1.0 - (t * t * (3.0 - 2.0 * t))
                 delta = feature.amount_samples * falloff
                 if noise_amount:
                     delta += noise_amount * _hash_lattice(math.floor((x - feature.center_cm[0]) * noise_scale), math.floor((y - feature.center_cm[1]) * noise_scale), feature.seed) * falloff
