@@ -841,6 +841,7 @@ def main(argv=None) -> int:
     edit_sub.add_parser("undo"); edit_sub.add_parser("redo"); edit_sub.add_parser("show")
     query = commands.add_parser("query")
     query.add_argument("--build-dir", required=True); query.add_argument("--op"); query.add_argument("--batch-file")
+    query.add_argument("--cached", action="store_true", help="Reuse an in-process world cache for repeated queries")
     query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100); query.add_argument("--compact", action="store_true", help="Print compact JSON")
     export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
@@ -954,7 +955,7 @@ def main(argv=None) -> int:
             if args.batch_file and args.op:
                 raise ValueError("--batch-file cannot be combined with --op")
             if args.batch_file:
-                world = agent_api.load_world(args.build_dir)
+                world = agent_api.load_world_cached(args.build_dir)
                 batch = json.loads(Path(args.batch_file).read_text(encoding="utf-8"))
                 results = []
                 for item in batch:
@@ -966,7 +967,7 @@ def main(argv=None) -> int:
                 return 1 if any("error" in result for result in results) else 0
             if not args.op:
                 raise ValueError("query requires --op or --batch-file")
-            world = agent_api.load_world(args.build_dir)
+            world = agent_api.load_world_cached(args.build_dir) if args.cached else agent_api.load_world(args.build_dir)
             result = _query_result(agent_api, world, vars(args))
             if args.compact:
                 print(json.dumps(result, separators=(",", ":")))

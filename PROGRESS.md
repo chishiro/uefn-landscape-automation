@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 20 world-load cache — 2026-11-29
+
+- Added an in-process four-entry LRU cache for repeated world loading, with file-stamp invalidation for `heightmap.png`, `objects.json`, and optional `sidecar.json`. Single default queries remain uncached; `--cached` opts in and batch queries use the cache.
+- Benchmark best-of-three results: `load_world each time: 57.317156699995394`; `load_world_cached each time: 1.293586800005869` on `Windows-10-10.0.26300-SP0`. See [docs/benchmarks/phase20_world_cache.md](docs/benchmarks/phase20_world_cache.md).
+- Full-suite result: `python -m pytest -p no:cacheprovider` — `212 passed in 227.74s (0:03:47)`.
+
 ## Phase 20 spatial grid nearest search — 2026-11-29
 
 - Added position-cell indexing and square-ring nearest-object search with distance-based stopping, preserving original-list tie-breaking and kind filtering. Bounds queries continue to use the bounds-cell index, including records whose bounds straddle cells.

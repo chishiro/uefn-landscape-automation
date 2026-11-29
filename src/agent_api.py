@@ -1,6 +1,7 @@
 """Summary-only structured queries over an offline world build."""
 from __future__ import annotations
 import math
+from collections import OrderedDict
 from pathlib import Path
 from heightmap_png import read_heightmap
 from world_model import Bounds, Frame, WorldRecord
@@ -8,6 +9,9 @@ from surface_query import HeightmapGround
 from constraints import check_collisions, check_object_on_ground, TOLERANCES_BY_KIND, validate_world
 from coords import sample_to_cm
 from spatial_grid import ObjectGrid
+
+_WORLD_CACHE_CAPACITY = 4
+_WORLD_CACHE = OrderedDict()
 
 def _result(**value): value["schema_version"] = 1; return value
 def load_world(build_dir):
@@ -24,6 +28,33 @@ def load_world(build_dir):
         world._ground = HeightmapGround(samples, {"scale_xyz_cm": tr.get("scale_xyz_cm", [100,100,100]), "location_z_cm": tr.get("location_z_cm", 0)}, world.frame)
         world._sea_level = sample_to_cm(cfg.get("sea_level_sample", 0), tr.get("location_z_cm", 0), tr.get("scale_xyz_cm", [100,100,100])[2])
     return world
+
+
+def _world_file_stamps(root):
+    paths = [root / "heightmap.png", root / "objects.json"]
+    config = root / "sidecar.json"
+    if config.exists():
+        paths.append(config)
+    return tuple((path.name, path.stat().st_mtime_ns, path.stat().st_size) for path in paths)
+
+
+def load_world_cached(build_dir):
+    root = Path(build_dir).resolve()
+    stamps = _world_file_stamps(root)
+    entry = _WORLD_CACHE.get(root)
+    if entry is not None and entry[0] == stamps:
+        _WORLD_CACHE.move_to_end(root)
+        return entry[1]
+    world = load_world(root)
+    _WORLD_CACHE[root] = (stamps, world)
+    _WORLD_CACHE.move_to_end(root)
+    while len(_WORLD_CACHE) > _WORLD_CACHE_CAPACITY:
+        _WORLD_CACHE.popitem(last=False)
+    return world
+
+
+def clear_world_cache():
+    _WORLD_CACHE.clear()
 def _grid(world):
     if not hasattr(world, "_object_grid"):
         world._object_grid = ObjectGrid(world.objects)
