@@ -111,10 +111,19 @@ class FeatureSet:
         return cls(Feature(**item) for item in data.get("features", []))
 
 
-def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
+def apply_features(samples, features: FeatureSet, frame, unit_cm: float, window=None, stats=None):
     unit = _finite(unit_cm, "unit_cm")
     if unit <= 0: raise ValueError("unit_cm must be positive")
     result = [list(row) for row in samples]
+    rows, columns = len(samples), len(samples[0])
+    row_min, row_max, col_min, col_max = (0, rows - 1, 0, columns - 1) if window is None else window
+    row_min, row_max = max(0, row_min), min(rows - 1, row_max)
+    col_min, col_max = max(0, col_min), min(columns - 1, col_max)
+    if stats is not None:
+        stats.setdefault("visited_cells", 0)
+        stats.setdefault("evaluated_cells", 0)
+        stats.setdefault("written_cells", 0)
+        stats.setdefault("evaluated_by_feature", {})
     for feature in features:
         previous = result
         result = [row[:] for row in previous]
@@ -126,11 +135,14 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
         center_column = min(max(int(round(center_column * frame.unit_cm / unit)), 0), len(previous[0]) - 1)
         center_row = min(max(int(round(center_row * frame.unit_cm / unit)), 0), len(previous) - 1)
         lake_level = previous[center_row][center_column] - feature.amount_samples if feature.kind == "lake" else None
-        for row in range(len(previous)):
-            for column in range(len(previous[row])):
+        feature_evaluated = 0
+        for row in range(row_min, row_max + 1):
+            for column in range(col_min, col_max + 1):
+                if stats is not None: stats["visited_cells"] += 1
                 x, y = frame.local_to_world(column * unit / frame.unit_cm, row * unit / frame.unit_cm)
                 distance = math.hypot(x - feature.center_cm[0], y - feature.center_cm[1])
                 if distance > feature.radius_cm: continue
+                feature_evaluated += 1
                 t = min(1.0, distance / feature.radius_cm)
                 falloff = 1.0 - (t * t * (3.0 - 2.0 * t))
                 delta = feature.amount_samples * falloff
@@ -142,5 +154,10 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
                     value = previous[row][column] + delta
                 else:
                     raise ValueError(f"unknown feature kind: {feature.kind}")
-                result[row][column] = max(0, min(65535, int(round(value))))
+                written = max(0, min(65535, int(round(value))))
+                result[row][column] = written
+                if stats is not None and written != previous[row][column]: stats["written_cells"] += 1
+        if stats is not None:
+            stats["evaluated_cells"] += feature_evaluated
+            stats["evaluated_by_feature"][feature.id] = stats["evaluated_by_feature"].get(feature.id, 0) + feature_evaluated
     return result

@@ -19,7 +19,7 @@ def ground_height_at(samples, transform, frame, x, y):
     return sample_to_cm(samples[row][column], transform.get("location_z_cm", 0), scale[2])
 
 
-def apply_terrain_edit(samples, transform, frame, op):
+def apply_terrain_edit(samples, transform, frame, op, window=None, stats=None):
     shape = op.get("shape")
     if shape not in {"raise", "lower", "flatten"}:
         raise ValueError("invalid shape")
@@ -36,16 +36,27 @@ def apply_terrain_edit(samples, transform, frame, op):
         if shape == "lower": delta = -delta
     result = [list(row) for row in samples]
     patch = []
-    for row in range(len(samples)):
-        for column in range(len(samples[row])):
+    rows, columns = len(samples), len(samples[0])
+    row_min, row_max, col_min, col_max = (0, rows - 1, 0, columns - 1) if window is None else window
+    row_min, row_max = max(0, row_min), min(rows - 1, row_max)
+    col_min, col_max = max(0, col_min), min(columns - 1, col_max)
+    if stats is not None:
+        stats.setdefault("visited_cells", 0)
+        stats.setdefault("evaluated_cells", 0)
+        stats.setdefault("written_cells", 0)
+    for row in range(row_min, row_max + 1):
+        for column in range(col_min, col_max + 1):
+            if stats is not None: stats["visited_cells"] += 1
             x, y = frame.local_to_world(column, row)
             if math.hypot(x - centre[0], y - centre[1]) > radius:
                 continue
+            if stats is not None: stats["evaluated_cells"] += 1
             before = samples[row][column]
             after = target_sample if shape == "flatten" else max(0, min(65535, before + delta))
             if after != before:
                 result[row][column] = after
                 patch.append([row, column, before, after])
+                if stats is not None: stats["written_cells"] += 1
     return result, patch
 
 

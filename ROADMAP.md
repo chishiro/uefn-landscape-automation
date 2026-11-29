@@ -176,6 +176,7 @@ NumPy-independent speed-up.
 - Done — Phase 23 P0 protected terrain: changed heightmap cells inside sidecar protected regions reject atomically with `protected_terrain`, while unchanged protected cells and border-only changes remain allowed (`tests/test_phase23_protected_terrain.py`).
 - Done — Phase 23 P0 derived staleness: terrain-changing batches mark present derived artifacts stale, export refuses stale data, undo/redo restores the state bytes, and full builds reset the list (`tests/test_phase23_derived_stale.py`).
 - Done — Phase 23 P1 feature kinds: mountains and ridges raise, lakes lower to a flat water level, and benchmark/render examples use kind `lake` (`tests/test_phase23_feature_kinds.py`).
+- Done — Phase 23 true local scan: feature and terrain loops are window-bounded with exact visit/evaluation/write counters; local regeneration uses the affected bounds plus one cell (`tests/test_phase23_true_local.py`).
 
 ## Phase 24: NumPy/SciPy backend
 
