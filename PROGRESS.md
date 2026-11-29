@@ -1,5 +1,19 @@
 # Progress log
 
+## Phase 23 S7 refusal evidence — 2026-11-30
+
+- Added `tests/test_phase23_s7_refusal.py` with `test_refuses_nonempty_derived_stale_without_changing_build`, `test_refuses_stale_terrain_without_changing_build`, and `test_refusal_does_not_write_heightmap_cells`.
+- Evidence source: `src/uefn_export.py` lines 8-24; stale refusal occurs before package creation and copying.
+- Targeted: `python -m pytest -p no:cacheprovider tests/test_phase23_s7_refusal.py -q` — 3 passed (`... [100%]`; pytest emitted no summary line).
+- Full suite: `python -m pytest -p no:cacheprovider` — `342 passed in 80.00s (0:01:19)`.
+
+## Phase 23 after-image readability — 2026-11-30
+
+- Updated `scripts/render_phase225_examples.py` with `EXAMPLE_AMOUNT_SAMPLES = 7000` (about one third of the shared before-terrain percentile range), 9 px centre crosses with 3 px arms, light/dark marker contrast, and the existing 3 px yellow changed-region outline. Regenerated all four synthetic 1024 × 1024 PNGs in one run.
+- View result — after image: old and new positions and the outline are clearly visible, but the terrain displacement is still not clearly visible at full extent; close-up: both positions and the elevation change are clearly visible.
+- README caption records `EXAMPLE_AMOUNT_SAMPLES = 7000`, marker size/contrast, and remains under 300 lines.
+- Full suite: `python -m pytest -p no:cacheprovider` — `339 passed in 86.43s (0:01:26)`.
+
 ## Phase 23 closeout — 2026-11-30
 
 - S8 per-run counts: 65x65 = 4,225 visited/evaluated/written cells; 257x257 = 66,049 visited/evaluated/written cells.
