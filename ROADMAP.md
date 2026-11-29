@@ -110,6 +110,6 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - CLI and Python API efficiency.
 - Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
 - Batch edit API.
-- Agent Skills.
-- Token and speed benchmarks — validation scaling baseline recorded in `docs/benchmarks/phase20_validation.md`; 203 tests passing.
+- Agent Skills — done; output benchmark and guide covered by 204 tests.
+- Token and speed benchmarks — partially done: agent-facing output size benchmark recorded in `docs/benchmarks/phase20_agent_output.md` (approximate character/4 tokens); no tokenizer or cross-version speed comparison.
 - Wheel build and clean-environment install verification (carried over from Phase 14/18).

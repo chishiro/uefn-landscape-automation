@@ -1,0 +1,65 @@
+# Agent Skills guide
+
+This repository is an offline heightmap and world-build tool. It does not
+connect to UEFN or verify an import into the editor.
+
+## Find and inspect a build
+
+A build directory is the directory containing `heightmap.png` and
+`objects.json`. Generated builds also commonly contain `report.json`,
+`report.md`, and `sidecar.json`. Use the path supplied by the user or the
+`output_dir` in a command result; do not scan a large heightmap into context.
+
+The CLI query interface reads the build locally and prints one JSON result:
+
+```shell
+python -m landscape_tool query --build-dir BUILD --op get_height --x-cm X --y-cm Y
+python -m landscape_tool query --build-dir BUILD --op get_slope --x-cm X --y-cm Y
+python -m landscape_tool query --build-dir BUILD --op get_normal --x-cm X --y-cm Y
+python -m landscape_tool query --build-dir BUILD --op find_nearest_object --x-cm X --y-cm Y
+python -m landscape_tool query --build-dir BUILD --op get_objects_in_bounds --bounds MINX,MINY,MAXX,MAXY --limit 100
+python -m landscape_tool query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY
+```
+
+The Python API in `src/agent_api.py` additionally exposes `load_world`,
+`get_bounds`, `find_flat_regions`, `check_collision`, and
+`validate_world_summary`. Its query results include `schema_version: 1`.
+`get_height` returns `height_cm`; `get_slope` returns `slope_deg`; `get_normal`
+returns a three-value `normal`; object queries return short object fields;
+and region summaries return min, max, mean height, mean slope, and sample count.
+
+Add `--compact` to a `query` command when the same information should be
+serialized without JSON whitespace:
+
+```shell
+python -m landscape_tool query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY --compact
+```
+
+Compact mode does not change the data. `get_objects_in_bounds` applies its
+`--limit` and reports `truncated` when more objects match.
+
+## Reports and validation
+
+Read `report.json` for structured generation statistics and `report.md` for a
+human-readable summary. Treat a nonzero command status or a report with
+`passed: false` as a failure. A world-edit document can be checked offline:
+
+```shell
+python -m landscape_tool validate-world-edit --edited EDITED_JSON --build-dir BUILD
+```
+
+The validation result reports `passed`, object counts, and (when a build is
+provided) the validation details and `validated_against`. Without a build it
+only checks document structure. Do not import a failed result.
+
+## Safety and UEFN boundary
+
+Never read a large PNG into the agent context when a query can answer the
+question. Never modify, overwrite, rename, or delete a source PNG or a private
+configuration. Work in a new output directory and inspect generated files
+before any manual import. This tool cannot directly import, edit, or launch
+UEFN.
+
+Anything not checked in UEFN is not verified. Offline tests and reports show
+only offline behavior; UEFN editor import, visual appearance, collision, and
+runtime behavior remain human checks.
