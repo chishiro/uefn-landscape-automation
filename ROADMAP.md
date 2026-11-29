@@ -102,15 +102,15 @@ Phase closeout is complete for the offline work. Remaining items are handed to P
 
 Phase 20 carries forward the unfinished performance work from Phase 12 and the export/agent-facing efficiency work from Phase 18. Existing implementations are verified and improved, not reimplemented.
 
-- NumPy and SciPy introduction — blocked in the current environment until available (NumPy was not importable in earlier checks in this environment; re-check before starting).
-- Vectorisation of numeric code (carried over from Phase 12).
-- Large-heightmap processing, including 4096 by 4096 performance measurement — 4096 by 4096 measurement done as one run with no repeats; see `docs/benchmarks/phase20_4096.md`.
-- Incremental update and cache — done for repeated-query loading: the in-process cache is keyed by resolved build directory, invalidated by file stamps, and limited to four LRU entries. The CLI is one process per call, so the cache helps only within one process or a batch.
-- Spatial index optimisation — done in Phase 20 for bounds queries and nearest-object search; the full suite has 209 tests passing.
-- CLI and Python API efficiency.
-- Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
-- Batch edit API.
+- NumPy and SciPy introduction — excluded. Blocker: NumPy is not importable in this environment. Reproduction: install NumPy into a venv, then run `python -c "import numpy; print(numpy.__version__)"`.
+- Vectorisation of numeric code (carried over from Phase 12) — excluded; depends on NumPy.
+- Large-heightmap processing, including 4096 by 4096 performance measurement — done (PR #53, `docs/benchmarks/phase20_4096.md`, one run).
+- Incremental update and cache — done for in-process repeated queries (PR #56, `docs/benchmarks/phase20_world_cache.md`); CLI one-process-per-call limit stated.
+- Spatial index optimisation — done for bounds and nearest queries (PRs #54 and #55, `docs/benchmarks/phase20_spatial_grid.md`).
+- CLI and Python API efficiency — partial (compact query JSON, PR #51; batch query file, PR #54; cached queries, PR #56). Deferred: a broader API redesign.
+- Concise structured JSON (carried over from Phase 18) — partial (`--compact` on query, PR #51). Other commands unchanged.
+- Batch edit API — deferred to the next phase. Reason: it changes edit command behaviour and needs a design decision on undo/redo semantics.
 - Batch query API — done in Phase 20; included in the final test count.
-- Agent Skills — done; output benchmark and guide covered by 204 tests.
-- Token and speed benchmarks — partially done: agent-facing output size benchmark recorded in `docs/benchmarks/phase20_agent_output.md` (approximate character/4 tokens); no tokenizer or cross-version speed comparison.
-- Wheel build and clean-environment install verification (carried over from Phase 14/18).
+- Agent Skills — done (`docs/AGENT_SKILLS.md`, PR #52, with a test that checks documented commands).
+- Token and speed benchmarks — partial. Output size with length/4 approximation is recorded (PR #52). Excluded: a real tokenizer, because none is installed and no network is used; reproduction: install a tokenizer into a venv and re-run `scripts/benchmark_agent_output.py` with it.
+- Wheel build and clean-environment install verification (carried over from Phase 14/18) — excluded. Blocker: pip hangs in this environment. Reproduction: `python -m pip wheel --no-deps .` in an environment where pip works.

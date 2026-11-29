@@ -1,5 +1,22 @@
 # Progress log
 
+## Phase 20 closeout
+
+- NumPy and SciPy introduction — excluded. Blocker: NumPy is not importable in this environment. Reproduction: install NumPy into a venv, then run `python -c "import numpy; print(numpy.__version__)"`.
+- Vectorisation of numeric code — excluded; depends on NumPy.
+- Large-heightmap processing, including the 4096 by 4096 measurement — done (PR #53, `docs/benchmarks/phase20_4096.md`, one run).
+- Incremental update and cache — done for in-process repeated queries (PR #56, `docs/benchmarks/phase20_world_cache.md`); CLI one-process-per-call limit stated.
+- Spatial index optimisation — done for bounds and nearest queries (PRs #54 and #55, `docs/benchmarks/phase20_spatial_grid.md`).
+- CLI and Python API efficiency — partial (compact query JSON, PR #51; batch query file, PR #54; cached queries, PR #56). Deferred: a broader API redesign.
+- Concise structured JSON — partial (`--compact` on query, PR #51). Other commands unchanged.
+- Batch edit API — deferred to the next phase. Reason: it changes edit command behaviour and needs a design decision on undo/redo semantics.
+- Agent Skills — done (`docs/AGENT_SKILLS.md`, PR #52, with a test that checks documented commands).
+- Token and speed benchmarks — partial. Output size with length/4 approximation is recorded (PR #52). Excluded: a real tokenizer, because none is installed and no network is used; reproduction: install a tokenizer into a venv and re-run `scripts/benchmark_agent_output.py` with it.
+- Wheel build and clean-environment install verification — excluded. Blocker: pip hangs in this environment. Reproduction: `python -m pip wheel --no-deps .` in an environment where pip works.
+- Last measured full-suite result: `python -m pytest -p no:cacheprovider` — `212 passed in 227.74s (0:03:47)` from PR #56's run.
+- Known issues: NumPy is not importable; pip hangs; no UEFN verification has been performed.
+- Next-phase handoff: batch edit API; NumPy once available; tokenizer benchmark; wheel verification.
+
 ## Phase 20 world-load cache — 2026-11-29
 
 - Added an in-process four-entry LRU cache for repeated world loading, with file-stamp invalidation for `heightmap.png`, `objects.json`, and optional `sidecar.json`. Single default queries remain uncached; `--cached` opts in and batch queries use the cache.
