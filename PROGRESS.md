@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 23 measurement readout — 2026-11-29
+
+- Benchmark columns: `visited_cells` and `evaluated_cells` are measured for S1–S6; S7 is `not_applicable` for both because the refusal path writes no heightmap cells; S8 is `not_instrumented` for both because the build path returns no batch stats. `written_cells` is measured for S1–S6, `not_applicable` for S7, and `not_instrumented` for S8. Validation calls are 2 for S1–S6 and S8, and 0 for S7.
+- Scenario status: S1 65/257 = 882/506; S2 65/257 = 840/253; S3 65/257 = 0/0; S4 65/257 = 0/0; S5 65/257 = 882/506; S6 65/257 = 882/506; S7 65/257 = not_applicable/not_applicable; S8 65/257 = not_instrumented/not_instrumented, in visited/evaluated order.
+- S1 65x65 printed row: `{"scenario":"S1","grid":"65x65","seconds_median":1.3881271999998717,"seconds_best":1.330468899992411,"visited_cells":882,"evaluated_cells":506,"written_cells":241,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":405,"peak_memory_bytes":41626,"write_bytes":44367,"history_bytes":0}`.
+- Full-suite result: `python -m pytest -p no:cacheprovider` — `331 passed in 340.33s (0:05:40)`.
+
 # Phase 23 written cells and preview decision
 
 - `written_cells` is returned by committed and dry-run batch results and counts changed heightmap samples; object-only batches report zero.
