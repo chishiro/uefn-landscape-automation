@@ -42,9 +42,6 @@ def _render_preview(path, samples, water_mask=None, changed=None, difference=Non
             base = (int(105 + 125 * t), int(125 + 115 * t), int(145 + 100 * t))
             if water_mask is not None and water_mask[r][c]:
                 base = (45, 120, 205)
-            contour = (value // 50 != samples[r - 1][c] // 50 if r else False) or (value // 50 != samples[r][c - 1] // 50 if c else False)
-            if contour:
-                base = tuple((channel * 3 + contour_channel * 1) // 4 for channel, contour_channel in zip(base, (35, 55, 75)))
             if difference is not None and difference[r][c]:
                 base = (220, 75, 55)
             rendered.append(bytes(max(0, min(255, int(channel * hillshade))) for channel in base))

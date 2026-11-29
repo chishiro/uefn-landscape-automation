@@ -1,11 +1,18 @@
 # Progress log
 
+# Phase 23 written cells and preview decision
+
+- `written_cells` is returned by committed and dry-run batch results and counts changed heightmap samples; object-only batches report zero.
+- Preview before/after/difference images use the elevation ramp and hillshade only, with water colouring, changed outline, and legend; no contour lines.
+- S1 at 65x65: `written_cells=241`.
+- Full suite: `331 passed in 342.00s (0:05:42)`.
+
 # Phase 23 counters and legacy history measured
 
 - `validate_world` calls: 2 for S1 to S6 and S8 (in-process); 0 for S7 export refusal.
 - Legacy measured values: `current_commit` `452ea58`, `current_bytes` 246208, `legacy_commit` `6b90500`, `legacy_bytes` 258892; this is about a 5 percent difference on the scenario defined by the script. This differs from the earlier computed 16658 versus 76238 bytes in `docs/benchmarks/phase23_history.md`, which used a different scenario.
 - Full suite: `330 passed in 101.91s`.
-- Remaining `not_instrumented` items: `written_cells` for all scenarios; `visited_cells` and `evaluated_cells` for S1 to S4, S7, and S8.
+- Remaining `not_instrumented` items: `visited_cells` and `evaluated_cells` for S1 to S4, S7, and S8; `written_cells` remains unavailable for S7 and S8.
 
 # Phase 23 split measurement — 2026-11-29
 
@@ -35,7 +42,7 @@
 # Phase 23 preview contrast — 2026-11-29
 
 - Done: improved the Phase 22-5 preview renderer with percentile elevation
-  stretching, brighter colors, reduced semi-transparent contours, and standard
+  stretching, brighter colors, no contour overlay, and standard
   north-west hillshade while preserving the changed-region outline and legend.
 - Image checks: all three regenerated PNGs have luminance standard deviation at
   least 25 and mean luminance between 60 and 200.
