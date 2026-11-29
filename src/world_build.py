@@ -216,4 +216,8 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     (output / "report.md").write_text(markdown + "\nNot verified in UEFN.\n", encoding="utf-8")
     digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
     (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
+    (output / "terrain_state.json").write_text(json.dumps({
+        "schema_version": 1, "features_revision": 0,
+        "generated_features_revision": 0, "manual_revision": 0,
+        "derived_stale": []}, indent=2) + "\n", encoding="utf-8")
     return report

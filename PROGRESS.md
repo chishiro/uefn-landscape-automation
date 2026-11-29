@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 23 P0 derived staleness — 2026-11-29
+
+- Done: terrain-changing batches mark every present derived candidate stale without deleting or rewriting it; no-op feature regeneration with an empty heightmap patch leaves the list unchanged. Undo/redo restores `terrain_state.json` through the existing history bytes.
+- Decisions: `water_mask.png`, `biomes.png`, `caves.json`, `caves.obj`, `roads.json`, `bridges.json`, `report.json`, `report.md`, `preview.png`, `difference.png`, and `sidecar.json` are candidates. `sidecar.json` is included because its `output_sha256` records terrain statistics; `build_world` writes no mesh files.
+- Done: export refuses non-empty `derived_stale` with `stale_derived:<names>` before creating a package; a full build writes/reset `terrain_state.json` to `derived_stale: []`.
+- Tests: `tests/test_phase23_derived_stale.py` — 5 passed; full `python -m pytest -p no:cacheprovider` — `290 passed in 315.02s (0:05:15)`.
+
 ## Phase 23 P0 protected terrain — 2026-11-29
 
 - Done: reproduced feature and terrain edits changing samples inside protected regions; protected terrain is now rejected atomically with error code `protected_terrain` at changed-cell level. Unchanged protected cells are allowed, and border-only feature changes commit while preserving those cells.

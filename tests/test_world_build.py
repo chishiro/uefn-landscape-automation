@@ -20,7 +20,7 @@ def config():
 def test_build_world_outputs_and_hash(tmp_path):
     output = tmp_path / "world"
     build_world(config(), output)
-    assert {p.name for p in output.iterdir()} == {"heightmap.png", "base_terrain.png", "objects.json", "report.json", "report.md", "preview.png", "sidecar.json"}
+    assert {p.name for p in output.iterdir()} == {"heightmap.png", "base_terrain.png", "objects.json", "report.json", "report.md", "preview.png", "sidecar.json", "terrain_state.json"}
     sidecar = json.loads((output / "sidecar.json").read_text())
     import hashlib
     assert sidecar["output_sha256"] == hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()

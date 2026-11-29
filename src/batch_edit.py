@@ -17,6 +17,9 @@ from world_model import Bounds,ObjectRecord,WorldRecord
 from feature_regen import regenerate_full, regenerate_local
 
 _PENDING_RECOVERY = set()
+_DERIVED_CANDIDATES = ("water_mask.png", "biomes.png", "caves.json", "caves.obj",
+                       "roads.json", "bridges.json", "report.json", "report.md",
+                       "preview.png", "difference.png", "sidecar.json")
 
 def _failure(code,rev,index=None,target=None,message=None,rejected=True): return {"status":"rejected" if rejected else "rolled_back","error":{"code":code,"operation_index":index,"target_id":target,"message":message or code},"revision":rev,"rollback":"not_needed" if rejected else "complete"}
 def _read_request(r):
@@ -233,6 +236,10 @@ def execute_batch(build_dir,request,dry_run=False):
         state=json.loads(state_path.read_text()) if state_path.exists() else {"schema_version":1,"features_revision":0,"manual_revision":0,"generated_from":"base+features+manual"}
         if feature_changed or af: state["features_revision"] += 1; state["generated_features_revision"] = state["features_revision"]
         if terrain_seen: state["manual_revision"] += len(appended_manual_edits)
+        if changed_cells:
+            stale = set(state.get("derived_stale", []))
+            stale.update(name for name in _DERIVED_CANDIDATES if (root / name).is_file())
+            state["derived_stale"] = [name for name in _DERIVED_CANDIDATES if name in stale]
         if feature_changed or af or terrain_seen: changed["terrain_state.json"]=(json.dumps(state,indent=2)+"\n").encode()
         changed["revision.json"]=(json.dumps({"revision":nrev},indent=2)+"\n").encode()
         old = {}
