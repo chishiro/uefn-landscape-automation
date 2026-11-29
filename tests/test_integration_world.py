@@ -37,7 +37,7 @@ def test_full_world_pipeline(tmp_path):
     build = tmp_path / "build"
     config = world_config()
     build_world(config, build)
-    expected = {"heightmap.png", "objects.json", "report.json", "report.md", "preview.png",
+    expected = {"heightmap.png", "base_terrain.png", "objects.json", "report.json", "report.md", "preview.png",
                 "sidecar.json", "water_mask.png", "caves.json", "roads.json", "biomes.png"}
     assert {path.name for path in build.iterdir()} == expected
     sidecar = json.loads((build / "sidecar.json").read_text())

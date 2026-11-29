@@ -111,7 +111,7 @@ def apply_features(samples, features: FeatureSet, frame, unit_cm: float):
     unit = _finite(unit_cm, "unit_cm")
     if unit <= 0: raise ValueError("unit_cm must be positive")
     result = [list(row) for row in samples]
-    for feature in sorted(features, key=lambda item: item.id):
+    for feature in features:
         previous = result
         result = [row[:] for row in previous]
         noise_amount = feature.extra.get("noise_amount_samples", 0.0)

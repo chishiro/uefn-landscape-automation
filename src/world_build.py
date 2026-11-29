@@ -81,6 +81,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
     if erosion_settings is not None:
         samples = thermal_erosion(samples, config["transform"].get("unit_cm", 100.0),
                                    erosion_settings["talus_deg"], erosion_settings["iterations"], erosion_settings["rate"])
+    write_heightmap(Path(output_dir) / "base_terrain.png", samples)
     features = None
     features_report = None
     if "features" in config:
