@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 22-5 stage 3 measured results and limits — 2026-11-29
+
+- Done: measured full regeneration `0.2470134000031976` s and local regeneration `0.08665900000778493` s (best of three); local recomputed `840` cells of `263169` total.
+- Done: one feature-add batch made `2` real `validate_world` calls; one batch used `1` CLI invocation and `356` stdout bytes, versus `3` invocations and `1024` bytes for three separate calls; peak memory was `431712` bytes at 129 × 129; batch-result JSON was `352` bytes.
+- Done: generated `docs/images/phase225_before.png` and `docs/images/phase225_after.png` at 513 × 513 from repository preview output. Limits: sizes measured are 513 × 513 and 129 × 129; tracemalloc only at 129 × 129; one machine; best-of-three where stated; UEFN is not involved. Repositioning is bounded and neighbours outside the edit area are rejected.
+- Tests: `python -m pytest -p no:cacheprovider` — `275 passed in 84.81s (0:01:24)`.
+
 ## Phase 22-5 stage 2 — 2026-11-29
 
 - Done: feature regeneration now repositions affected non-fixed objects through `repair_after_terrain`, rejects unresolved/fixed/protected/neighbour changes atomically, revalidates the resulting world, and reports both `repaired_objects` and `repositioned_objects`.
