@@ -797,6 +797,10 @@ def main(argv=None) -> int:
     batch.add_argument("--manifest", required=True, help="JSON batch manifest")
     batch.add_argument("--output-root", required=True, help="Root directory for per-job outputs")
     batch.add_argument("--force", action="store_true", help="Overwrite generated outputs, never inputs")
+    batch_edit = commands.add_parser("batch-edit", help="Apply a transactional batch edit to a world build")
+    batch_edit.add_argument("--build-dir", required=True)
+    batch_edit.add_argument("--request", required=True)
+    batch_edit.add_argument("--dry-run", action="store_true")
     presets = commands.add_parser("presets", help="List available synthetic configuration presets")
     terrain = commands.add_parser("generate-terrain", help="Generate a seeded parametric terrain PNG")
     terrain.add_argument("--terrain-config", required=True, help="Terrain JSON config")
@@ -974,6 +978,11 @@ def main(argv=None) -> int:
             else:
                 print(json.dumps(result))
             return 1 if "error" in result else 0
+        elif args.command == "batch-edit":
+            from batch_edit import execute_batch
+            result = execute_batch(args.build_dir, Path(args.request).read_text(encoding="utf-8"), args.dry_run)
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0 if result.get("status") in ("committed", "dry_run") else 1
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:

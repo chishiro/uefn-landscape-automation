@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 22 stage 1 — 2026-11-29
+
+- Done: added the standard-library transactional batch edit core in `src/batch_edit.py` and `batch-edit --build-dir DIR --request FILE [--dry-run]`.
+- Supports request schema version 1 object add/remove/move/rotate/scale and feature add/remove/set-params operations, expected revision checks, dry-run, constraint validation, protected/fixed object checks, atomic temporary-file commit with journal and rollback, and compact JSON results.
+- Design decisions: stage 1 uses existing `agent_api.load_world`, `world_model`, `features.FeatureSet`, `constraints.validate_world`, `check_object_on_ground`, and `check_protected`; no undo/redo, terrain edits, history persistence, request-id idempotency, benchmarks, or documentation work is included.
+- Tests: `tests/test_batch_edit_core.py` and `tests/test_batch_edit_cli.py` (10 new tests) pass in the focused run.
+
 ## Phase 21 batch C — 2026-11-29
 
 - Item 8 done: added `tests/test_phase21_registry_wiring.py`; world-build registry assembly and optional registry routing now cover placement source reporting, correction contact, validation, and revalidation. Full suite: `python -m pytest -p no:cacheprovider` — `234 passed in 274.76s (0:04:34)`. Heightmap-only results are unchanged.
