@@ -142,8 +142,8 @@ Phase 21 status: all eleven items done.
 Transactional batch edit API.
 
 1. Done — stage 1 transaction core for object and feature operations, dry-run, revision checks, rollback, and CLI (`tests/test_batch_edit_core.py`; `tests/test_batch_edit_cli.py`).
-2. Open — undo/redo and history persistence.
-3. Open — terrain edits and request_id idempotency.
+2. Done — undo/redo, persisted history, and request_id idempotency (`tests/test_batch_undo_redo.py`; `tests/test_batch_undo_cli.py`).
+3. Open — terrain edits.
 4. Open — benchmarks and documentation.
 
 ## Phase 23: NumPy-independent speed-up

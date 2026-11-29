@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 22 stage 2 — 2026-11-29
+
+- Done: added persisted batch history, undo/redo, redo-history truncation, and request_id idempotency in `src/batch_edit.py`; added `batch-edit-undo` and `batch-edit-redo` CLI subcommands.
+- Tests: `tests/test_batch_undo_redo.py` and `tests/test_batch_undo_cli.py`; full suite result: `250 passed in 59.00s`.
+- Design decisions: history is stored as `history.json` with schema version 1, entries, and cursor; each entry stores full before/after copies only for changed `objects.json`, `features.json`, and `revision.json`; history is committed through the same journal and atomic replacement path.
+- Limits: heightmap.png is never stored in history in stage 2; terrain edits remain stage 3. A request_id is duplicate only while its committed entry is in the active history cursor; after undo it can be committed again.
+
 ## Phase 22 stage 1 — 2026-11-29
 
 - Done: added the standard-library transactional batch edit core in `src/batch_edit.py` and `batch-edit --build-dir DIR --request FILE [--dry-run]`.
