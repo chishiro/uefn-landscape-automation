@@ -28,6 +28,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
     min_x, min_y, max_x, max_y = map(float, bounds_xy)
     placed: list[ObjectRecord] = []
     requested, by_kind = 0, {}
+    next_id_by_kind: dict[str, int] = {}
     protected_regions = tuple(protected_regions)
     if frame is None:
         frame = ground.frame if hasattr(ground, "frame") else ground.surface_set.frame
@@ -48,6 +49,7 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
         by_kind.setdefault(kind, {"requested": 0, "placed": 0})["requested"] += count
         attempts = max(100, count * 200)
         accepted = 0
+        next_id_by_kind.setdefault(kind, 0)
         for attempt in range(attempts):
             if accepted >= count:
                 break
@@ -71,7 +73,8 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
                 continue
             if any(math.hypot(x - old.position_cm[0], y - old.position_cm[1]) < spacing for old in placed):
                 continue
-            record = ObjectRecord(f"{kind}-{accepted + 1:04d}", kind, (x, y, surface.height_cm),
+            next_id_by_kind[kind] += 1
+            record = ObjectRecord(f"{kind}-{next_id_by_kind[kind]:04d}", kind, (x, y, surface.height_cm),
                                   (0.0, 0.0, 0.0), (1.0, 1.0, 1.0),
                                   footprint_half_extent_cm=(hx, hy), height_cm=height_cm)
             tolerance = _tolerance(kind, spec)

@@ -80,6 +80,27 @@ class HeightmapGround:
         self._height, self._sample_height = height, sample_height
         self._scale_x, self._scale_y = scale_x, scale_y
         self._row_zero_world_y, self.frame = row_zero_world_y, frame
+        self._transform = {"scale_xyz_cm": [scale_x, scale_y, scale_z], "location_z_cm": location_z_cm}
+
+    @property
+    def transform(self) -> dict[str, object]:
+        return dict(self._transform)
+
+    @property
+    def samples(self) -> list[list[int]]:
+        return self._samples
+
+    def set_samples(self, samples: list[list[int]]) -> None:
+        if not samples or not samples[0] or any(len(row) != len(samples[0]) for row in samples):
+            raise ValueError("samples must be a non-empty rectangular 2D list")
+        if len(samples) != self._rows or len(samples[0]) != self._columns:
+            raise ValueError("updated samples must keep the original dimensions")
+        self._samples = samples
+
+        def sample_height(row: int, column: int) -> float:
+            return self._height(samples[max(0, min(self._rows - 1, row))][max(0, min(self._columns - 1, column))])
+
+        self._sample_height = sample_height
 
     def query_at(self, x_cm: float, y_cm: float) -> list[Surface]:
         u, v = self.frame.world_to_local(x_cm, y_cm)

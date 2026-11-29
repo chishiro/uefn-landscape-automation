@@ -41,7 +41,7 @@ def test_steep_tree_is_unresolved_not_moved():
 def test_flatten_copies_and_does_not_raise_tree_samples():
     samples = [[32768, 33000, 32768], [32768, 33000, 32768], [32768, 32768, 32768]]
     original = [row[:] for row in samples]
-    result = flatten_footprint(samples, (100, 100), (50, 50), 100, 0, TRANSFORM, kind="tree")
+    result = flatten_footprint(samples, (100, 100), (100, 100), (50, 50), 100, 0, TRANSFORM, kind="tree")
     assert result[0][0] == original[0][0]
     assert result[1][1] <= original[1][1]
     assert samples == original
