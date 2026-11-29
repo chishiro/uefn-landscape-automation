@@ -1,5 +1,11 @@
 # Progress log
 
+# Phase 23 true local scan — 2026-11-29
+
+- Done: feature regeneration and terrain edits visit only their requested cell windows; exact `visited_cells`, `evaluated_cells`/`regenerated_cells`, and `written_cells` counters are propagated to batch results.
+- Done: local regeneration uses affected feature bounds plus one cell, preserves feature order and the manual layer, and falls back to full-grid evaluation when geometry cannot be localized.
+- Tests: `tests/test_phase23_true_local.py` — 7 focused tests passed; full `python -m pytest -p no:cacheprovider` — `302 passed in 395.08s (0:06:35)`.
+
 # Phase 23 P1 feature kinds — 2026-11-29
 
 - Done: feature semantics are explicit and consistent: mountains and ridges raise the surface with positive amounts; lakes lower terrain to a flat water level inside the radius, with positive amount as depth and no result above the surrounding level.

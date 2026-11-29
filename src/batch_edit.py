@@ -101,7 +101,7 @@ def _atomic(root, files):
             (root / name).unlink(missing_ok=True)
     journal.unlink(missing_ok=True)
 def _result(rev,req,ao,af,status="committed"):
-    return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"changed_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
+    return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"changed_cells":0,"visited_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
 def _feature_bounds(fs):
     return [(f.center_cm[0]-f.radius_cm, f.center_cm[1]-f.radius_cm, f.center_cm[0]+f.radius_cm, f.center_cm[1]+f.radius_cm) for f in fs]
 def _union_bounds(before, after, objects):
@@ -169,6 +169,8 @@ def execute_batch(build_dir,request,dry_run=False):
     try:
         regeneration = "none"
         regenerated_cells = 0
+        visited_cells = 0
+        regeneration_stats = {}
         if feature_changed or af:
             if not (root / "base_terrain.png").exists():
                 return _failure("base_missing", rev, message="rebuild required to create base_terrain.png")
@@ -176,11 +178,12 @@ def execute_batch(build_dir,request,dry_run=False):
             frame = world.frame
             unit = cfg.get("transform", {}).get("unit_cm", frame.unit_cm)
             edited_samples = regenerate_local(base_samples, before_features, fs, manual_edits, None, frame, unit,
-                                              cfg.get("transform"), previous=edited_samples)
+                                              cfg.get("transform"), previous=edited_samples, stats=regeneration_stats)
             for row, (old_row, new_row) in enumerate(zip(world._samples, edited_samples)):
                 for column, (old, new) in enumerate(zip(old_row, new_row)):
                     if old != new: heightmap_patch.append([row, column, old, new])
-            regenerated_cells = len(heightmap_patch)
+            regenerated_cells = regeneration_stats.get("evaluated_cells", 0)
+            visited_cells = regeneration_stats.get("visited_cells", 0)
             regeneration = "local"
         if feature_changed or af: terrain_bounds = _union_bounds(before_features, fs, objs)
         if terrain_seen or feature_changed or af:
@@ -210,7 +213,7 @@ def execute_batch(build_dir,request,dry_run=False):
                 return _failure("protected_terrain", rev,
                                 message="terrain change intersects a protected region")
         if dry_run:
-            r=_result(rev,request,ao,af,"dry_run");r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=rev + (1 if feature_changed or af or terrain_seen else 0);r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
+            r=_result(rev,request,ao,af,"dry_run");r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["visited_cells"]=visited_cells;r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=rev + (1 if feature_changed or af or terrain_seen else 0);r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
         if terrain_seen:
             original_by_id={record.id:record for record in world.objects}
             repaired_ids=set(repaired)
@@ -246,7 +249,7 @@ def execute_batch(build_dir,request,dry_run=False):
         for n in changed:
             old[n] = (root / n).read_bytes() if (root / n).exists() else (None if n == "manual_edits.json" else (json.dumps({"revision": 0}, indent=2) + "\n").encode() if n == "revision.json" else b"")
         entry={"batch_id":uuid.uuid4().hex,"request_id":request.get("request_id"),"revision_before":rev,"revision_after":nrev,"operations_applied":len(request["operations"]),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"heightmap_patch":heightmap_patch,"files":{n:{"before":base64.b64encode(b).decode() if b is not None else None,"after":base64.b64encode(changed[n]).decode()} for n,b in old.items()}}
-        h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=nrev;r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
+        h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(heightmap_patch);r["visited_cells"]=visited_cells;r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=nrev;r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
     except OSError as e:return _failure("io_error",rev,message=str(e),rejected=False)
     except Exception as e:return _failure("constraint_violation",rev,message=str(e))
 def _action(build_dir,redo=False):

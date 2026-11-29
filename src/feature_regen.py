@@ -19,19 +19,19 @@ def _intersects(a, b):
 def _default_transform(unit_cm):
     return {"scale_xyz_cm": [unit_cm, unit_cm, unit_cm], "location_z_cm": 0}
 
-def _apply(base, feature_set, manual_edits, frame, unit_cm, transform):
-    result = apply_features(base, feature_set, frame, unit_cm)
+def _apply(base, feature_set, manual_edits, frame, unit_cm, transform, stats=None, window=None):
+    result = apply_features(base, feature_set, frame, unit_cm, window=window, stats=stats)
     for edit in manual_edits or ():
-        result, _ = apply_terrain_edit(result, transform, frame, edit)
+        result, _ = apply_terrain_edit(result, transform, frame, edit, window=window, stats=stats)
     return result
 
-def regenerate_full(base, feature_set, manual_edits=(), frame=None, unit_cm=100.0, transform=None):
+def regenerate_full(base, feature_set, manual_edits=(), frame=None, unit_cm=100.0, transform=None, stats=None):
     frame = frame or Frame((0, 0), unit_cm)
     transform = transform or _default_transform(unit_cm)
-    return _apply(base, feature_set, manual_edits, frame, unit_cm, transform)
+    return _apply(base, feature_set, manual_edits, frame, unit_cm, transform, stats=stats)
 
 def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(), region=None,
-                     frame=None, unit_cm=100.0, transform=None, previous=None):
+                     frame=None, unit_cm=100.0, transform=None, previous=None, stats=None):
     frame = frame or Frame((0, 0), unit_cm)
     transform = transform or _default_transform(unit_cm)
     before_by_id = {feature.id: feature for feature in feature_set_before}
@@ -48,7 +48,7 @@ def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(
         except (AttributeError, TypeError, ValueError):
             # A feature without the required geometry cannot be safely bounded.
             # Compute directly here rather than delegating to regenerate_full.
-            return _apply(base, feature_set_after, manual_edits, frame, unit_cm, transform)
+            return _apply(base, feature_set_after, manual_edits, frame, unit_cm, transform, stats=stats)
     if not boxes:
         return [list(row) for row in (previous if previous is not None else base)]
     min_x = min(b[0] for b in boxes) - frame.unit_cm; min_y = min(b[1] for b in boxes) - frame.unit_cm
@@ -59,9 +59,11 @@ def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(
     col_min = max(0, math.floor(frame.world_to_local(min_x, 0)[0])); col_max = min(columns-1, math.ceil(frame.world_to_local(max_x, 0)[0]))
     result = [list(row) for row in (previous if previous is not None else base)]
     selected = FeatureSet(f for f in feature_set_after if _intersects(_feature_bounds(f), bounds))
-    composed = apply_features(base, selected, frame, unit_cm)
+    window = (row_min, row_max, col_min, col_max)
+    composed = apply_features(base, selected, frame, unit_cm, window=window, stats=stats)
     for edit in manual_edits or ():
-        if _intersects(_edit_bounds(edit), bounds): composed, _ = apply_terrain_edit(composed, transform, frame, edit)
+        if _intersects(_edit_bounds(edit), bounds):
+            composed, _ = apply_terrain_edit(composed, transform, frame, edit, window=window, stats=stats)
     for row in range(row_min, row_max+1):
         for column in range(col_min, col_max+1): result[row][column] = composed[row][column]
     return result
