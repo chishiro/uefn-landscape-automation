@@ -7,6 +7,7 @@ from world_model import Bounds, Frame, WorldRecord
 from surface_query import HeightmapGround
 from constraints import check_collisions, check_object_on_ground, TOLERANCES_BY_KIND, validate_world
 from coords import sample_to_cm
+from spatial_grid import ObjectGrid
 
 def _result(**value): value["schema_version"] = 1; return value
 def load_world(build_dir):
@@ -23,6 +24,10 @@ def load_world(build_dir):
         world._ground = HeightmapGround(samples, {"scale_xyz_cm": tr.get("scale_xyz_cm", [100,100,100]), "location_z_cm": tr.get("location_z_cm", 0)}, world.frame)
         world._sea_level = sample_to_cm(cfg.get("sea_level_sample", 0), tr.get("location_z_cm", 0), tr.get("scale_xyz_cm", [100,100,100])[2])
     return world
+def _grid(world):
+    if not hasattr(world, "_object_grid"):
+        world._object_grid = ObjectGrid(world.objects)
+    return world._object_grid
 def _surface(world, x, y):
     found = world._ground.query_at(x, y)
     return found[0] if found else None
@@ -47,7 +52,9 @@ def get_region_summary(world,bounds_xy):
           s=_surface(world,x,y); vals.append(s.height_cm); slopes.append(math.degrees(math.acos(max(-1,min(1,s.normal[2])))))
     return _result(min_height_cm=min(vals) if vals else None,max_height_cm=max(vals) if vals else None,mean_height_cm=sum(vals)/len(vals) if vals else None,mean_slope_deg=sum(slopes)/len(slopes) if slopes else None,sample_count=len(vals))
 def get_objects_in_bounds(world,bounds_xy,limit=100):
-    b=_xy_bounds(bounds_xy); found=[{"id":o.id,"kind":o.kind,"position_cm":list(o.position_cm)} for o in world.objects if _xy_bounds(o.bounds_xy()).intersects(b)]
+    b=_xy_bounds(bounds_xy)
+    records = _grid(world).query_bounds(*bounds_xy) if len(world.objects) > 200 else world.objects
+    found=[{"id":o.id,"kind":o.kind,"position_cm":list(o.position_cm)} for o in records if _xy_bounds(o.bounds_xy()).intersects(b)]
     return _result(objects=found[:limit],truncated=len(found)>limit)
 def find_flat_regions(world,min_size_cm,max_slope_deg):
     regions=[]; step=world.frame.unit_cm; h,w=len(world._samples),len(world._samples[0])
@@ -57,9 +64,11 @@ def find_flat_regions(world,min_size_cm,max_slope_deg):
         if slope<=max_slope_deg: regions.append({"bounds_xy":[world.frame.local_to_world(c,r)[0],world.frame.local_to_world(c,r)[1],world.frame.local_to_world(c,r)[0]+step,world.frame.local_to_world(c,r)[1]+step],"mean_slope_deg":slope,"size_cm":step*step})
     return _result(regions=sorted([x for x in regions if x["size_cm"]>=min_size_cm],key=lambda x:x["size_cm"],reverse=True)[:100])
 def find_nearest_object(world,x_cm,y_cm,kind=None):
-    items=[o for o in world.objects if kind is None or o.kind==kind]
-    if not items:return _result(object=None)
-    o=min(items,key=lambda o:math.hypot(o.position_cm[0]-x_cm,o.position_cm[1]-y_cm)); return _result(object={"id":o.id,"kind":o.kind,"distance_cm":math.hypot(o.position_cm[0]-x_cm,o.position_cm[1]-y_cm)})
+    o = (_grid(world).nearest(x_cm, y_cm, kind) if len(world.objects) > 200 else
+         min((o for o in world.objects if kind is None or o.kind == kind),
+             key=lambda o: math.hypot(o.position_cm[0]-x_cm, o.position_cm[1]-y_cm), default=None))
+    if not o:return _result(object=None)
+    return _result(object={"id":o.id,"kind":o.kind,"distance_cm":math.hypot(o.position_cm[0]-x_cm,o.position_cm[1]-y_cm)})
 def check_collision(world,object_id):
     o=world.get(object_id); violations=check_object_on_ground(o,world._ground,TOLERANCES_BY_KIND.get(o.kind),getattr(world,'_sea_level',0))+[v for v in check_collisions(world.objects) if v.object_id==object_id]; return _result(object_id=object_id,violations=[v.__dict__ for v in violations])
 def validate_world_summary(world,sea_level_cm,protected_regions):
