@@ -1,5 +1,14 @@
 # Progress log
 
+# Phase 23 linear ridge — 2026-11-29
+
+- Done: ridges support `ridge_start_cm` and `ridge_end_cm` endpoints in world
+  centimetres, with closest-point segment distance and positive squared linear
+  falloff; missing endpoints retain radial behavior and equal endpoints match
+  a radial ridge.
+- Tests: `tests/test_phase23_linear_ridge.py` — 6 passed; full suite — `329
+  passed in 91.62s (0:01:31)`.
+
 # PCG integration plan — 2026-11-29
 
 - Recorded the planned optional PCG Bridge, ownership model, exposed data,
