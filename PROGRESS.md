@@ -2,8 +2,8 @@
 
 ## Phase 21 batch C — 2026-11-29
 
+- Item 8 done: added `tests/test_phase21_registry_wiring.py`; world-build registry assembly and optional registry routing now cover placement source reporting, correction contact, validation, and revalidation. Full suite: `python -m pytest -p no:cacheprovider` — `234 passed in 274.76s (0:04:34)`. Heightmap-only results are unchanged.
 - Item 7 done: added connected `buildable_regions` output with JSON-safe area, bounds, width, slope, and cell count metadata; regression coverage is in `tests/test_phase21_flat_regions.py`.
-- Item 8 open: registry kind/id coverage is in `tests/test_phase21_registry.py`, but the requested single-registry wiring through all world paths was not completed.
 - Item 9 done: added shared `footprint_world_geometry`; `ObjectRecord.bounds_xy` now uses it and regression coverage is in `tests/test_phase21_transform.py`.
 - Item 10 done: world pass status now includes settlement and road failures; placement and unresolved correction regressions are covered by `tests/test_phase21_pass_integrity.py`.
 - Item 11 done: exports include `sidecar.json` and generated mesh files recursively; static validation checks every listed file; coverage is in `tests/test_phase21_export.py`.

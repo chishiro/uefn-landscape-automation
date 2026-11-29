@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
-from constraints import check_collisions, check_object_on_ground, check_protected, Tolerance
+from constraints import check_collisions, check_object_on_ground, check_object_on_registry, check_protected, Tolerance
 from correction import correct_object
 from fit import resolve_collisions_xy
 
@@ -16,11 +16,12 @@ class RevalidateResult:
     unresolved: list[dict]
 
 
-def _violations(records, ground, tolerance_by_id, sea_level_cm, protected_regions):
+def _violations(records, ground, tolerance_by_id, sea_level_cm, protected_regions, registry=None):
     result = {record.id: [] for record in records}
     for record in records:
         tolerance = tolerance_by_id.get(record.id, Tolerance())
-        result[record.id].extend(check_object_on_ground(record, ground, tolerance, sea_level_cm))
+        result[record.id].extend(check_object_on_registry(record, registry, tolerance, sea_level_cm, 100.0) if registry is not None
+                                 else check_object_on_ground(record, ground, tolerance, sea_level_cm))
         result[record.id].extend(check_protected(record, protected_regions))
     for violation in check_collisions(records):
         result[violation.object_id].append(violation)
@@ -28,18 +29,18 @@ def _violations(records, ground, tolerance_by_id, sea_level_cm, protected_region
 
 
 def revalidate_loop(records: Iterable, ground, tolerance_by_id: Mapping[str, Tolerance],
-                    sea_level_cm: float, protected_regions: Iterable, max_rounds: int = 5) -> RevalidateResult:
+                    sea_level_cm: float, protected_regions: Iterable, max_rounds: int = 5, registry=None) -> RevalidateResult:
     """Correct movable ground violations and collisions until stable or bounded."""
     if max_rounds < 0:
         raise ValueError("max_rounds must be non-negative")
     current = list(records)
     protected_regions = tuple(protected_regions)
-    initial = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions)
+    initial = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions, registry)
     if not any(initial.values()):
         return RevalidateResult(True, 0, current, [])
     for round_number in range(1, max_rounds + 1):
         before = current
-        violations = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions)
+        violations = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions, registry)
         changed = False
         for index, record in enumerate(current):
             relevant = [v for v in violations[record.id] if v.kind in ("penetration", "float", "slope", "submersion")]
@@ -51,14 +52,14 @@ def revalidate_loop(records: Iterable, ground, tolerance_by_id: Mapping[str, Tol
         collision_result = resolve_collisions_xy(current, tolerance_by_id)
         current = collision_result["records"]
         changed |= current != before
-        final = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions)
+        final = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions, registry)
         if not any(final.values()):
             return RevalidateResult(True, round_number, current, [])
         if not changed:
             reason = "stalled"
             break
     else:
-        final = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions)
+        final = _violations(current, ground, tolerance_by_id, sea_level_cm, protected_regions, registry)
         reason = "round limit"
     unresolved = []
     for record_id, violations in final.items():

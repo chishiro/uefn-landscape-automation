@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from typing import Iterable, Mapping
 
-from constraints import Tolerance, check_object_on_ground, check_protected, resolve_tolerance
+from constraints import Tolerance, check_object_on_ground, check_object_on_registry, check_protected, resolve_tolerance
 from world_model import Bounds, Frame, ObjectRecord
 
 
@@ -23,11 +23,11 @@ def _tolerance(kind: str, spec: Mapping[str, object]) -> Tolerance:
 
 def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
                   bounds_xy: tuple[float, float, float, float], sea_level_cm: float,
-                  protected_regions: Iterable[Bounds], *, frame: Frame | None = None) -> tuple[list[ObjectRecord], dict]:
+                  protected_regions: Iterable[Bounds], *, frame: Frame | None = None, registry=None) -> tuple[list[ObjectRecord], dict]:
     """Place objects with deterministic dart throwing and return records plus summary."""
     min_x, min_y, max_x, max_y = map(float, bounds_xy)
     placed: list[ObjectRecord] = []
-    requested, by_kind = 0, {}
+    requested, by_kind, entries = 0, {}, []
     next_id_by_kind: dict[str, int] = {}
     protected_regions = tuple(protected_regions)
     if frame is None:
@@ -64,7 +64,8 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
             if x - hx < min_x or x + hx > max_x or y - hy < min_y or y + hy > max_y:
                 continue
             try:
-                surface = ground.query_at(x, y)[0]
+                surface = (max(registry.query(x, y, standable_only=True), key=lambda item: item.height_cm)
+                           if registry is not None else ground.query_at(x, y)[0])
             except (IndexError, ValueError):
                 continue
             if not min_height <= surface.height_cm <= max_height:
@@ -78,11 +79,14 @@ def place_objects(ground, specs: Iterable[Mapping[str, object]], seed: int,
                                   (0.0, 0.0, 0.0), (1.0, 1.0, 1.0),
                                   footprint_half_extent_cm=(hx, hy), height_cm=height_cm)
             tolerance = _tolerance(kind, spec)
-            if check_object_on_ground(record, ground, tolerance, sea_level_cm) or check_protected(record, protected_regions):
+            contact = (check_object_on_registry(record, registry, tolerance, sea_level_cm, 100.0)
+                       if registry is not None else check_object_on_ground(record, ground, tolerance, sea_level_cm))
+            if contact or check_protected(record, protected_regions):
                 continue
             placed.append(record)
+            entries.append({"id": record.id, "surface_source": getattr(surface, "source", "heightmap_ground")})
             accepted += 1
         by_kind[kind]["placed"] += accepted
-    summary = {"requested": requested, "placed": len(placed), "by_kind": by_kind,
+    summary = {"requested": requested, "placed": len(placed), "by_kind": by_kind, "entries": entries,
                "unplaced": requested - len(placed), "attempt_budget": "fixed per object"}
     return placed, summary

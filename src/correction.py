@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
-from constraints import Tolerance, check_object_on_ground, check_protected, validate_world
+from constraints import Tolerance, check_object_on_ground, check_object_on_registry, check_protected, validate_world
 from surface_query import HeightmapGround
 from world_model import Bounds, ObjectRecord
 
@@ -104,14 +104,14 @@ def flatten_footprint(samples: list[list[int]], origin_xy: tuple[float, float],
 
 def correct_world(records: Iterable[ObjectRecord], samples: list[list[int]], transform: Mapping[str, object],
                   frame, sea_level_cm: float, tolerance_by_id: Mapping[str, Tolerance],
-                  protected_regions: Iterable[Bounds], allow_flatten: bool = False) -> dict:
+                  protected_regions: Iterable[Bounds], allow_flatten: bool = False, registry=None) -> dict:
     records = list(records)
     ground = HeightmapGround(samples, transform, frame)
-    before = validate_world(records, ground, sea_level_cm, protected_regions)
+    before = validate_world(records, ground, sea_level_cm, protected_regions, registry=registry)
     results = [correct_object(record, ground, tolerance_by_id.get(record.id, Tolerance()),
                               sea_level_cm, protected_regions, allow_flatten) for record in records]
     corrected = [result.record for result in results]
-    after = validate_world(corrected, ground, sea_level_cm, protected_regions)
+    after = validate_world(corrected, ground, sea_level_cm, protected_regions, registry=registry)
     actions = {result.record.id: result.action for result in results}
     counts = {action: sum(value == action for value in actions.values())
               for action in ("none", "moved", "flattened", "unresolved")}
