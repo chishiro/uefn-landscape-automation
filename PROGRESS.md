@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 22 stage 3 — 2026-11-29
+
+- Done: added local `terrain_edit` raise/lower/flatten operations, sparse heightmap patch history, auto-grounding, bounded collision repair, feature move/resize, dry-run planning, and cache/index consistency coverage.
+- Tests: `tests/test_batch_terrain.py`; full suite result: `257 passed in 53.15s`.
+- Design decisions: feature changes return `terrain_effect=requires_rebuild`; this stage changes feature definitions only and does not recompute terrain from features. Terrain edits use measured transforms and update only affected heightmap cells.
+- Limits: `max_repair_rounds` is 0–20; failed fixed/protected/unresolved constraints reject without writing. UEFN re-import remains a human inspection step.
+- Fix: scoped Phase 22 stage 3 auto-grounding to terrain-edit bounds, made repairs tolerance-aware, and added regression tests for a pre-existing float and an untouched contact object outside the edit.
+
 ## Phase 22 stage 2 — 2026-11-29
 
 - Done: added persisted batch history, undo/redo, redo-history truncation, and request_id idempotency in `src/batch_edit.py`; added `batch-edit-undo` and `batch-edit-redo` CLI subcommands.
