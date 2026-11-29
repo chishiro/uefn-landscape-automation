@@ -1,5 +1,14 @@
 # Progress log
 
+## Phase 20 spatial grid and batch query — 2026-11-29
+
+- Added the 500 cm object XY spatial grid and opt-in `query --batch-file` API; defaults and function signatures remain unchanged.
+- Benchmark best-of-three results (linear/grid seconds): 500 objects `0.5144539000029908`/`0.021343600004911423`; 2000 `2.071717399987392`/`0.10244840000814293`; 5000 `5.039079499998479`/`0.2933099000074435`.
+- The grid accelerates `get_objects_in_bounds`; `find_nearest_object` still scans all objects through the same helper, so its timing is not an indexed nearest search.
+- Spatial-grid and batch-query tests pass; full suite result is recorded below after the final run.
+- Full-suite result: `207 passed in 57.49s`
+- Incremental update/cache remains open because no measured repeated-query workload exists yet.
+
 ## Phase 20 4096 by 4096 heightmap measurement — 2026-11-29
 
 - Measured one streamed 4096 by 4096 mountains heightmap run in `246.93592669999634` seconds on `Windows-10-10.0.26300-SP0`.

@@ -759,6 +759,25 @@ def _run_edit_features(args):
     print(json.dumps({"features": result.to_dict(), "new_feature_ids": [item.id for item in result]}, ensure_ascii=False))
 
 
+def _query_result(agent_api, world, values):
+    op_name = values.get("op")
+    op = getattr(agent_api, op_name, None)
+    if op is None:
+        return {"error": "unknown operation: " + str(op_name), "schema_version": 1}
+    if op_name in ("get_height", "get_slope", "get_normal"):
+        return op(world, values.get("x_cm"), values.get("y_cm"))
+    if op_name == "find_nearest_object":
+        return op(world, values.get("x_cm"), values.get("y_cm"), values.get("kind"))
+    if op_name in ("get_objects_in_bounds", "get_region_summary"):
+        bounds = values.get("bounds")
+        if isinstance(bounds, str):
+            bounds = [float(x) for x in bounds.split(",")]
+        if op_name == "get_objects_in_bounds":
+            return op(world, bounds, limit=values.get("limit", 100))
+        return op(world, bounds)
+    raise ValueError("query operation requires dedicated arguments")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -821,7 +840,7 @@ def main(argv=None) -> int:
     modify = edit_sub.add_parser("modify"); modify.add_argument("--id", required=True); modify.add_argument("--amount-samples", type=float, required=True)
     edit_sub.add_parser("undo"); edit_sub.add_parser("redo"); edit_sub.add_parser("show")
     query = commands.add_parser("query")
-    query.add_argument("--build-dir", required=True); query.add_argument("--op", required=True)
+    query.add_argument("--build-dir", required=True); query.add_argument("--op"); query.add_argument("--batch-file")
     query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100); query.add_argument("--compact", action="store_true", help="Print compact JSON")
     export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
@@ -932,13 +951,23 @@ def main(argv=None) -> int:
             return 0 if result["passed"] else 1
         elif args.command == "query":
             import agent_api
-            world = agent_api.load_world(args.build_dir); op = getattr(agent_api, args.op, None)
-            if op is None:
-                print(json.dumps({"error": "unknown operation: " + args.op, "schema_version": 1})); return 1
-            if args.op in ("get_height", "get_slope", "get_normal"): result = op(world, args.x_cm, args.y_cm)
-            elif args.op == "find_nearest_object": result = op(world, args.x_cm, args.y_cm, args.kind)
-            elif args.op in ("get_objects_in_bounds", "get_region_summary"): result = op(world, [float(x) for x in args.bounds.split(",")], **({"limit": args.limit} if args.op == "get_objects_in_bounds" else {}))
-            else: raise ValueError("query operation requires dedicated arguments")
+            if args.batch_file and args.op:
+                raise ValueError("--batch-file cannot be combined with --op")
+            if args.batch_file:
+                world = agent_api.load_world(args.build_dir)
+                batch = json.loads(Path(args.batch_file).read_text(encoding="utf-8"))
+                results = []
+                for item in batch:
+                    try:
+                        results.append(_query_result(agent_api, world, item))
+                    except (ValueError, TypeError, AttributeError, KeyError) as exc:
+                        results.append({"error": str(exc), "schema_version": 1})
+                print(json.dumps(results, separators=(",", ":") if args.compact else None))
+                return 1 if any("error" in result for result in results) else 0
+            if not args.op:
+                raise ValueError("query requires --op or --batch-file")
+            world = agent_api.load_world(args.build_dir)
+            result = _query_result(agent_api, world, vars(args))
             if args.compact:
                 print(json.dumps(result, separators=(",", ":")))
             else:

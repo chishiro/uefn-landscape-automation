@@ -105,11 +105,12 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - NumPy and SciPy introduction — blocked in the current environment until available (NumPy was not importable in earlier checks in this environment; re-check before starting).
 - Vectorisation of numeric code (carried over from Phase 12).
 - Large-heightmap processing, including 4096 by 4096 performance measurement — 4096 by 4096 measurement done as one run with no repeats; see `docs/benchmarks/phase20_4096.md`.
-- Incremental update and cache.
-- Spatial index optimisation.
+- Incremental update and cache (open: no measured repeated-query workload yet).
+- Spatial index optimisation — partial in Phase 20: bounds query indexed; nearest not indexed. `find_nearest_object` still scans all objects through the same helper.
 - CLI and Python API efficiency.
 - Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
 - Batch edit API.
+- Batch query API — done in Phase 20; included in the final test count.
 - Agent Skills — done; output benchmark and guide covered by 204 tests.
 - Token and speed benchmarks — partially done: agent-facing output size benchmark recorded in `docs/benchmarks/phase20_agent_output.md` (approximate character/4 tokens); no tokenizer or cross-version speed comparison.
 - Wheel build and clean-environment install verification (carried over from Phase 14/18).
