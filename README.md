@@ -36,15 +36,9 @@ NumPy-independent speed work, wheel verification, and UEFN editor verification r
 
 ## Before / after workflow
 
-```mermaid
-flowchart LR
-  subgraph Manual
-    M1[Manual terrain editing] --> M2[Object placement] --> M3[Collision checking] --> M4[Manual correction] --> M5[Repeated validation]
-  end
-  subgraph This_tool[This tool]
-    T1[Natural language or JSON] --> T2[CLI or batch edit API] --> T3[Procedural world engine] --> T4[Spatial constraint engine] --> T5[Validation] --> T6[UEFN export]
-  end
-```
+![Manual workflow versus this tool concept diagram](docs/images/workflow-before-after.svg)
+
+Concept diagram (not measured).
 
 An agent calls existing local algorithms rather than writing new code for each change. The expected benefit is fewer repeated steps, not a measured percentage.
 
@@ -90,12 +84,9 @@ Three measures are separate: JSON output size in bytes is measured in [phase20_a
 
 ## Incremental editing
 
-```mermaid
-flowchart LR
-  F[Full terrain regeneration] --> F1[Rewrite full generated heightmap]
-  U[Changed-region update] --> U1[Patch affected terrain cells]
-  U1 --> U2[Revalidate affected world]
-```
+![Measured full versus changed-region regeneration](docs/images/incremental-measured.svg)
+
+Measured values; source: docs/benchmarks/phase225_regeneration.md.
 
 The current limit is important: feature regeneration is bounded to the affected region, and neighbours outside the edit area are rejected. This is an offline operation; UEFN inspection and import remain human steps.
 
@@ -139,19 +130,9 @@ All examples are synthetic configurations; none is a real island render.
 
 ## System architecture
 
-```mermaid
-flowchart TB
-  X[Claude Code / Codex / Human / 3D editor] --> A[agent_api.py]
-  A --> B[batch_edit.py]
-  B --> W[world_build.py]
-  W --> F[features.py]
-  W --> P[placement.py]
-  W --> S[surface_registry.py]
-  S --> G[spatial_grid.py]
-  W --> C[constraints.py]
-  C --> U[uefn_export.py]
-  W --> V[preview3d.py]
-```
+![Component layers in the offline architecture](docs/images/system-architecture.svg)
+
+Concept diagram (not measured).
 
 These are offline source modules. The 3D editor is an external human-operated endpoint; direct import and in-editor verification have not been performed.
 
