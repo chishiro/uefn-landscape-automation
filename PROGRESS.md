@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 22 stage 4 — 2026-11-29
+
+- Done: journal recovery, atomic restore, neighbour-change rejection, batch API documentation, docs command coverage, and benchmark (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Best run: one batch 0.2548007999866968s / 1 CLI / 285 stdout bytes; 10 separate 2.9337439999944763s / 10 CLI / 2389 stdout bytes; validation-call counter not instrumented.
+- Full suite after the docs-test fix: rerun required; the preceding run was 262 passed, 1 failed in 74.80s.
+- Remaining outside this phase: feature-driven terrain recompute, NumPy, wheel verification, and UEFN verification.
+
 ## Phase 22 stage 3 — 2026-11-29
 
 - Done: added local `terrain_edit` raise/lower/flatten operations, sparse heightmap patch history, auto-grounding, bounded collision repair, feature move/resize, dry-run planning, and cache/index consistency coverage.

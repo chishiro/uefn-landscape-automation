@@ -65,3 +65,10 @@ UEFN.
 Anything not checked in UEFN is not verified. Offline tests and reports show
 only offline behavior; UEFN editor import, visual appearance, collision, and
 runtime behavior remain human checks.
+# Batch edits
+
+Use `batch-edit` for atomic object, feature, and terrain changes; use the persisted undo/redo commands and inspect `recovered`, `unresolved_constraints`, and `terrain_effect` in the JSON result. See [BATCH_EDIT.md](BATCH_EDIT.md).
+## Batch edit
+
+Use `docs/BATCH_EDIT.md` for schema-versioned transactional edits, dry runs, revision checks, terrain repair, undo, and redo. Use `batch-edit`, `batch-edit-undo`, and `batch-edit-redo` only against offline build directories and inspect rejected results before retrying.
+

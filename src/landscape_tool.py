@@ -801,9 +801,10 @@ def main(argv=None) -> int:
     batch_edit.add_argument("--build-dir", required=True)
     batch_edit.add_argument("--request", required=True)
     batch_edit.add_argument("--dry-run", action="store_true")
-    for history_command in ("batch-edit-undo", "batch-edit-redo"):
-        history_parser = commands.add_parser(history_command)
-        history_parser.add_argument("--build-dir", required=True)
+    batch_edit_undo = commands.add_parser("batch-edit-undo")
+    batch_edit_undo.add_argument("--build-dir", required=True)
+    batch_edit_redo = commands.add_parser("batch-edit-redo")
+    batch_edit_redo.add_argument("--build-dir", required=True)
     presets = commands.add_parser("presets", help="List available synthetic configuration presets")
     terrain = commands.add_parser("generate-terrain", help="Generate a seeded parametric terrain PNG")
     terrain.add_argument("--terrain-config", required=True, help="Terrain JSON config")
