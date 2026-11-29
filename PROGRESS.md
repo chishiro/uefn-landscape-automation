@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 20 agent output benchmark and skills guide — 2026-11-29
+
+- Added `scripts/benchmark_agent_output.py` and recorded the one-run results in `docs/benchmarks/phase20_agent_output.md` on `Windows-10-10.0.26300-SP0`. The cases were query `get_height`, `get_objects_in_bounds` with limit 50, `get_region_summary`, each in default and compact form, plus `validate-world-edit`. Output sizes were 40/37, 3835/3431, 134/123 bytes (default/compact), and 3688 bytes for validation; approximate token counts were character count divided by four. Best-of-three timings are recorded in the benchmark table.
+- Added the under-150-line `docs/AGENT_SKILLS.md` guide and a regression test that checks documented CLI commands against the parser subcommands and rejects URLs. Final result: `204 passed`.
+- Token and speed benchmarks remain partially done: only output-size measurement was completed; no real tokenizer or speed comparison across versions was run.
+- Incremental update/cache, spatial index, batch edit API, and CLI/API efficiency remain open because each changes behavior and needs an explicit design decision recorded in ROADMAP before implementation; this incremental update intentionally records the measurement and guide without choosing those designs.
+
 ## Phase 20 compact JSON and validation baseline — 2026-11-29
 
 - Added the opt-in `query --compact` JSON output while preserving the default output byte-for-byte; added one regression test. Final result: `203 passed`.
