@@ -1,5 +1,12 @@
 # Progress log
 
+## Phase 23 S8 probe counters — 2026-11-29
+
+- S8 65x65 printed row: `{"scenario":"S8","grid":"65x65","seconds_median":9.652071299991803,"seconds_best":8.783659599997918,"visited_cells":4225,"evaluated_cells":4225,"written_cells":4225,"written_cells_base_terrain":4225,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}`.
+- S8 257x257 printed row: `{"scenario":"S8","grid":"257x257","seconds_median":8.154380199994193,"seconds_best":7.177326700009871,"visited_cells":66049,"evaluated_cells":66049,"written_cells":66049,"written_cells_base_terrain":66049,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":128,"peak_memory_bytes":"stated only at 65x65","write_bytes":423394,"history_bytes":0}`.
+- Counts are per-run in-process `build_world` probe counts; `written_cells` includes `heightmap.png` writes only, and `written_cells_base_terrain` reports `base_terrain.png` writes. The earlier rows were totals over five repeats and two writes and are superseded.
+- Full suite: `python -m pytest -p no:cacheprovider` — `331 passed in 315.53s (0:05:15)`.
+
 ## Phase 23 measurement readout — 2026-11-29
 
 - Benchmark columns: `visited_cells` and `evaluated_cells` are measured for S1–S6; S7 is `not_applicable` for both because the refusal path writes no heightmap cells; S8 is `not_instrumented` for both because the build path returns no batch stats. `written_cells` is measured for S1–S6, `not_applicable` for S7, and `not_instrumented` for S8. Validation calls are 2 for S1–S6 and S8, and 0 for S7.

@@ -148,14 +148,40 @@ def measure_scenario(scenario: str, size: int) -> dict:
             rows.append({"scenario": scenario, "grid": f"{size}x{size}", "seconds_median": statistics.median(v["seconds"] for v in values), "seconds_best": min(v["seconds"] for v in values), "visited_cells": "not_applicable" if scenario == "S7" else probe_result.get("visited_cells", "not_instrumented"), "evaluated_cells": "not_applicable" if scenario == "S7" else probe_result.get("regenerated_cells", "not_instrumented"), "written_cells": values[0].get("written_cells", "not_instrumented"), "validate_world_calls": values[0]["validate_world_calls"], "cli_invocations": 1, "stdout_bytes": values[0]["stdout_bytes"], "peak_memory_bytes": values[0]["peak_memory_bytes"] if size == 65 else "stated only at 65x65", "write_bytes": values[0]["write_bytes"], "history_bytes": (build / "history.json").stat().st_size if (build / "history.json").exists() else 0})
         else:
             cfg = temp / f"S8-{size}.json"; cfg.write_text(json.dumps(config(size)), encoding="utf-8"); outdir = temp / f"S8-out-{size}"
-            vals = []; original = __import__("world_build").validate_world; calls = [0]
-            __import__("world_build").validate_world = lambda *a, **k: (calls.__setitem__(0, calls[0] + 1) or original(*a, **k))
-            for _ in range(5):
-                probe_dir = temp / f"S8-probe-{size}-{time.time_ns()}"
-                build_world(config(size), probe_dir)
-                target = temp / f"S8-{size}-{time.time_ns()}"; started = time.perf_counter(); out = subprocess.run([sys.executable, str(SRC / "landscape_tool.py"), "build-world", "--world-config", str(cfg), "--output-dir", str(target)], capture_output=True, check=False); vals.append(time.perf_counter() - started); assert out.returncode == 0
-            rows.append({"scenario": "S8", "grid": f"{size}x{size}", "seconds_median": statistics.median(vals), "seconds_best": min(vals), "visited_cells": "not_instrumented", "evaluated_cells": "not_instrumented", "written_cells": "not_instrumented", "validate_world_calls": calls[0] // 5, "cli_invocations": 1, "stdout_bytes": len(out.stdout), "peak_memory_bytes": "stated only at 65x65", "write_bytes": sizes(target), "history_bytes": 0})
-            __import__("world_build").validate_world = original
+            vals = []; world_build_module = __import__("world_build"); original_validate = world_build_module.validate_world
+            original_generate = world_build_module.generate_heightmap; original_write = world_build_module.write_heightmap
+            calls = [0]; evaluated = [0]; visited = [0]; written = [0]; written_base_terrain = [0]
+            world_build_module.validate_world = lambda *a, **k: (calls.__setitem__(0, calls[0] + 1) or original_validate(*a, **k))
+
+            def probe_generate(*args, **kwargs):
+                result = original_generate(*args, **kwargs)
+                cells = sum(len(row) for row in result)
+                evaluated[0] += cells; visited[0] += cells
+                return result
+
+            def probe_write(path, samples):
+                count = sum(len(row) for row in samples)
+                if Path(path).name == "base_terrain.png":
+                    written_base_terrain[0] += count
+                elif Path(path).name == "heightmap.png":
+                    written[0] += count
+                return original_write(path, samples)
+
+            world_build_module.generate_heightmap = probe_generate
+            world_build_module.write_heightmap = probe_write
+            try:
+                for _ in range(5):
+                    calls[0] = 0; evaluated[0] = 0; visited[0] = 0; written[0] = 0; written_base_terrain[0] = 0
+                    probe_dir = temp / f"S8-probe-{size}-{time.time_ns()}"
+                    build_world(config(size), probe_dir)
+                    last_calls = calls[0]; last_evaluated = evaluated[0]; last_visited = visited[0]
+                    last_written = written[0]; last_written_base_terrain = written_base_terrain[0]
+                    target = temp / f"S8-{size}-{time.time_ns()}"; started = time.perf_counter(); out = subprocess.run([sys.executable, str(SRC / "landscape_tool.py"), "build-world", "--world-config", str(cfg), "--output-dir", str(target)], capture_output=True, check=False); vals.append(time.perf_counter() - started); assert out.returncode == 0
+            finally:
+                world_build_module.validate_world = original_validate
+                world_build_module.generate_heightmap = original_generate
+                world_build_module.write_heightmap = original_write
+            rows.append({"scenario": "S8", "grid": f"{size}x{size}", "seconds_median": statistics.median(vals), "seconds_best": min(vals), "visited_cells": last_visited, "evaluated_cells": last_evaluated, "written_cells": last_written, "written_cells_base_terrain": last_written_base_terrain, "validate_world_calls": last_calls, "cli_invocations": 1, "stdout_bytes": len(out.stdout), "peak_memory_bytes": "stated only at 65x65", "write_bytes": sizes(target), "history_bytes": 0})
     return rows[0]
 
 
