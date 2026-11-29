@@ -995,7 +995,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
