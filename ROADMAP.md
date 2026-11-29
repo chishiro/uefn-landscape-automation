@@ -144,14 +144,13 @@ Transactional batch edit API.
 1. Done — stage 1 transaction core for object and feature operations, dry-run, revision checks, rollback, and CLI (`tests/test_batch_edit_core.py`; `tests/test_batch_edit_cli.py`).
 2. Done — undo/redo, persisted history, and request_id idempotency (`tests/test_batch_undo_redo.py`; `tests/test_batch_undo_cli.py`).
 3. Done — terrain edits, auto-grounding, bounded repair, feature move/resize, patch history, cache/index consistency (`tests/test_batch_terrain.py`).
-4. Done — crash recovery, neighbour-change rejection, benchmark script/documentation, API documentation, and readable batch-edit implementation (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Limits remain: no feature-driven terrain recompute, NumPy, wheel verification, or UEFN verification.
+4. Done — crash recovery, neighbour-change rejection, benchmark script/documentation, API documentation, and readable batch-edit implementation (`tests/test_batch_recovery.py`, `tests/test_batch_docs.py`, `scripts/benchmark_batch_edit.py`). Limits remain: NumPy, wheel verification, and UEFN verification.
 
 Current limits:
 
-- `feature_move` and `feature_resize` change `features.json` only; the heightmap is not regenerated. A batch containing feature changes reports `terrain_effect="requires_rebuild"`. This result is not a complete world edit and must not be read as success of the full edit.
-- The exported or preview heightmap after such a batch does not reflect the latest feature settings. Do not export a stale terrain as if it matched the current features.
-- The benchmark does not count `validate_world` calls (recorded as not instrumented).
-- The residual neighbour risk is now rejected with `neighbour_changed` (stage 4).
+- Feature regeneration is bounded to the affected region and repositioning is bounded; unsupported cases use full regeneration as the reference.
+- Neighbours outside the edit area are rejected with `neighbour_changed`.
+- The Phase 22-5 benchmark counts `validate_world` calls; the older batch-edit benchmark remains uninstrumented.
 
 ## Phase 22-5 (first stage of Phase 23): integrated feature edit transaction
 
@@ -159,7 +158,7 @@ Goal: one transaction that combines feature changes, terrain regeneration from t
 
 1. Done — stage 1 feature regeneration core and bounded local regeneration (`tests/test_feature_regeneration.py`).
 2. Done — stage 2: repositioning of objects, submersion, revalidation, export staleness guard, journal recovery for regeneration, undo/redo of regenerated terrain (`tests/test_phase225_repositioning.py`, `tests/test_feature_regeneration.py`, `tests/test_batch_recovery.py`, `tests/test_batch_undo_redo.py`).
-3. Open — stage 3: benchmark, README images, docs.
+3. Done — stage 3: measured benchmark, README images, and documentation for the offline scope.
 
 Required rules:
 
@@ -167,7 +166,7 @@ Required rules:
 - No stale terrain is exported as matching the latest features.
 - Undo/Redo covers the regenerated terrain via the same patch mechanism.
 
-NumPy, wheel verification, 4096 re-measurement and UEFN checks stay in their own entries.
+Remaining limits: no UEFN verification, no NumPy path, and feature regeneration remains the full reference for unsupported cases. Wheel verification and 4096 re-measurement stay in their own entries.
 
 ## Phase 23: NumPy-independent speed-up
 
