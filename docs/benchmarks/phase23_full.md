@@ -44,8 +44,8 @@ runner returned.
 {"scenario":"S6","grid":"257x257","seconds_median":1.1162824000057299,"seconds_best":0.8933174999983748,"visited_cells":882,"evaluated_cells":506,"written_cells":241,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":52,"peak_memory_bytes":"stated only at 65x65","write_bytes":350255,"history_bytes":0}
 {"scenario":"S7","grid":"65x65","seconds_median":1.0251897999987705,"seconds_best":1.017873699995107,"visited_cells":"not_applicable","evaluated_cells":"not_applicable","written_cells":"not_applicable","validate_world_calls":0,"cli_invocations":1,"stdout_bytes":43,"peak_memory_bytes":0,"write_bytes":0,"history_bytes":0}
 {"scenario":"S7","grid":"257x257","seconds_median":1.1572811000078218,"seconds_best":1.009463099995628,"visited_cells":"not_applicable","evaluated_cells":"not_applicable","written_cells":"not_applicable","validate_world_calls":0,"cli_invocations":1,"stdout_bytes":43,"peak_memory_bytes":"stated only at 65x65","write_bytes":0,"history_bytes":0}
-{"scenario":"S8","grid":"65x65","seconds_median":9.757244100008393,"seconds_best":8.663056799996411,"visited_cells":"not_instrumented","evaluated_cells":"not_instrumented","written_cells":"not_instrumented","validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}
-{"scenario":"S8","grid":"257x257","seconds_median":7.92745260000811,"seconds_best":7.105191199996625,"visited_cells":"not_instrumented","evaluated_cells":"not_instrumented","written_cells":"not_instrumented","validate_world_calls":2,"cli_invocations":1,"stdout_bytes":128,"peak_memory_bytes":"stated only at 65x65","write_bytes":423394,"history_bytes":0}
+{"scenario":"S8","grid":"65x65","seconds_median":9.652071299991803,"seconds_best":8.783659599997918,"visited_cells":4225,"evaluated_cells":4225,"written_cells":4225,"written_cells_base_terrain":4225,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":127,"peak_memory_bytes":"stated only at 65x65","write_bytes":167745,"history_bytes":0}
+{"scenario":"S8","grid":"257x257","seconds_median":8.154380199994193,"seconds_best":7.177326700009871,"visited_cells":66049,"evaluated_cells":66049,"written_cells":66049,"written_cells_base_terrain":66049,"validate_world_calls":2,"cli_invocations":1,"stdout_bytes":128,"peak_memory_bytes":"stated only at 65x65","write_bytes":423394,"history_bytes":0}
 ```
 
 ## Scenario table
@@ -66,14 +66,14 @@ runner returned.
 | S6 | 257x257 | 1.1162824000057299 | 0.8933174999983748 | 882 | 506 | 241 | 2 |
 | S7 | 65x65 | 1.0251897999987705 | 1.017873699995107 | not_applicable | not_applicable | not_applicable | 0 |
 | S7 | 257x257 | 1.1572811000078218 | 1.009463099995628 | not_applicable | not_applicable | not_applicable | 0 |
-| S8 | 65x65 | 9.757244100008393 | 8.663056799996411 | not_instrumented | not_instrumented | not_instrumented | 2 |
-| S8 | 257x257 | 7.92745260000811 | 7.105191199996625 | not_instrumented | not_instrumented | not_instrumented | 2 |
+| S8 | 65x65 | 9.652071299991803 | 8.783659599997918 | 4225 | 4225 | 4225 | 2 |
+| S8 | 257x257 | 8.154380199994193 | 7.177326700009871 | 66049 | 66049 | 66049 | 2 |
 
 ## Limits
 
-- `written_cells` is instrumented for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 is `not_instrumented` because the build path returns no batch stats.
-- `visited_cells` and `evaluated_cells` are measured for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 is `not_instrumented` because the build path returns no batch stats.
-- `validate_world_calls` is 2 for S1, S2, S3, S4, S5, and S6 at both sizes, 0 for S7, and 2 for S8; this measures the in-process batch probe where applicable, while S7 is an export refusal path.
+- `written_cells` is instrumented for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run counts, with `heightmap.png` writes only in `written_cells` and `base_terrain.png` writes in `written_cells_base_terrain`.
+- `visited_cells` and `evaluated_cells` are measured for S1 through S6; S7 is `not_applicable` because the refusal path writes no heightmap cells; S8 reports per-run counts from the in-process `build_world` probe.
+- `validate_world_calls` is 2 for S1, S2, S3, S4, S5, and S6 at both sizes, 0 for S7, and 2 for S8; this measures one in-process build-world run where applicable, while S7 is an export refusal path.
 - `peak_memory_bytes` for every 257x257 row is stated only at 65x65; S7 reports zero on its refusal path.
 - The command `python scripts/benchmark_phase23_full.py --legacy-history` printed `{"history_measurement":{"current_commit":"452ea58","current_bytes":246208,"legacy_commit":"6b90500","legacy_bytes":258892}}`. This is a real run of the old code at commit `6b90500` and the current code at `452ea58` on the scenario that the script defines; the difference is about 5 percent. This differs from the earlier computed figure of 16658 versus 76238 bytes in `docs/benchmarks/phase23_history.md`, which compared against a computed old size on a different scenario. The two results are not reconciled here.
 - No scenario command failed or was unfinished.
