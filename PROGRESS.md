@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 20 spatial grid nearest search — 2026-11-29
+
+- Added position-cell indexing and square-ring nearest-object search with distance-based stopping, preserving original-list tie-breaking and kind filtering. Bounds queries continue to use the bounds-cell index, including records whose bounds straddle cells.
+- Benchmark best-of-three results (linear/grid seconds) for 200 bounds queries followed by 200 nearest-object queries: 500 objects `2.483546800009208`/`0.12124849999963772`; 2000 `10.9743032999977`/`0.39100499999767635`; 5000 `25.463489900008426`/`0.9074928000045475`. These combined timings do not isolate either operation.
+- Full-suite result: `python -m pytest -p no:cacheprovider` — `209 passed in 289.28s (0:04:49)`.
+
 ## Phase 20 spatial grid and batch query — 2026-11-29
 
 - Added the 500 cm object XY spatial grid and opt-in `query --batch-file` API; defaults and function signatures remain unchanged.
