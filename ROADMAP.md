@@ -108,8 +108,8 @@ Phase 20 carries forward the unfinished performance work from Phase 12 and the e
 - Incremental update and cache.
 - Spatial index optimisation.
 - CLI and Python API efficiency.
-- Concise structured JSON (carried over from Phase 18).
+- Concise structured JSON (carried over from Phase 18) — compact `query --compact` option done; 203 tests passing.
 - Batch edit API.
 - Agent Skills.
-- Token and speed benchmarks.
+- Token and speed benchmarks — validation scaling baseline recorded in `docs/benchmarks/phase20_validation.md`; 203 tests passing.
 - Wheel build and clean-environment install verification (carried over from Phase 14/18).

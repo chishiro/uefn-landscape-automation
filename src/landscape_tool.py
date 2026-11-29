@@ -822,7 +822,7 @@ def main(argv=None) -> int:
     edit_sub.add_parser("undo"); edit_sub.add_parser("redo"); edit_sub.add_parser("show")
     query = commands.add_parser("query")
     query.add_argument("--build-dir", required=True); query.add_argument("--op", required=True)
-    query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100)
+    query.add_argument("--x-cm", type=float); query.add_argument("--y-cm", type=float); query.add_argument("--bounds"); query.add_argument("--kind"); query.add_argument("--limit", type=int, default=100); query.add_argument("--compact", action="store_true", help="Print compact JSON")
     export = commands.add_parser("export-uefn"); export.add_argument("--build-dir", required=True); export.add_argument("--package-dir", required=True)
     verify = commands.add_parser("verify-uefn"); verify.add_argument("--package-dir", required=True)
     static = commands.add_parser("validate-uefn-static"); static.add_argument("--package-dir", required=True)
@@ -939,7 +939,11 @@ def main(argv=None) -> int:
             elif args.op == "find_nearest_object": result = op(world, args.x_cm, args.y_cm, args.kind)
             elif args.op in ("get_objects_in_bounds", "get_region_summary"): result = op(world, [float(x) for x in args.bounds.split(",")], **({"limit": args.limit} if args.op == "get_objects_in_bounds" else {}))
             else: raise ValueError("query operation requires dedicated arguments")
-            print(json.dumps(result)); return 1 if "error" in result else 0
+            if args.compact:
+                print(json.dumps(result, separators=(",", ":")))
+            else:
+                print(json.dumps(result))
+            return 1 if "error" in result else 0
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
