@@ -88,6 +88,11 @@ def validate_package_static(package_dir):
             _finding(findings, "error", "required_file", f"missing required file: {name}")
         elif _sha256(path) != expected.get("sha256") or path.stat().st_size != expected.get("size"):
             _finding(findings, "error", "file_integrity", f"manifest mismatch: {name}")
+    for name, expected in files.items():
+        path = package / name
+        if not path.is_file(): _finding(findings, "error", "file_integrity", f"missing listed file: {name}")
+        elif _sha256(path) != expected.get("sha256") or path.stat().st_size != expected.get("size"):
+            _finding(findings, "error", "file_integrity", f"manifest mismatch: {name}")
     report = {}
     try:
         report = json.loads((package / "report.json").read_text(encoding="utf-8"))
@@ -133,7 +138,7 @@ def validate_package_static(package_dir):
                     _finding(findings, "error", "object_extent", f"object outside heightmap extent: {record.id}")
     except (OSError, ValueError, TypeError, KeyError) as exc:
         _finding(findings, "error", "objects_world_record", str(exc))
-    for path in sorted(package.glob("*.obj")):
+    for path in sorted(package.rglob("*.obj")):
         _obj_findings(path, findings)
     settings_path = package / "landscape_settings.json"
     if settings_path.exists():

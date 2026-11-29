@@ -84,6 +84,26 @@ class SurfaceKind(str, Enum):
     WATER_BED = "water_bed"
 
 
+def footprint_world_geometry(position_cm, rotation_deg, scale, pivot_offset_cm,
+                             footprint_half_extent_cm):
+    """Map a local rectangular footprint to world space.
+
+    ``aabb_xy`` is the fast broad-phase bound.  Exact contact tests should use
+    ``corners_xy`` (or the corresponding rotated footprint), not the AABB.
+    """
+    x, y, z = (float(v) for v in position_cm)
+    px, py, pz = (float(v) for v in pivot_offset_cm)
+    sx, sy = float(scale[0]), float(scale[1])
+    hx, hy = float(footprint_half_extent_cm[0]) * sx, float(footprint_half_extent_cm[1]) * sy
+    angle = math.radians(float(rotation_deg[2])); c, s = math.cos(angle), math.sin(angle)
+    center = (x + px, y + py, z + pz)
+    corners = tuple((center[0] + dx * c - dy * s, center[1] + dx * s + dy * c)
+                    for dx in (-hx, hx) for dy in (-hy, hy))
+    xs, ys = zip(*corners)
+    return {"center_cm": center, "half_extents_cm": (abs(hx * c) + abs(hy * s), abs(hx * s) + abs(hy * c)),
+            "corners_xy": corners, "aabb_xy": (min(xs), min(ys), max(xs), max(ys))}
+
+
 @dataclass(frozen=True)
 class ObjectRecord:
     id: str
@@ -131,17 +151,8 @@ class ObjectRecord:
         object.__setattr__(self, "depends_on", dependencies)
 
     def bounds_xy(self) -> tuple[float, float, float, float]:
-        x, y, _ = self.position_cm
-        x += self.pivot_offset_cm[0]
-        y += self.pivot_offset_cm[1]
-        hx, hy = (self.footprint_half_extent_cm[i] * self.scale[i] for i in range(2))
-        angle = math.radians(self.rotation_deg[2])
-        cos_a, sin_a = math.cos(angle), math.sin(angle)
-        corners = [(sx * hx, sy * hy) for sx in (-1, 1) for sy in (-1, 1)]
-        rotated = [(x + cx * cos_a - cy * sin_a, y + cx * sin_a + cy * cos_a)
-                   for cx, cy in corners]
-        xs, ys = zip(*rotated)
-        return min(xs), min(ys), max(xs), max(ys)
+        return footprint_world_geometry(self.position_cm, self.rotation_deg, self.scale,
+                                        self.pivot_offset_cm, self.footprint_half_extent_cm)["aabb_xy"]
 
 
 @dataclass

@@ -173,6 +173,8 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
         biomes_report = {"counts": counts, "thresholds": settings.get("elevation_bands", {}), "distance_no_water_value_m": 1e9}
         report["biomes"] = biomes_report
     if settlements_report is not None: report["settlements"] = settlements_report
+    if settlements_report is not None:
+        report["passed"] = report["passed"] and settlements_report["placed"] == settlements_report["requested"]
     roads_report = None
     if "roads" in config:
         heights_cm = [[transform["location_z_cm"] + (value - 32768) * transform["scale_xyz_cm"][2] / 128 for value in row] for row in samples]
@@ -182,6 +184,7 @@ def build_world(config: dict, output_dir: str | Path) -> dict:
                             "bridge_count": sum(len(item["bridges"]) for item in roads_report),
                             "unresolved_count": sum(len(item["unresolved"]) for item in roads_report),
                             "terrain_flattening_applied": False}
+        report["passed"] = report["passed"] and all(item["passed"] for item in roads_report)
     if water_report is not None: report["water"] = water_report
     if caves_report is not None:
         report["caves"] = caves_report
