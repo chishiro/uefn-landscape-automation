@@ -7,7 +7,7 @@ import sys
 def config(**extra):
     value = {"width": 17, "height": 17, "seed": 7, "terrain": {"type": "plains"},
              "transform": {"origin_xy_cm": [0, 0], "scale_xyz_cm": [100, 100, 100], "location_z_cm": 0},
-             "sea_level_sample": 30000, "placements": [], "spawn_points": [[8, 8]]}
+             "sea_level_sample": 30000, "placements": [], "spawn_points": [[8, 8]], "max_slope_deg": 90}
     value.update(extra)
     return value
 
@@ -36,7 +36,7 @@ def test_pipeline_cli_artifact_and_determinism(tmp_path):
 
 def test_invalid_spawn_is_reported(tmp_path):
     result, out = run(tmp_path, config(spawn_points=[[999, 999]]))
-    assert result.returncode == 0
+    assert result.returncode != 0
     assert json.loads((out / "pipeline.json").read_text())["steps"]["spawn"]["status"] == "fail"
 
 
