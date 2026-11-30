@@ -91,7 +91,9 @@ def incremental() -> str:
             body.append(text(190, y, label, size=15, fill=MUTED))
             bar_y = y + 7
             body.append(f'<rect x="190" y="{bar_y}" width="600" height="22" rx="4" fill="#e2e8f2"/><rect x="190" y="{bar_y}" width="{width}" height="22" rx="4" fill="{color}"/>')
-            body.append(text(820, y, value, size=15, fill=TEXT))
+            value_x = 190 + width + 12
+            value_y = bar_y + 22 / 2 + 0.35 * 15
+            body.append(text(value_x, value_y, value, size=15, fill=TEXT))
             y += 57
         y += 10
     body.append(text(40, 410, "Source: docs/benchmarks/phase225_regeneration.md. One machine; synthetic fixture.", size=15, fill=MUTED))
