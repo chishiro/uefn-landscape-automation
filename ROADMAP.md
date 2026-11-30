@@ -80,6 +80,14 @@ Execute in this order: **Phase 25-2 → Phase 29 → Phase 25 → Phase 26 → P
 
 See [PROGRESS.md](PROGRESS.md).
 
+## Phase 34: Release readiness
+
+- Planned — stage A: safety validation and rejection boundaries; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Planned — stage B: integrated artifact output and shared world state; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Planned — stage C: CLI, Agent API, skills, and preview usability; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Planned — stage D: benchmark, wheel, and CI verification; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Planned — stage E: offline release-candidate regression and documentation closeout; see [docs/specs/phase34.md](docs/specs/phase34.md).
+
 Phase 11 is complete offline. UEFN editor verification is deferred to the user; Water Tools and MCP are excluded from required criteria.
 
 ## Deferred
