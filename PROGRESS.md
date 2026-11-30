@@ -14,6 +14,12 @@
 - Full suite: `365 passed, 13 skipped in 80.32s (0:01:20)`; 0 failed.
 - Visual rendering not verified here.
 
+## Phase 24 open defects — 2026-11-30
+
+- Fixed SciPy spacing validation and NumPy Value Noise/FBM large-integer seed masking; added `tests/test_phase24_open_defects.py`.
+- Targeted tests: `7 passed, 2 skipped`; full suite: `372 passed, 15 skipped in 77.29s (0:01:17)`; 0 failed.
+- Local Python-level checks pass. NumPy and SciPy paths are not verified locally and remain CI-pending; no tolerances were changed.
+
 ## Phase 24 final record
 
 - Status: Phase 24 closed with items listed below. Items not verified are stated as such.

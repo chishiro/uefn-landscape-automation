@@ -101,6 +101,7 @@ def fbm_grid(width, height, seed, octaves, lacunarity, gain, scale, backend="pyt
 
 
 def _value_noise_numpy(x, y, seed, numpy):
+    seed &= 0xFFFFFFFF
     x0 = numpy.floor(x).astype(numpy.int64)
     y0 = numpy.floor(y).astype(numpy.int64)
     tx = x - x0

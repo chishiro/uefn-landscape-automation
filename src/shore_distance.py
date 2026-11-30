@@ -28,6 +28,9 @@ def select_backend(requested: str) -> str:
 def euclidean_distance_to_land_scipy(land: list[list[bool]], cell_spacing_x: float,
                                      cell_spacing_y: float) -> list[list[float]]:
     """SciPy distance transform with the same pixel-centre semantics as reference."""
+    if (not math.isfinite(cell_spacing_x) or cell_spacing_x <= 0 or
+            not math.isfinite(cell_spacing_y) or cell_spacing_y <= 0):
+        raise ValueError("Pixel spacing must be a positive finite number")
     height = len(land)
     width = len(land[0]) if height else 0
     if width < 2 or height < 2 or any(len(row) != width for row in land):
