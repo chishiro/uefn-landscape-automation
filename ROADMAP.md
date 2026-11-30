@@ -85,19 +85,19 @@ See [PROGRESS.md](PROGRESS.md).
 - Stage A: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
 - Stage B: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
 - Stage C: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
-- Stage D: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- Stage D: CI verified (PR #150); see [docs/stage-labels.md](docs/stage-labels.md).
 - Stage E: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
 
 ## Phase 35: release follow-up
 
-- A: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- B: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- C: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- D: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- E: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- F: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- G: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
-- H: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- A: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- B: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- C: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- D: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- E: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- F: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- G: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
+- H: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
 
 Deferred real-machine items are UEFN editor verification, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
 
@@ -286,11 +286,11 @@ Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_bu
 
 ## Phase 35: Intelligent world authoring
 
-- Planned — A. World Diff and Audit; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — B. Terrain Suitability; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — C. Terrain Seam Validation; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — D. Seed Search; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — E. World Health Check; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — F. Asset Replacement; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — G. Incremental PCG; see [docs/specs/phase35.md](docs/specs/phase35.md).
-- Planned — H. Integration; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — A. World Diff and Audit (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — B. Terrain Suitability (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — C. Terrain Seam Validation (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — D. Seed Search (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — E. World Health Check (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — F. Asset Replacement (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — G. Incremental PCG (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+- CI verified — H. Integration (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
