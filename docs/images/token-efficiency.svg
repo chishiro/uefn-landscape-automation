@@ -3,7 +3,7 @@
 <text x="40" y="42" fill="#174a8b" font-family="sans-serif" font-size="20">Measured agent-output efficiency</text>
 <text x="40" y="85" fill="#174a8b" font-family="sans-serif" font-size="17">Repeated source reading and many commands</text>
 <text x="500" y="85" fill="#174a8b" font-family="sans-serif" font-size="17">Compact commands and batch edits</text>
-<path d="M430 65v190M470 65v190" stroke="#9bb1c9" stroke-width="2"/>
+<path d="M450 65v190" stroke="#9bb1c9" stroke-width="2"/>
 <text x="40" y="130" fill="#333" font-family="sans-serif" font-size="15">JSON query outputs: 40 / 3835 / 134 bytes</text>
 <text x="500" y="130" fill="#333" font-family="sans-serif" font-size="15">JSON query outputs: 37 / 3431 / 123 bytes</text>
 <text x="40" y="175" fill="#333" font-family="sans-serif" font-size="15">CLI invocations: 10 separate calls</text>
