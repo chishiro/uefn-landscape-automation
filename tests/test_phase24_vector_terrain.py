@@ -17,6 +17,10 @@ def _heights(size):
              for c in range(size)] for r in range(size)]
 
 
+def _flat_floats(grid):
+    return [float(value) for row in grid for value in row]
+
+
 def test_python_height_matches_reference_on_65x65():
     samples = _samples(65)
     expected = [[sample_to_cm(value, 125.0, 400.0) for value in row]
@@ -35,7 +39,7 @@ def test_numpy_height_matches_python_including_boundaries(size):
     samples = _samples(size)
     python = height_cm_grid(samples, 125.0, 400.0, "python")
     vector = height_cm_grid(samples, 125.0, 400.0, "numpy")
-    assert vector == pytest.approx(python, abs=1e-9)
+    assert _flat_floats(vector) == pytest.approx(_flat_floats(python), abs=1e-9)
 
 
 @pytest.mark.parametrize("size", [65, 257])
@@ -44,7 +48,7 @@ def test_numpy_slope_matches_python_including_boundaries(size):
     heights = _heights(size)
     python = slope_degrees_grid(heights, (100.0, 125.0), "python")
     vector = slope_degrees_grid(heights, (100.0, 125.0), "numpy")
-    assert vector == pytest.approx(python, abs=1e-6)
+    assert _flat_floats(vector) == pytest.approx(_flat_floats(python), abs=1e-6)
 
 
 def test_explicit_numpy_without_numpy_raises_runtime_error(monkeypatch):
