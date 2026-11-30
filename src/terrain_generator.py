@@ -103,7 +103,8 @@ def _generate_cell(x, y, seed, terrain, effective):
     return max(0, min(65535, int(round(sample))))
 
 
-def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_start: int, row_stop: int):
+def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_start: int, row_stop: int,
+                  noise_backend: str = "python"):
     _validate_generation(width, height, seed, terrain)
     if not isinstance(row_start, int) or not isinstance(row_stop, int) or not 0 <= row_start <= row_stop <= height:
         raise ValueError("row range must be within image height")
@@ -114,20 +115,49 @@ def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_
     frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
     width_scale = 1.0 / (width - 1)
     height_scale = 1.0 / (height - 1)
+    # The NumPy grid helpers currently accept one scalar coordinate scale.
+    # The reference uses independent normalized X/Y scales, so routing is
+    # exact only for square grids and ordinary FBM terrains.  Cliffs and
+    # desert intentionally remain on the reference path (see task report).
+    routed = (noise_backend == "numpy" and width == height
+              and terrain not in {"cliffs", "desert", "volcano", "archipelago"})
+    noise_grid = None
+    if routed:
+        from backend import fbm_grid
+        noise_grid = fbm_grid(width, height, seed, octaves, 2.0, 0.5,
+                              frequency / (width - 1), backend="numpy")
     result = []
     for row in range(row_start, row_stop):
         y = row * height_scale
-        output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective) for column in range(width)]
+        if noise_grid is None:
+            output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective) for column in range(width)]
+        else:
+            output_row = []
+            for column in range(width):
+                x = column * width_scale
+                noise = noise_grid[row][column]
+                sample = base + noise * relief
+                if terrain == "valley":
+                    sample = base + (abs(noise) * 2.0 - 1.0) * relief
+                elif terrain == "island":
+                    radius = float(effective["island_radius_fraction"])
+                    distance = math.hypot(x - .5, y - .5) / math.sqrt(.5 ** 2 + .5 ** 2)
+                    falloff = max(0.0, 1.0 - distance / radius)
+                    sea = float(effective.get("sea_level_sample", 22000))
+                    sample = sea - relief * .25 + (base - sea + noise * relief) * falloff
+                elif terrain == "coast":
+                    sample = base + noise * relief + x * float(effective["land_ramp_samples"])
+                output_row.append(max(0, min(65535, int(round(sample)))))
         result.append(output_row)
     return result
 
 
-def generate_heightmap(width, height, seed, terrain, params=None):
-    return generate_rows(width, height, seed, terrain, params, 0, height)
+def generate_heightmap(width, height, seed, terrain, params=None, noise_backend="python"):
+    return generate_rows(width, height, seed, terrain, params, 0, height, noise_backend)
 
 
-def tile_rows(width, height, seed, terrain, params, tile_height):
+def tile_rows(width, height, seed, terrain, params, tile_height, noise_backend="python"):
     if not isinstance(tile_height, int) or tile_height < 1:
         raise ValueError("tile_height must be a positive integer")
     for row_start in range(0, height, tile_height):
-        yield generate_rows(width, height, seed, terrain, params, row_start, min(height, row_start + tile_height))
+        yield generate_rows(width, height, seed, terrain, params, row_start, min(height, row_start + tile_height), noise_backend)
