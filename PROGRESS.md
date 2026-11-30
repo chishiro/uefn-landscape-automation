@@ -1,5 +1,14 @@
 # Progress log
 
+## Phase 24 stages B and C
+
+- Added optional backend selection (`auto`/`python`/`numpy`) and the `fast` extra (`numpy`, `scipy`); NumPy/SciPy remain optional.
+- Added an optimized pure-Python coast-distance transform with exact reference-equality tests, plus the measured benchmark script and report.
+- Measured benchmark (two runs): 257x257 reference 1.290843700 s / 1.633427800 s / 4,284,452 bytes; optimized 1.275850000 s / 1.529938800 s / 4,259,236 bytes. 513x513 reference 6.685675300 s / 8.062725900 s / 16,958,876 bytes; optimized 8.539486700 s / 7.513798700 s / 16,921,800 bytes. The optimized version is equal in result (exact reference equality) and not measurably faster on this machine; the difference between runs is larger than any gain.
+- Full suite: `python -m pytest -p no:cacheprovider` — `354 passed in 107.78s (0:01:47)`.
+- External reference (not verified here): at 513x513, SciPy reported 0.1821 s pure Python and 0.0180 s SciPy, about 37 times smaller than the measured pure-Python reference here (6.7–8.1 s). The cause is unknown and was not investigated in this phase; no SciPy speedup is claimed.
+- NumPy and SciPy backends are not installed and not verified; stage D (vectorization) is not started. A follow-up is needed to find a real speedup.
+
 ## Phase 24 stage A: correctness
 
 - Spec: `docs/specs/phase24.md`; regression tests: `tests/test_phase24_regressions.py` (5 tests).

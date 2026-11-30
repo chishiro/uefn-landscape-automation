@@ -9,6 +9,10 @@ description = "Offline, configuration-driven UEFN landscape heightmap generation
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = "BSD-2-Clause"
+dependencies = []
+
+[project.optional-dependencies]
+fast = ["numpy", "scipy"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -23,4 +27,4 @@ uefn-landscape = "landscape_tool:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["agent_api", "batch_edit", "batch_terrain", "biomes", "caves", "config_roundtrip", "constraints", "coords", "correction", "edit_writeback", "erosion", "feature_history", "feature_regen", "feature_writeback", "features", "fit", "foundations", "generate_landscape_v5", "height_edits", "heightmap_png", "history", "hydrology", "incremental", "landscape_api_probe", "landscape_tool", "mesh3d", "placement", "preview3d", "revalidate", "roads", "settlements", "shore_distance", "spatial_grid", "surface_query", "surface_registry", "terrain_generator", "uefn_checklist", "uefn_export", "uefn_static", "waterfalls", "weightmap", "world_build", "world_model"]
+py-modules = ["agent_api", "backend", "batch_edit", "batch_terrain", "biomes", "caves", "config_roundtrip", "constraints", "coords", "correction", "edit_writeback", "erosion", "feature_history", "feature_regen", "feature_writeback", "features", "fit", "foundations", "generate_landscape_v5", "height_edits", "heightmap_png", "history", "hydrology", "incremental", "landscape_api_probe", "landscape_tool", "mesh3d", "placement", "preview3d", "revalidate", "roads", "settlements", "shore_distance", "spatial_grid", "surface_query", "surface_registry", "terrain_generator", "uefn_checklist", "uefn_export", "uefn_static", "waterfalls", "weightmap", "world_build", "world_model"]
