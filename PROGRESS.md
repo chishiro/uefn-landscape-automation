@@ -1,5 +1,15 @@
 # Progress log
 
+## Final records: Phase 25, 26, 27, 30, 31, 32 (merged)
+
+- PR #126 (Phase 25): agent operation table, `docs/specs/phase25.md`, and `src/agent_ops.py`; verified by CI runs with no skips where applicable.
+- PR #128 (Phase 26): terrain material masks, `docs/specs/phase26.md`, and `src/terrain_material.py`; verified by CI runs with no skips where applicable. UEFN material application deferred.
+- PR #131 (Phase 27): benchmark index, `scripts/build_benchmark_index.py`, and `docs/benchmarks/INDEX.md`; verified by CI runs with no skips where applicable.
+- PR #125 (Phase 30): gameplay checks, `docs/specs/phase30.md`, and `src/gameplay_checks.py`; verified by CI runs with no skips where applicable.
+- PR #129 (Phase 31): infrastructure plan and world sync diff, `docs/specs/phase31.md`, and `src/infra_plan.py`; verified by CI runs with no skips where applicable.
+- PR #130 (Phase 32): performance budget estimates, `docs/specs/phase32.md`, and `src/perf_budget.py`; verified by CI runs with no skips where applicable. UEFN runtime measurement deferred.
+- Local runs had NumPy absent. Deferred real-machine items: UEFN editor verification, UEFN material application, official MCP/PCG detection and validation, and UEFN runtime measurement.
+
 ## Incremental values aligned for comparison
 
 - `docs/images/incremental-measured.svg` now places full and changed-region time values in one column and cell-count values in one column, with changed-region values below their full-regeneration counterparts; measured text and bar scaling are unchanged.
