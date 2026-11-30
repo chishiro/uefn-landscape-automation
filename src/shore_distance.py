@@ -67,3 +67,25 @@ def euclidean_distance_to_land(land: list[list[bool]], step_x_m: float,
         for v in range(height):
             squared[v][u] = math.sqrt(column[v])
     return squared
+
+
+def euclidean_distance_to_land_fast(land: list[list[bool]], step_x_m: float,
+                                    step_y_m: float) -> list[list[float]]:
+    """Flattened two-pass transform, retaining the reference's arithmetic."""
+    height = len(land)
+    width = len(land[0]) if height else 0
+    if width < 2 or height < 2 or any(len(row) != width for row in land):
+        raise ValueError("Land mask must be rectangular and at least 2x2")
+    if not any(any(row) for row in land):
+        raise ValueError("No land pixels found above configured water cutoff")
+    horizontal = [0.0] * (height * width)
+    for r, row in enumerate(land):
+        start = r * width
+        horizontal[start:start + width] = squared_distance_1d(
+            [0.0 if cell else INF for cell in row], step_x_m)
+    out = [[0.0] * width for _ in range(height)]
+    for c in range(width):
+        column = squared_distance_1d([horizontal[r * width + c] for r in range(height)], step_y_m)
+        for r, value in enumerate(column):
+            out[r][c] = math.sqrt(value)
+    return out
