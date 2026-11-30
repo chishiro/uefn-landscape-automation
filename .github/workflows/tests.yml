@@ -31,3 +31,5 @@ jobs:
           python scripts/benchmark_phase24_distance.py
       - name: Smoke-test installed CLI
         run: uefn-landscape --help
+      - name: Wheel smoke test (Python 3.11)
+        run: UEFN_WHEEL_SMOKE=1 python -m pytest -p no:cacheprovider tests/test_wheel_smoke.py -q
