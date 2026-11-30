@@ -44,6 +44,8 @@ def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(
                    if before_by_id.get(feature_id) != after_by_id.get(feature_id)}
     changed = [before_by_id[feature_id] for feature_id in changed_ids if feature_id in before_by_id]
     changed += [after_by_id[feature_id] for feature_id in changed_ids if feature_id in after_by_id]
+    if tuple(feature.id for feature in feature_set_before) != tuple(feature.id for feature in feature_set_after):
+        return regenerate_full(base, feature_set_after, manual_edits, frame, unit_cm, transform, stats)
     if region is not None:
         boxes = [tuple(region)]
     else:
@@ -71,13 +73,24 @@ def regenerate_local(base, feature_set_before, feature_set_after, manual_edits=(
     rows, columns = len(base), len(base[0])
     row_min = max(0, math.floor(frame.world_to_local(0, min_y)[1])); row_max = min(rows-1, math.ceil(frame.world_to_local(0, max_y)[1]))
     col_min = max(0, math.floor(frame.world_to_local(min_x, 0)[0])); col_max = min(columns-1, math.ceil(frame.world_to_local(max_x, 0)[0]))
-    result = [list(row) for row in (previous if previous is not None else base)]
-    selected = FeatureSet(f for f in feature_set_after if _intersects(_feature_bounds(f), bounds))
+    result = [row[:] for row in previous]
     window = (row_min, row_max, col_min, col_max)
-    composed = apply_features(base, selected, frame, unit_cm, window=window, stats=stats)
+    order_changed = tuple(feature.id for feature in feature_set_before) != tuple(feature.id for feature in feature_set_after)
+    if order_changed:
+        composed = apply_features(base, feature_set_after, frame, unit_cm, stats=stats)
+    else:
+        local_frame = Frame((frame.origin_xy_cm[0] + col_min * frame.unit_cm,
+                             frame.origin_xy_cm[1] + row_min * frame.unit_cm), frame.unit_cm)
+        cropped = [row[col_min:col_max + 1] for row in base[row_min:row_max + 1]]
+        local_window = (0, len(cropped) - 1, 0, len(cropped[0]) - 1)
+        composed = apply_features(cropped, feature_set_after, local_frame, unit_cm,
+                                  window=local_window, stats=stats)
     for edit in manual_edits or ():
         if _intersects(_edit_bounds(edit), bounds):
-            composed, _ = apply_terrain_edit(composed, transform, frame, edit, window=window, stats=stats)
+            edit_frame, edit_window = (frame, window) if order_changed else (local_frame, local_window)
+            composed, _ = apply_terrain_edit(composed, transform, edit_frame, edit, window=edit_window, stats=stats)
+    if order_changed:
+        return composed
     for row in range(row_min, row_max+1):
-        for column in range(col_min, col_max+1): result[row][column] = composed[row][column]
+        for column in range(col_min, col_max+1): result[row][column] = composed[row-row_min][column-col_min]
     return result

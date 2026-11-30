@@ -1,5 +1,14 @@
 # Progress log
 
+## Phase 24 stage A: correctness
+
+- Spec: `docs/specs/phase24.md`; regression tests: `tests/test_phase24_regressions.py` (5 tests).
+- Fixed: A-order (mountain/lake application order in `src/feature_regen.py`), A-union (`_union_bounds` in `src/batch_edit.py` includes only changed features and manual edits), A-copies (local path copies at most one full array), A-global (per-request considered count; A-global issue existed before this stage), A-region (`get_region_summary` in `src/agent_api.py` visits only requested cells; existed before).
+- Regression caused by stage A2 (missing `_edit_bounds` import in `src/batch_edit.py`) found and fixed in stage A3; no assertion was weakened.
+- Full suite: 349 passed in 67.31s (as reported by the last run).
+- Not verified: NumPy and SciPy unavailable in this environment (`ModuleNotFoundError`); no vectorized backend exists yet. Stages B (optional backend) through D (vectorization) are not started in this entry.
+- External reference (not verified here): SciPy coast distance 513x513, pure Python 0.1821 s vs SciPy 0.0180 s; the official benchmark is pending.
+
 ## Phase 23 closeout
 
 - Status: Phase 23 finished under user approval.
