@@ -212,11 +212,13 @@ NumPy-independent speed-up.
 
 ## Phase 24: NumPy/SciPy backend
 
-NumPy/SciPy backend.
+Done — desert and cliffs NumPy routing is merged in PR #123; desert and cliffs are routed with CI-verified parity and golden hashes. The Phase 24 items are otherwise done. Offline; PR #123. Real-machine items deferred to Phase 28/29 where relevant.
+
+Feature processing is vectorized per feature, applied in order by design.
 
 ## Phase 25: AI agent optimisation
 
-AI agent optimisation.
+Done — agent operation table, `docs/specs/phase25.md`, and `src/agent_ops.py`. Offline; PR #126. Real-machine items deferred to Phase 28/29 where relevant.
 
 - Planned — Phase 25-2: PCG Bridge (offline): define export and validation
   boundaries and a placement-plan artifact without UEFN calls; see
@@ -224,20 +226,28 @@ AI agent optimisation.
 
 ## Phase 26: 3D editor and generation quality
 
-3D editor and generation quality.
+Done — terrain material masks, `docs/specs/phase26.md`, and `src/terrain_material.py`; UEFN material application deferred. Offline; PR #128. Real-machine items deferred to Phase 28/29 where relevant.
 
 ## Phase 27: Integrated benchmark
 
-Integrated benchmark.
+Done — benchmark index, `scripts/build_benchmark_index.py`, and `docs/benchmarks/INDEX.md`. Offline; PR #131. Real-machine items deferred to Phase 28/29 where relevant.
 
 ## Phase 28: UEFN real-machine verification
 
-UEFN real-machine verification, deferred.
+Real-machine items deferred; the offline parts are done.
 
 ## Phase 29: UEFN PCG and official MCP integration (real machine)
 
-- Planned — detect official MCP tools and PCG nodes at runtime and record the
-  detected names; see [the PCG integration plan](docs/specs/pcg-integration.md).
-- Planned — verify graph reuse, ownership boundaries, rollback, and manual
-  review on a real UEFN machine; these tools, nodes, and APIs have not been
-  checked on a real UEFN machine by this project.
+The offline simulated MCP module is done (PR #122). Real-machine items are deferred: detect official MCP tools and PCG nodes at runtime, and verify graph reuse, ownership boundaries, rollback, and manual review on a real UEFN machine. See [the PCG integration plan](docs/specs/pcg-integration.md).
+
+## Phase 30: Gameplay-aware Generation
+
+Done — gameplay checks, `docs/specs/phase30.md`, and `src/gameplay_checks.py`. Offline; PR #125. Real-machine items deferred to Phase 28/29 where relevant.
+
+## Phase 31: Infrastructure Generation
+
+Done — infrastructure plan and world sync diff, `docs/specs/phase31.md`, and `src/infra_plan.py`. Offline; PR #129. Real-machine items deferred to Phase 28/29 where relevant.
+
+## Phase 32: World Performance Optimizer
+
+Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_budget.py`; UEFN runtime measurement deferred. Offline; PR #130. Real-machine items deferred to Phase 28/29 where relevant.
