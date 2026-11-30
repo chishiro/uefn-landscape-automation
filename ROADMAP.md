@@ -270,3 +270,14 @@ Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_bu
   - Completed — F. Integrated measurement (PR #140 merged; token counts not verified); see [docs/specs/phase33.md](docs/specs/phase33.md).
   - Completed — G. Python 3.11 wheel and CLI smoke test (PR #139 merged; wheel test not verified locally; opt-in locally and non-gating in CI); see [docs/specs/phase33.md](docs/specs/phase33.md).
   - Completed — H. Practical samples, README, specification, and final review (PR #142 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
+
+## Phase 35: Intelligent world authoring
+
+- Planned — A. World Diff and Audit; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — B. Terrain Suitability; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — C. Terrain Seam Validation; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — D. Seed Search; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — E. World Health Check; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — F. Asset Replacement; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — G. Incremental PCG; see [docs/specs/phase35.md](docs/specs/phase35.md).
+- Planned — H. Integration; see [docs/specs/phase35.md](docs/specs/phase35.md).
