@@ -43,6 +43,6 @@ These are external reference measurements, not the official in-repo benchmark. T
 
 - **OPEN — Feature vectorization not implemented.** Planned fix: implement and parity-test the remaining feature-vectorization stage.
 - **OPEN — Fast backends are not integrated into CLI or world build paths.** Planned fix: thread backend selection through those paths with explicit availability handling.
-- **OPEN — SciPy distance accepts zero or negative cell spacing.** Planned fix: reject non-positive spacing at the backend boundary and add regression coverage.
-- **OPEN — NumPy Value Noise and FBM overflow.** Huge integer seeds can raise `OverflowError`, and integer hash operations can emit overflow warnings. Planned fix: normalize seeds and use warning-free fixed-width hash arithmetic while preserving parity.
+- **FIXED — SciPy distance accepts zero or negative cell spacing.** FIXED (python-level test only; NumPy and SciPy parity verified in CI)
+- **FIXED — NumPy Value Noise and FBM overflow.** FIXED (python-level test only; NumPy and SciPy parity verified in CI)
 - **OPEN — PROGRESS.md must reflect PR #101.** Planned fix: add the Phase 24 status update and retain the prior final-record entry.
