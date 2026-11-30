@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 WIDTH = 1000
+PADDING = 16
 BG = "#f7f9fc"
 TEXT = "#172033"
 MUTED = "#4b5872"
@@ -14,6 +15,37 @@ ACCENT_2 = "#4a9b71"
 
 def text(x: float, y: float, value: str, *, size: int = 18, weight: str = "400", fill: str = TEXT) -> str:
     return f'<text x="{x}" y="{y}" font-family="Arial, Helvetica, sans-serif" font-size="{size}px" font-weight="{weight}" fill="{fill}">{escape(value)}</text>'
+
+
+def estimate_text_width(value: str, size: int) -> float:
+    return len(value) * 0.56 * size
+
+
+def wrap_lines(value: str, size: int, max_width: float) -> list[str]:
+    words = value.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and estimate_text_width(candidate, size) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines or [""]
+
+
+def multiline_text(x: float, y: float, value: str, *, size: int, max_width: float,
+                   weight: str = "400", fill: str = TEXT, anchor: str | None = None) -> str:
+    lines = wrap_lines(value, size, max_width)
+    anchor_attr = f' text-anchor="{anchor}"' if anchor else ""
+    tspans = "".join(
+        f'<tspan x="{x}" dy="{0 if i == 0 else size * 1.2}px">{escape(line)}</tspan>'
+        for i, line in enumerate(lines)
+    )
+    return f'<text x="{x}" y="{y}"{anchor_attr} font-family="Arial, Helvetica, sans-serif" font-size="{size}px" font-weight="{weight}" fill="{fill}">{tspans}</text>'
 
 
 def shell(title: str, height: int, body: str) -> str:
@@ -33,19 +65,23 @@ def workflow() -> str:
     body = [text(40, 42, "Concept diagram: manual workflow vs this tool (not measured)", size=24, weight="700")]
     for label, steps, y, color in lanes:
         body.append(text(40, y, label, size=19, weight="700", fill=color))
-        box_w = 145 if len(steps) == 5 else 135
+        box_w = 145 if len(steps) == 5 else 120
+        gap = 18 if len(steps) == 5 else 16
         for index, step in enumerate(steps):
-            x = 150 + index * (box_w + 18)
-            body.append(f'<rect x="{x}" y="{y - 28}" width="{box_w}" height="54" rx="8" fill="#ffffff" stroke="{color}" stroke-width="2"/>')
-            body.append(text(x + box_w / 2, y - 5, step, size=14, fill=TEXT).replace(f'x="{x + box_w / 2}"', f'x="{x + box_w / 2}" text-anchor="middle"'))
+            x = 150 + index * (box_w + gap)
+            lines = wrap_lines(step, 14, box_w - 2 * PADDING)
+            height = max(54, 18 + len(lines) * 18)
+            top = y - height / 2
+            body.append(f'<rect x="{x}" y="{top}" width="{box_w}" height="{height}" rx="8" fill="#ffffff" stroke="{color}" stroke-width="2"/>')
+            body.append(multiline_text(x + box_w / 2, y - (len(lines) - 1) * 9 + 5, step, size=14, max_width=box_w - 2 * PADDING, fill=TEXT, anchor="middle"))
             if index < len(steps) - 1:
-                body.append(f'<path d="M {x + box_w + 3} {y - 1} H {x + box_w + 15}" stroke="{color}" stroke-width="2" fill="none" marker-end="url(#{"arrow-blue" if color == ACCENT else "arrow-green"})"/>')
+                body.append(f'<path d="M {x + box_w + 3} {y - 1} H {x + box_w + gap - 3}" stroke="{color}" stroke-width="2" fill="none" marker-end="url(#{"arrow-blue" if color == ACCENT else "arrow-green"})"/>')
     body.insert(1, '<defs><marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2d6cdf"/></marker><marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4a9b71"/></marker></defs>')
     return shell("Concept diagram: manual workflow vs this tool (not measured)", 300, "\n  ".join(body))
 
 
 def incremental() -> str:
-    body = [text(40, 42, "Measured: full vs changed-region regeneration (513 x 513, best of three)", size=24, weight="700")]
+    body = [text(40, 42, "Measured: full vs changed-region regeneration (513 x 513, best of three)", size=22, weight="700")]
     rows = [("Seconds", [("Full", "0.2470134000031976", 760, ACCENT), ("Changed region", "0.08665900000778493", 267, ACCENT_2)]), ("Cells evaluated", [("Full", "263169", 760, ACCENT), ("Changed region", "840", 3, ACCENT_2)])]
     y = 88
     for heading, values in rows:
@@ -70,11 +106,13 @@ def architecture() -> str:
     ]
     body = [text(40, 42, "Concept diagram: component layers (names are existing modules)", size=24, weight="700")]
     for i, (label, modules) in enumerate(layers):
-        y = 65 + i * 52
-        body.append(f'<rect x="40" y="{y}" width="920" height="39" rx="7" fill="#ffffff" stroke="{ACCENT}" stroke-width="2"/>')
-        body.append(text(58, y + 25, label, size=16, weight="700", fill=ACCENT))
-        body.append(text(245, y + 25, modules, size=15, fill=TEXT))
-    return shell("Concept diagram: component layers (names are existing modules)", 345, "\n  ".join(body))
+        y = 65 + i * 67
+        lines = wrap_lines(modules, 15, 920 - 245 - PADDING)
+        height = max(48, 18 + len(lines) * 18)
+        body.append(f'<rect x="40" y="{y}" width="920" height="{height}" rx="7" fill="#ffffff" stroke="{ACCENT}" stroke-width="2"/>')
+        body.append(text(58, y + height / 2 + 6, label, size=16, weight="700", fill=ACCENT))
+        body.append(multiline_text(245, y + height / 2 - (len(lines) - 1) * 9 + 5, modules, size=15, max_width=920 - 245 - PADDING, fill=TEXT))
+    return shell("Concept diagram: component layers (names are existing modules)", 405, "\n  ".join(body))
 
 
 def main() -> None:

@@ -1,5 +1,13 @@
 # Progress log
 
+## README SVG text fit
+
+- Added arithmetic SVG text-fit coverage in `tests/test_readme_svg_fit.py`: `1 passed` for the three README diagrams and generated performance chart, checking estimated line widths against 16px box padding and the SVG viewBox width.
+- Updated `scripts/render_readme_diagrams.py` to estimate sans-serif text width as `len(text) * 0.56 * font_size`, wrap lane and layer labels, grow boxes, and keep workflow elements within the 1000px canvas.
+- Regenerated `workflow-before-after.svg`, `incremental-measured.svg`, `system-architecture.svg`, and `performance-measured.svg`; `token-efficiency.svg` has no generator script and was not edited.
+- Existing README SVG tests and full suite: `python -m pytest -p no:cacheprovider` — `355 passed in 165.67s (0:02:45)`.
+- Visual rendering was not verified in this environment.
+
 ## Phase 24 stages B and C
 
 - Added optional backend selection (`auto`/`python`/`numpy`) and the `fast` extra (`numpy`, `scipy`); NumPy/SciPy remain optional.
