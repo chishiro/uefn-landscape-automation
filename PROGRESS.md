@@ -1,10 +1,20 @@
 # Progress log
 
+## Phase 24 desert/cliffs patch, Phase 25-2 remainder, Phase 29 offline (latest status)
+
+- PR #123 (merged): `phase24-desert-cliffs.patch` integrated on current main (`git apply --check` clean). Desert and cliffs routed through `terrain_noise_rows_numpy` with normalised axes and global row indices; the Python path no longer computes scalar FBM for cliffs and desert; golden-sample regression tests (`tests/test_phase24_legacy_terrain.py`) and cliffs/desert parity tests. CI: full suite passed with no skips, including NumPy parity and golden hashes (CI installs NumPy). The reviewer's reported Python-path regression was not reproduced by reading `src/terrain_generator.py` on main.
+- PR #121 (merged): Phase 25-2 placement planner (`src/pcg_plan.py`, `src/pcg_plan_cli.py`): stable IDs, revision check, protected regions, density, minimum spacing, duplicate prevention, `USER_MANUAL` never overwritten, `TOOL_MANAGED` and `PCG_GENERATED` replaced only by matching stable ID. Offline only.
+- PR #122 (merged): Phase 29 simulated MCP connection module (`src/mcp_sim.py`): detection states, sync planner keyed by stable ID, dry-run default, no network. Real UEFN and official MCP remain deferred to real-machine verification.
+- PR #120 (merged): open-items closeout record.
+- Still open: none of the Phase 24 NumPy routing items remain open after PR #123 (verified in CI). Feature processing is vectorized per feature and applied in order by design. Real-machine items (UEFN editor, official MCP) deferred to Phase 29 real-machine stage. Formal Python 3.11 wheel verification and 4096x4096 remeasurement remain outside this environment.
+- Local verification limit: NumPy and SciPy are not installed locally; their parity is confirmed only by CI runs listed above.
+
 ## Phase 24 closeout: open items recorded (not verified)
 
 - Merged: PR #95, #96, #98, #99, #100, #101, #103, #104, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #115, #117, #118 (Phase 24 correctness, backends, vectorization of distance, height, slope, normals, value noise, FBM, biome, feature application, CLI integration, CI benchmark record, Phase 25-2 PCG Bridge, Asset Catalog, PCG Preset Library, PCG Bridge wiring).
 - NOT VERIFIED locally (NumPy and SciPy not installed here); parity is confirmed only where CI ran the NumPy tests without skips: distance, height, slope, normals, value noise, FBM, biome, feature application, square and non-square FBM routing.
 - OPEN, not routed, Python only: desert terrain (kernel alone matches in CI; generate_heightmap routing differs by max abs 3710; CI run 46379939513). Cliffs terrain (ridged value noise kernel does not match the python reference; max abs 25308 at generate level). Both remain strict xfail tests in tests/test_phase24_noise_kernels.py.
+- Superseded by PR #123 (CI-verified).
 - OPEN: CI benchmark timings are one CI run on a shared runner; not a speedup claim beyond the logged values.
 - OPEN: Feature processing is vectorized per feature but applied sequentially by design; no cross-feature parallelism.
 - DEFERRED external: UEFN editor and official MCP real-machine checks (Phase 29); formal Python 3.11 wheel verification; 4096x4096 remeasurement.
