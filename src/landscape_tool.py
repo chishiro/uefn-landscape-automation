@@ -820,6 +820,9 @@ def main(argv=None) -> int:
     world.add_argument("--world-config", required=True, help="World build JSON config")
     world.add_argument("--output-dir", required=True, help="New output directory")
     world.add_argument("--backend", choices=("auto", "python", "numpy", "scipy"), default="python")
+    pipeline = commands.add_parser("pipeline", help="Run the offline integrated world pipeline")
+    pipeline.add_argument("--config", required=True)
+    pipeline.add_argument("--output-dir", required=True)
     update = commands.add_parser("update-world", help="Incrementally update affected world objects")
     update.add_argument("--world-config", required=True)
     update.add_argument("--existing-output", required=True)
@@ -897,6 +900,10 @@ def main(argv=None) -> int:
             print(json.dumps({"output_dir": str(args.output_dir), "passed": report["passed"]}, ensure_ascii=False))
             if not report["passed"]:
                 return 1
+        elif args.command == "pipeline":
+            from world_pipeline import run_pipeline
+            result = run_pipeline(json.loads(Path(args.config).read_text(encoding="utf-8")), args.output_dir)
+            print(json.dumps({"steps": result["steps"], "counts": result["counts"]}, separators=(",", ":"), sort_keys=True))
         elif args.command == "update-world":
             _run_update_world(args)
         elif args.command == "validate-world-edit":
@@ -1002,7 +1009,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
