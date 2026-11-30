@@ -5,6 +5,15 @@ from collections import deque
 import math
 
 
+def _point(value, name):
+    if isinstance(value, (str, bytes)) or not hasattr(value, "__len__") or len(value) != 2:
+        raise ValueError(f"{name} must be a length-2 sequence")
+    try: result = (float(value[0]), float(value[1]))
+    except (TypeError, ValueError, IndexError) as exc: raise ValueError(f"{name} must contain numbers") from exc
+    if not all(math.isfinite(x) for x in result): raise ValueError(f"{name} must contain finite numbers")
+    return result
+
+
 def _grid(values, name):
     if not values or not values[0] or any(len(row) != len(values[0]) for row in values):
         raise ValueError(f"{name} must be a non-empty rectangular grid")
@@ -50,7 +59,9 @@ def walkable_mask(heights_cm, water_mask, cell_x_cm, cell_y_cm, max_slope_deg):
 def check_reachable(walkable, start, goal):
     _grid(walkable, "walkable")
     rows, cols = len(walkable), len(walkable[0])
-    def valid(p): return isinstance(p, (tuple, list)) and len(p) == 2 and all(isinstance(x, int) for x in p) and 0 <= p[0] < rows and 0 <= p[1] < cols
+    start, goal = _point(start, "start"), _point(goal, "goal")
+    def valid(p): return all(float(x).is_integer() for x in p) and 0 <= p[0] < rows and 0 <= p[1] < cols
+    start, goal = tuple(map(int, start)), tuple(map(int, goal))
     if not valid(start) or not valid(goal) or not walkable[start[0]][start[1]] or not walkable[goal[0]][goal[1]]: return False
     queue, seen = deque([start]), {start}
     while queue:
@@ -66,7 +77,9 @@ def check_spawn_points(walkable, points):
     results, anchor = [], None
     rows, cols = len(walkable), len(walkable[0])
     for point in points:
-        valid = isinstance(point, (tuple, list)) and len(point) == 2 and all(isinstance(x, int) for x in point) and 0 <= point[0] < rows and 0 <= point[1] < cols
+        coords = _point(point, "spawn point")
+        valid = all(x.is_integer() for x in coords) and 0 <= coords[0] < rows and 0 <= coords[1] < cols
+        point = tuple(map(int, coords))
         is_walkable = valid and bool(walkable[point[0]][point[1]])
         if is_walkable and anchor is None: anchor = tuple(point)
         results.append({"point": tuple(point) if isinstance(point, (tuple, list)) else point, "walkable": is_walkable, "reachable": False})
@@ -92,7 +105,7 @@ def connected_components_summary(walkable):
 
 def line_of_sight(heights_cm, cell_x_cm, cell_y_cm, a, b, eye_height_cm):
     _shape(heights_cm); sx, sy = _spacing(cell_x_cm, cell_y_cm)
-    if not all(isinstance(p, (tuple, list)) and len(p) == 2 for p in (a, b)): raise ValueError("points must be (row, column)")
+    a, b = _point(a, "a"), _point(b, "b")
     distance = math.hypot((b[0]-a[0]) * sy, (b[1]-a[1]) * sx); steps = max(1, math.ceil(distance / min(sx, sy) * 2))
     def sample(t):
         r, c = a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t

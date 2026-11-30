@@ -10,7 +10,7 @@ from pcg_bridge import BridgeRegion, BridgeSnapshot, OwnershipTag, classify_owne
 
 
 def stable_id(preset_id: str, asset_id: str, x_cm: float, y_cm: float, revision: int) -> str:
-    value = "|".join(map(str, (preset_id, asset_id, x_cm, y_cm, revision)))
+    value = "|".join(map(str, (preset_id, asset_id, x_cm, y_cm)))
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:16]
 
 
@@ -70,7 +70,7 @@ def plan(request: PlanRequest) -> list[Placement]:
     cell = request.snapshot.cell_size_cm
     if cell is None or cell <= 0:
         raise ValueError("snapshot must provide a positive cell_size_cm")
-    area_km2 = ((region.max_x_cm - region.min_x_cm) * (region.max_y_cm - region.min_y_cm)) / 100_000_000
+    area_km2 = ((region.max_x_cm - region.min_x_cm) * (region.max_y_cm - region.min_y_cm)) / 10_000_000_000
     density = request.density_per_km2
     if density is None:
         density = max((p.density_per_km2 for p in request.preset_library._presets.values()), default=0)
@@ -95,12 +95,12 @@ def plan(request: PlanRequest) -> list[Placement]:
                 if any(_inside(blocked, x, y) for blocked in request.protected_regions):
                     continue
                 sid = stable_id(preset_id, asset_id, x, y, request.revision)
-                same_id = any(e.get("stable_id") == sid and _owner(e) in (OwnershipTag.TOOL_MANAGED, OwnershipTag.PCG_GENERATED) for e in existing)
-                if any(e.get("stable_id") != sid and _distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) < request.min_spacing_cm for e in existing):
+                same_id = any(e.get("stable_id") == sid for e in existing)
+                if same_id or any(_distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) <= request.min_spacing_cm for e in existing):
                     continue
                 if any(_distance((x, y), (p.x_cm, p.y_cm)) < request.min_spacing_cm for p in kept):
                     continue
-                manual_collision = any(_owner(e) is OwnershipTag.USER_MANUAL and _distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) < request.min_spacing_cm for e in existing)
+                manual_collision = any(_owner(e) is OwnershipTag.USER_MANUAL and _distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) <= request.min_spacing_cm for e in existing)
                 if manual_collision:
                     continue
                 kept = [p for p in kept if p.stable_id != sid]
