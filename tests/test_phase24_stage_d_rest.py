@@ -11,8 +11,10 @@ def _heights(size):
              for c in range(size)] for r in range(size)]
 
 
-def _flat(values):
-    return [float(x) for row in values for item in row for x in (item if isinstance(item, tuple) else [item])]
+def _flat(value):
+    if isinstance(value, (list, tuple)):
+        return [x for item in value for x in _flat(item)]
+    return [float(value)]
 
 
 def test_python_normals_matches_reference_formula():
