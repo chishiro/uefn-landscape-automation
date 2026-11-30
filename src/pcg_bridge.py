@@ -38,12 +38,15 @@ class BridgeSnapshot:
     region: BridgeRegion
     layers: dict[str, list[list[object]]]
     units: dict[str, str]
+    cell_size_cm: float | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.revision, bool) or not isinstance(self.revision, int) or self.revision < 0:
             raise ValueError("revision must be an integer >= 0")
         if not isinstance(self.seed, int) or isinstance(self.seed, bool):
             raise ValueError("seed must be an integer")
+        if self.cell_size_cm is not None and _finite(self.cell_size_cm, "cell_size_cm") <= 0:
+            raise ValueError("cell_size_cm must be positive")
         required = {"height_cm", "slope_deg", "biome", "water_distance_cm"}
         if set(self.layers) != required:
             raise ValueError(f"layers must contain exactly {sorted(required)}")
@@ -84,3 +87,63 @@ def classify_ownership(record: dict) -> OwnershipTag:
 
 def plan_overwrite_allowed(tag: OwnershipTag) -> bool:
     return tag in (OwnershipTag.PCG_GENERATED, OwnershipTag.TOOL_MANAGED)
+
+
+def snapshot_from_grids(
+    revision: int,
+    seed: int,
+    region: BridgeRegion,
+    height_cm: list[list[object]],
+    slope_deg: list[list[object]],
+    biome: list[list[object]],
+    water_distance_cm: list[list[object]],
+    cell_size_cm: float,
+) -> BridgeSnapshot:
+    layers = {
+        "height_cm": height_cm,
+        "slope_deg": slope_deg,
+        "biome": biome,
+        "water_distance_cm": water_distance_cm,
+    }
+    if _finite(cell_size_cm, "cell_size_cm") <= 0:
+        raise ValueError("cell_size_cm must be positive")
+    return BridgeSnapshot(revision, seed, region, layers, {}, cell_size_cm)
+
+
+@dataclass(frozen=True)
+class PlacementCandidate:
+    x_cm: float
+    y_cm: float
+    asset_id: str
+    preset_id: str
+    existing_owner: OwnershipTag | None = None
+
+
+def plan_placements(snapshot, candidates, preset_library, asset_catalog) -> list[tuple[float, float, str]]:
+    cell_size = snapshot.cell_size_cm
+    if cell_size is None or _finite(cell_size, "cell_size_cm") <= 0:
+        raise ValueError("snapshot must provide a positive cell_size_cm")
+    rows = len(snapshot.layers["biome"])
+    columns = len(snapshot.layers["biome"][0])
+    accepted = []
+    for candidate in candidates:
+        x = _finite(candidate.x_cm, "x_cm")
+        y = _finite(candidate.y_cm, "y_cm")
+        if not (snapshot.region.min_x_cm <= x <= snapshot.region.max_x_cm and
+                snapshot.region.min_y_cm <= y <= snapshot.region.max_y_cm):
+            continue
+        column = math.floor((x - snapshot.region.min_x_cm) / cell_size)
+        row = math.floor((y - snapshot.region.min_y_cm) / cell_size)
+        if not (0 <= row < rows and 0 <= column < columns):
+            continue
+        biome = snapshot.layers["biome"][row][column]
+        slope = snapshot.layers["slope_deg"][row][column]
+        water = snapshot.layers["water_distance_cm"][row][column]
+        if candidate.preset_id not in preset_library.matching(biome, slope, water):
+            continue
+        if candidate.asset_id not in asset_catalog.eligible(biome, slope, water):
+            continue
+        if candidate.existing_owner is not None and not plan_overwrite_allowed(candidate.existing_owner):
+            continue
+        accepted.append((x, y, candidate.asset_id))
+    return sorted(accepted, key=lambda item: (item[0], item[1], item[2]))
