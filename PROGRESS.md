@@ -1,5 +1,15 @@
 # Progress log
 
+## Phase 24 closeout: open items recorded (not verified)
+
+- Merged: PR #95, #96, #98, #99, #100, #101, #103, #104, #105, #106, #107, #108, #109, #110, #111, #112, #113, #114, #115, #117, #118 (Phase 24 correctness, backends, vectorization of distance, height, slope, normals, value noise, FBM, biome, feature application, CLI integration, CI benchmark record, Phase 25-2 PCG Bridge, Asset Catalog, PCG Preset Library, PCG Bridge wiring).
+- NOT VERIFIED locally (NumPy and SciPy not installed here); parity is confirmed only where CI ran the NumPy tests without skips: distance, height, slope, normals, value noise, FBM, biome, feature application, square and non-square FBM routing.
+- OPEN, not routed, Python only: desert terrain (kernel alone matches in CI; generate_heightmap routing differs by max abs 3710; CI run 46379939513). Cliffs terrain (ridged value noise kernel does not match the python reference; max abs 25308 at generate level). Both remain strict xfail tests in tests/test_phase24_noise_kernels.py.
+- OPEN: CI benchmark timings are one CI run on a shared runner; not a speedup claim beyond the logged values.
+- OPEN: Feature processing is vectorized per feature but applied sequentially by design; no cross-feature parallelism.
+- DEFERRED external: UEFN editor and official MCP real-machine checks (Phase 29); formal Python 3.11 wheel verification; 4096x4096 remeasurement.
+- Next work if resumed: resolve the desert generate_heightmap argument mismatch and the cliffs ridged formula, each confirmed by CI parity tests.
+
 ## Incremental value labels beside bars
 
 - Value labels in `docs/images/incremental-measured.svg` start 12px after their bar's right edge, with baseline `bar_center_y + 0.35 * font_size`; bar labels remain above their bars on separate rows.
