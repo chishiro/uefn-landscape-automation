@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 import sys
+import tempfile
 from typing import Any
 
 from heightmap_png import read_heightmap, read_heightmap_with_depth, write_heightmap, write_rgb
@@ -792,6 +793,10 @@ def main(argv=None) -> int:
     health.add_argument("--config", required=True); health.add_argument("--output-dir")
     replacement = commands.add_parser("replace-asset", help="Plan an offline asset replacement")
     replacement.add_argument("--request", required=True); replacement.add_argument("--apply", action="store_true"); replacement.add_argument("--output")
+    incremental_pcg = commands.add_parser("incremental-pcg", help="Plan bounded offline PCG regeneration")
+    incremental_pcg.add_argument("--request", required=True)
+    incremental_pcg.add_argument("--output")
+    incremental_pcg.add_argument("--apply", action="store_true")
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
@@ -928,7 +933,7 @@ def main(argv=None) -> int:
             result = plan_replacement(request["placements"], request["old_asset_id"], request["new_asset_id"], request["catalog"], lambda x, y: request.get("ground_height_cm", 0), request.get("revision"), request.get("expected_revision"))
             if args.apply:
                 if result["counts"]["conflicts"] or not args.output: raise ValueError("apply requires zero conflicts and --output")
-                import os, tempfile
+                import os
                 parent = str(Path(args.output).resolve().parent); fd, temp = tempfile.mkstemp(dir=parent, prefix=".replace-asset-")
                 try:
                     with os.fdopen(fd, "w", encoding="utf-8") as handle: json.dump(result["changes"], handle, separators=(",", ":")); handle.flush(); os.fsync(handle.fileno())
@@ -937,6 +942,54 @@ def main(argv=None) -> int:
                     if os.path.exists(temp): os.unlink(temp)
                 result["dry_run"] = False
             print(json.dumps(result, separators=(",", ":"), ensure_ascii=False)); return 0
+        if args.command == "incremental-pcg":
+            from incremental_pcg import plan_incremental_regeneration
+            request = json.loads(Path(args.request).read_text(encoding="utf-8"))
+            if not isinstance(request, dict):
+                raise ValueError("request must be a JSON object")
+
+            def parse_region(value, name):
+                if value is None:
+                    return None
+                if not isinstance(value, dict):
+                    raise ValueError(f"{name} must be an object")
+                keys = ("min_x_cm", "min_y_cm", "max_x_cm", "max_y_cm")
+                if any(key not in value for key in keys):
+                    raise ValueError(f"{name} must contain {', '.join(keys)}")
+                from pcg_bridge import BridgeRegion
+                return BridgeRegion(*(value[key] for key in keys))
+
+            changed = parse_region(request.get("changed_region"), "changed_region")
+            dependencies = [parse_region(item, f"dependency_regions[{i}]")
+                            for i, item in enumerate(request.get("dependency_regions", []))]
+            placements = request.get("placements")
+            if not isinstance(placements, list):
+                raise ValueError("placements must be an array")
+            if not isinstance(request.get("revision"), int) or isinstance(request.get("revision"), bool):
+                raise ValueError("revision must be an integer")
+            if not isinstance(request.get("expected_revision"), int) or isinstance(request.get("expected_revision"), bool):
+                raise ValueError("expected_revision must be an integer")
+            apply_mode = args.apply or request.get("apply") is True
+            result = plan_incremental_regeneration(changed, placements, dependencies,
+                                                   request["revision"], request["expected_revision"])
+            result["apply"] = bool(apply_mode)
+            if apply_mode and result["revision"] == request["expected_revision"] and result["conflicted_count"] == 0:
+                if not args.output:
+                    raise ValueError("--output is required with --apply")
+                output = Path(args.output)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                fd, temp_name = tempfile.mkstemp(prefix=output.name + ".", dir=output.parent)
+                try:
+                    with open(fd, "w", encoding="utf-8", closefd=True) as handle:
+                        json.dump(placements, handle, separators=(",", ":"), ensure_ascii=False)
+                        handle.write("\n")
+                    Path(temp_name).replace(output)
+                except Exception:
+                    Path(temp_name).unlink(missing_ok=True)
+                    raise
+                result["output"] = str(output)
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0
         if args.command == "generate":
             args.config_source = f"preset:{args.preset}" if args.preset is not None else "config"
             args.config = _config_path_from_args(args)
@@ -1093,7 +1146,7 @@ def main(argv=None) -> int:
         if args.command == "authoring":
             print(json.dumps({"error": str(exc)}, separators=(",", ":")))
             return 1
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op", "health", "replace-asset"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op", "health", "replace-asset", "incremental-pcg"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
