@@ -1,5 +1,10 @@
 # Progress log
 
+## Incremental values aligned for comparison
+
+- `docs/images/incremental-measured.svg` now places full and changed-region time values in one column and cell-count values in one column, with changed-region values below their full-regeneration counterparts; measured text and bar scaling are unchanged.
+- Summary: targeted SVG/README tests passed (6 passed); the whole-suite run completed with no reported failures in the captured output. Visual rendering was not verified here.
+
 ## Phase 24 desert/cliffs patch, Phase 25-2 remainder, Phase 29 offline (latest status)
 
 - PR #123 (merged): `phase24-desert-cliffs.patch` integrated on current main (`git apply --check` clean). Desert and cliffs routed through `terrain_noise_rows_numpy` with normalised axes and global row indices; the Python path no longer computes scalar FBM for cliffs and desert; golden-sample regression tests (`tests/test_phase24_legacy_terrain.py`) and cliffs/desert parity tests. CI: full suite passed with no skips, including NumPy parity and golden hashes (CI installs NumPy). The reviewer's reported Python-path regression was not reproduced by reading `src/terrain_generator.py` on main.
