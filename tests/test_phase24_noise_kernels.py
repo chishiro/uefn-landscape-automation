@@ -17,7 +17,7 @@ def test_python_backend_matches_reference(terrain):
 
 
 @pytest.mark.parametrize("width,height", [(65, 65), (65, 33)])
-@pytest.mark.parametrize("terrain", ["hills"])
+@pytest.mark.parametrize("terrain", ["hills", "desert"])
 def test_numpy_backend_parity(terrain, width, height):
     pytest.importorskip("numpy")
     expected = generate_heightmap(width, height, 19, terrain, noise_backend="python")
@@ -26,12 +26,7 @@ def test_numpy_backend_parity(terrain, width, height):
     assert actual == expected
 
 
-@pytest.mark.parametrize("terrain", [
-    pytest.param("cliffs", marks=pytest.mark.xfail(
-        strict=True,
-        reason="open: NumPy kernel mismatch vs python reference; cliffs kernel not routed")),
-    "desert",
-])
+@pytest.mark.parametrize("terrain", ["cliffs", "desert"])
 def test_kernel_mismatch_is_recorded(terrain):
     pytest.importorskip("numpy")
     if terrain == "cliffs":
@@ -50,7 +45,10 @@ def test_kernel_mismatch_is_recorded(terrain):
         actual = stretched_fbm_grid(
             7, 5, 19, params["octaves"], 2.0, 0.5,
             params["frequency"] / 4, params["x_stretch"], backend="numpy")
-    assert _flat(actual) == pytest.approx(_flat(expected), abs=1e-9)
+    for index, (got, want) in enumerate(zip(_flat(actual), _flat(expected))):
+        assert got == pytest.approx(want, abs=1e-9), (
+            f"first differing index {index}: actual={got}, expected={want}"
+        )
     assert actual == expected
 
 

@@ -128,6 +128,14 @@ def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_
         if terrain not in {"cliffs", "desert"}:
             noise_rows = anisotropic_fbm_grid(width, height, seed, octaves, 2.0,
                                               0.5, x_scale, y_scale, backend="numpy")
+        from backend import ridged_value_noise_grid, stretched_fbm_grid
+        if terrain == "cliffs":
+            noise_rows = ridged_value_noise_grid(width, height, seed, octaves, frequency,
+                                                 width_scale, height_scale, backend="numpy")
+        elif terrain == "desert":
+            noise_rows = stretched_fbm_grid(width, height, seed, octaves, 2.0, 0.5,
+                                            frequency / (width - 1), float(effective["x_stretch"]),
+                                            backend="numpy")
     result = []
     for row in range(row_start, row_stop):
         y = row * height_scale

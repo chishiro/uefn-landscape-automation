@@ -18,6 +18,7 @@ def test_numpy_square_fbm_matches_python_after_quantisation():
 
 
 def test_blocked_paths_do_not_select_numpy_fbm_grid(monkeypatch):
+    pytest.importorskip("numpy")
     def unexpected_numpy_call(*args, **kwargs):
         raise AssertionError("blocked path selected fbm_grid")
 

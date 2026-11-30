@@ -130,7 +130,7 @@ def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           scale * x_stretch, y_scale, backend)
 
 
-# NOT ROUTED: CI parity mismatch (max abs diff 25308 cliffs, 3710 desert); open work.
+# Cliffs routing uses the same frequency scaling as the Python reference.
 def ridged_value_noise_grid(width, height, seed, octaves, frequency,
                             x_scale, y_scale, backend="python"):
     """Evaluate the cliffs ridged-value-noise formula on a grid."""
@@ -155,8 +155,8 @@ def ridged_value_noise_grid(width, height, seed, octaves, frequency,
             result.append(row)
         return result
     numpy = importlib.import_module("numpy")
-    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale
-    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale * frequency
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale * frequency
     ridged = numpy.zeros((height, width), dtype=numpy.float64)
     amplitude_total = 0.0
     frequency_step, amplitude = 1.0, 1.0
