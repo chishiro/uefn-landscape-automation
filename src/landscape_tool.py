@@ -797,6 +797,8 @@ def main(argv=None) -> int:
     incremental_pcg.add_argument("--request", required=True)
     incremental_pcg.add_argument("--output")
     incremental_pcg.add_argument("--apply", action="store_true")
+    incremental_pcg.add_argument("--include-coordinates", action="store_true",
+                                 help="Include placement x_cm/y_cm in bounded plan records")
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
@@ -971,7 +973,8 @@ def main(argv=None) -> int:
                 raise ValueError("expected_revision must be an integer")
             apply_mode = args.apply or request.get("apply") is True
             result = plan_incremental_regeneration(changed, placements, dependencies,
-                                                   request["revision"], request["expected_revision"])
+                                                   request["revision"], request["expected_revision"],
+                                                   include_coordinates=args.include_coordinates)
             result["apply"] = bool(apply_mode)
             if apply_mode and result["revision"] == request["expected_revision"] and result["conflicted_count"] == 0:
                 if not args.output:
@@ -1080,7 +1083,7 @@ def main(argv=None) -> int:
                     raise ValueError("diff plan must be a JSON object")
                 normalized = {
                     "added": diff.get("added", diff.get("add", [])),
-                    "updated": diff.get("updated", diff.get("update", [])),
+                    "updated": diff.get("updated", diff.get("update", diff.get("regenerate", []))),
                     "removed": diff.get("removed", diff.get("remove", [])),
                     "conflicts": diff.get("conflicts", []),
                 }
