@@ -1,5 +1,11 @@
 # Progress log
 
+## Phase 24 status update (PR #101 reflected)
+
+- PRs reflected: #95, #96, #98, #99, #100, and #101.
+- OPEN: feature vectorization is not implemented; fast backends are not integrated into CLI or world-build paths; SciPy distance accepts zero or negative cell spacing; NumPy Value Noise and FBM can overflow for huge integer seeds and emit integer hash overflow warnings; PR #101 needs to remain reflected here.
+- External review measurements are reference-only; the official in-repo benchmark on CI is pending.
+
 ## Incremental diagram label layout
 
 - Found overlaps in `docs/images/incremental-measured.svg`: long right-anchored values intruded into the full-width bars, and the source caption overlapped the fourth bar/label row.

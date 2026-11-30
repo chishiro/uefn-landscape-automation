@@ -32,6 +32,32 @@ General-purpose 3D data infrastructure is not a goal in itself. Every technology
 
 Each phase must deliver something that works on its own.
 
+## Approved execution order and additional work
+
+Execute in this order: **Phase 25-2 → Phase 29 → Phase 25 → Phase 26 → Phase 30 → Phase 31 → Phase 32 → Phase 27 → Phase 28**.
+
+1. **Phase 25-2 — PCG Bridge:** export and validate an offline placement-plan artifact with ownership and rollback boundaries; see [docs/specs/pcg-integration.md](docs/specs/pcg-integration.md).
+2. **Phase 29 — UEFN official MCP:** detect and record supported official MCP capabilities, with real-machine evidence; see [docs/specs/uefn-official-mcp.md](docs/specs/uefn-official-mcp.md).
+3. **Phase 25 — AI agent optimisation:** reduce agent-facing output while preserving schemas and correctness; see [docs/specs/phase25.md](docs/specs/phase25.md).
+4. **Phase 26 — 3D editor and generation quality:** deliver verified editor-quality previews and generation improvements; see [docs/specs/phase26.md](docs/specs/phase26.md).
+5. **Phase 30 — World Import:** import approved world artifacts with explicit validation and rollback; see [docs/specs/world-import.md](docs/specs/world-import.md).
+6. **Phase 31 — World Sync:** reconcile offline and editor world state with ownership and revision safety; see [docs/specs/world-sync.md](docs/specs/world-sync.md).
+7. **Phase 32 — Terrain Material Automation:** automate terrain-material assignment with measured, validated outputs; see [docs/specs/terrain-material-automation.md](docs/specs/terrain-material-automation.md).
+8. **Phase 27 — Integrated benchmark:** measure end-to-end runtime, memory, output, and validation costs on fixed workloads; see [docs/specs/phase27.md](docs/specs/phase27.md).
+9. **Phase 28 — UEFN real-machine verification:** complete reproducible human-reviewed editor verification; see [docs/specs/phase28.md](docs/specs/phase28.md).
+10. **Asset Catalog:** produce a versioned catalog with stable IDs and validation; see [docs/specs/asset-catalog.md](docs/specs/asset-catalog.md).
+11. **PCG Preset Library:** provide reusable, schema-validated PCG presets; see [docs/specs/pcg-preset-library.md](docs/specs/pcg-preset-library.md).
+12. **PCG Bridge:** exchange supported placement plans while preserving ownership and rollback; see [docs/specs/pcg-integration.md](docs/specs/pcg-integration.md).
+13. **UEFN official MCP:** expose only detected, supported official MCP operations with evidence; see [docs/specs/uefn-official-mcp.md](docs/specs/uefn-official-mcp.md).
+14. **World Import:** validate and import approved artifacts without stale or partial state; see [docs/specs/world-import.md](docs/specs/world-import.md).
+15. **World Sync:** reconcile revisions and conflicts with safe rollback; see [docs/specs/world-sync.md](docs/specs/world-sync.md).
+16. **Terrain Material Automation:** assign materials reproducibly and validate coverage; see [docs/specs/terrain-material-automation.md](docs/specs/terrain-material-automation.md).
+17. **Gameplay-aware Generation:** generate terrain and placements against gameplay constraints; see [docs/specs/gameplay-aware-generation.md](docs/specs/gameplay-aware-generation.md).
+18. **Infrastructure Generation:** generate roads, bridges, utilities, and settlements with validation; see [docs/specs/infrastructure-generation.md](docs/specs/infrastructure-generation.md).
+19. **World Performance Optimizer:** identify and reduce measured world-build bottlenecks; see [docs/specs/world-performance-optimizer.md](docs/specs/world-performance-optimizer.md).
+20. **World Templates:** provide reproducible, versioned starting-world templates; see [docs/specs/world-templates.md](docs/specs/world-templates.md).
+21. **AI Agent Skills:** provide tested, scoped skills for supported world workflows; see [docs/specs/ai-agent-skills.md](docs/specs/ai-agent-skills.md).
+
 ## Completion criteria (final)
 
 | Criterion | Status |

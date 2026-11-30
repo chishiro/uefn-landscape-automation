@@ -26,3 +26,23 @@ Excluded: UEFN real-machine checks, external environment verification, and 4096�
 - NumPy Value Noise and FBM vectorization with reference hash parity: implemented and Python-verified only; NumPy speedup is deferred locally and no speedup is claimed.
 - SciPy coast/water distance backend and anisotropic parity coverage: implemented and Python-verified only for the reference path; SciPy parity is CI-pending because SciPy is unavailable locally.
 - CI dependency installation: implemented; CI-pending until the workflow runs.
+
+## External review (latest ZIP)
+
+The following are **EXTERNAL measurement** results from Python 3.13.5, NumPy 2.3.5, and SciPy 1.17.0, using a warm-up followed by the median of 3 runs, with conversion included, at 513×513:
+
+- Normals: Python 150.825 ms / NumPy 77.428 ms.
+- Value Noise: Python 655.426 ms / NumPy 33.271 ms.
+- FBM: Python 2951.848 ms / NumPy 84.601 ms.
+- Coast distance: Python 254.862 ms / SciPy 31.717 ms.
+- Maximum absolute error: 0.0.
+
+These are external reference measurements, not the official in-repo benchmark. The official in-repo benchmark on CI is pending.
+
+## Open review defects
+
+- **OPEN — Feature vectorization not implemented.** Planned fix: implement and parity-test the remaining feature-vectorization stage.
+- **OPEN — Fast backends are not integrated into CLI or world build paths.** Planned fix: thread backend selection through those paths with explicit availability handling.
+- **OPEN — SciPy distance accepts zero or negative cell spacing.** Planned fix: reject non-positive spacing at the backend boundary and add regression coverage.
+- **OPEN — NumPy Value Noise and FBM overflow.** Huge integer seeds can raise `OverflowError`, and integer hash operations can emit overflow warnings. Planned fix: normalize seeds and use warning-free fixed-width hash arithmetic while preserving parity.
+- **OPEN — PROGRESS.md must reflect PR #101.** Planned fix: add the Phase 24 status update and retain the prior final-record entry.
