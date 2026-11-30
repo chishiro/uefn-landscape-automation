@@ -76,9 +76,9 @@ def _validate_generation(width: int, height: int, seed: int, terrain: str) -> No
 def _generate_cell(x, y, seed, terrain, effective, noise=None):
     base, relief = float(effective["base_sample"]), float(effective["relief_samples"])
     frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
-    if noise is None:
+    if noise is None and terrain not in {"cliffs", "desert"}:
         noise = fbm(x * frequency, y * frequency, seed, octaves)
-    sample = base + noise * relief
+    sample = base if noise is None else base + noise * relief
     if terrain == "valley": sample = base + (abs(noise) * 2.0 - 1.0) * relief
     elif terrain == "island":
         radius = float(effective["island_radius_fraction"]); distance = math.hypot(x - .5, y - .5) / math.sqrt(.5 ** 2 + .5 ** 2)
@@ -123,16 +123,16 @@ def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_
     if noise_backend not in {"python", "scipy", "numpy"}:
         raise ValueError("noise_backend must be one of: python, numpy, scipy")
     if noise_backend == "numpy":
-        from backend import anisotropic_fbm_grid
-        x_scale, y_scale = frequency / (width - 1), frequency / (height - 1)
-        if terrain not in {"cliffs", "desert"}:
-            noise_rows = anisotropic_fbm_grid(width, height, seed, octaves, 2.0,
-                                              0.5, x_scale, y_scale, backend="numpy")
+        from backend import terrain_noise_rows_numpy
+        noise_rows = terrain_noise_rows_numpy(
+            width, height, seed, octaves, frequency, row_start, row_stop,
+            ridged=terrain == "cliffs",
+            x_stretch=float(effective["x_stretch"]) if terrain == "desert" else 1.0)
     result = []
     for row in range(row_start, row_stop):
         y = row * height_scale
         output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective,
-                                     noise_rows[row][column] if noise_rows is not None else None)
+                                     noise_rows[row - row_start][column] if noise_rows is not None else None)
                       for column in range(width)]
         result.append(output_row)
     return result

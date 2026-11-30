@@ -1,4 +1,3 @@
-import backend
 import pytest
 from terrain_generator import generate_heightmap
 
@@ -17,13 +16,15 @@ def test_numpy_square_fbm_matches_python_after_quantisation():
     )
 
 
-def test_blocked_paths_do_not_select_numpy_fbm_grid(monkeypatch):
-    def unexpected_numpy_call(*args, **kwargs):
-        raise AssertionError("blocked path selected fbm_grid")
+@pytest.mark.parametrize("terrain", ["cliffs", "desert"])
+def test_specialized_numpy_generation_does_not_call_scalar_noise(monkeypatch, terrain):
+    pytest.importorskip("numpy")
+    import terrain_generator
+    expected = generate_heightmap(65, 33, 19, terrain, noise_backend="python")
 
-    monkeypatch.setattr(backend, "fbm_grid", unexpected_numpy_call)
-    for terrain, width, height in (("cliffs", 5, 5), ("desert", 5, 5), ("hills", 6, 5)):
-        args = (width, height, 23, terrain)
-        assert generate_heightmap(*args, noise_backend="numpy") == generate_heightmap(
-            *args, noise_backend="python"
-        )
+    def unexpected_scalar_call(*args, **kwargs):
+        raise AssertionError("NumPy path called scalar noise")
+
+    monkeypatch.setattr(terrain_generator, "fbm", unexpected_scalar_call)
+    monkeypatch.setattr(terrain_generator, "value_noise", unexpected_scalar_call)
+    assert generate_heightmap(65, 33, 19, terrain, noise_backend="numpy") == expected
