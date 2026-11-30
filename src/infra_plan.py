@@ -34,7 +34,13 @@ def segment_slope_ok(segment, slope_grid, cell_x_cm, cell_y_cm, max_slope_deg) -
     rows = len(slope_grid)
     if not rows or any(not isinstance(row, list) for row in slope_grid):
         return False
-    for x, y in segment.points:
+    samples = []
+    for (x0, y0), (x1, y1) in zip(segment.points, segment.points[1:]):
+        count = max(1, math.ceil(math.hypot(x1 - x0, y1 - y0) / min(cell_x_cm, cell_y_cm)))
+        samples.extend((x0 + (x1 - x0) * i / count, y0 + (y1 - y0) * i / count)
+                       for i in range(count))
+    samples.append(segment.points[-1])
+    for x, y in samples:
         column = math.floor(x / cell_x_cm)
         row = math.floor(y / cell_y_cm)
         if row < 0 or row >= rows or column < 0 or column >= len(slope_grid[row]):
@@ -104,6 +110,18 @@ def apply_diff(state_dict, diff, dry_run=True):
     changes = []
     for action in ("remove", "update", "add"):
         for sid, record in sorted(diff.get(action, {}).items()):
+            if action == "update":
+                marker = record.get("owner")
+                if not isinstance(marker, (OwnershipTag, str)):
+                    raise ValueError("unknown owner is protected")
+                try:
+                    owner = _owner(record)
+                except Exception as exc:
+                    raise ValueError("unknown owner is protected") from exc
+                if owner is OwnershipTag.USER_MANUAL or marker not in set(OwnershipTag) and marker not in {x.name for x in OwnershipTag}:
+                    raise ValueError("protected or unknown owner")
+                if sid in state_dict and _owner(state_dict[sid]) is OwnershipTag.USER_MANUAL:
+                    raise ValueError("cannot overwrite USER_MANUAL content")
             changes.append({"action": action, "segment_id": sid})
             if not dry_run:
                 if action == "remove":

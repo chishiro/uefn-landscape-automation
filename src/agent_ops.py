@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+import json
+from pathlib import Path
 
 import agent_api
 import batch_edit
@@ -80,10 +82,19 @@ def run_operation(name: str, payload: dict[str, Any], dry_run: bool = True) -> d
         raise ValueError(f"unknown agent operation: {name}")
     if name in WRITE_OPERATIONS and ("revision" not in payload or payload["revision"] is None):
         raise ValueError(f"{name} requires revision")
+    if name in WRITE_OPERATIONS:
+        revision_path = Path(payload["build_dir"]) / "revision.json"
+        current = json.loads(revision_path.read_text()).get("revision", 0) if revision_path.exists() else 0
+        if payload["revision"] != current:
+            raise ValueError("revision does not match current revision")
     if name in WRITE_OPERATIONS and dry_run:
         if name == "apply_batch":
-            return apply_batch(payload, dry_run=True)
+            request = dict(payload["request"])
+            request["expected_revision"] = payload["revision"]
+            return apply_batch({**payload, "request": request}, dry_run=True)
         return {"status": "dry_run", "operation": name, "revision": payload["revision"]}
     if name == "apply_batch":
-        return apply_batch(payload, dry_run=False)
+        request = dict(payload["request"])
+        request["expected_revision"] = payload["revision"]
+        return apply_batch({**payload, "request": request}, dry_run=False)
     return AGENT_OPERATIONS[name](payload)
