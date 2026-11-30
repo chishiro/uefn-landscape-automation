@@ -23,6 +23,7 @@ from waterfalls import find_waterfalls
 from coords import sample_to_cm
 from features import FeatureSet, apply_features
 from surface_registry import build_surface_registry, ObjectSurfaceSource
+from backend import select_backend
 
 
 def _bounds(value):
@@ -45,7 +46,8 @@ def _preview(samples, objects, frame):
     return [[bytes(channel for pixel in row for channel in pixel) for row in pixels]][0]
 
 
-def build_world(config: dict, output_dir: str | Path, *, stats=None) -> dict:
+def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="python") -> dict:
+    backend = select_backend(backend)
     if not isinstance(config, dict):
         raise ValueError("world config must be an object")
     for key in ("width", "height", "seed", "terrain", "transform"):
