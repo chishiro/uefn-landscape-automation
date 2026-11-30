@@ -99,14 +99,19 @@ def plan_incremental_regeneration(
             regenerate.append(_entry(placement, "+".join(reasons), include_coordinates))
     regenerate.sort(key=lambda item: item["stable_id"])
     conflicts.sort(key=lambda item: item["stable_id"])
+    conflict_count = len(conflicts)
+    regenerate_count = len(regenerate)
     return {
         "revision": revision,
-        "regenerated_count": len(regenerate),
+        "regenerated_count": regenerate_count,
         "retained_count": retained,
-        "conflicted_count": len(conflicts),
+        "conflicted_count": conflict_count,
         "added_count": change_counts["added"],
         "updated_count": change_counts["updated"],
         "removed_count": change_counts["removed"],
         "regenerate": regenerate[:20],
-        "conflicts": conflicts,
+        "regenerate_omitted": max(0, regenerate_count - 20),
+        "conflict_count": conflict_count,
+        "conflicts": conflicts[:20],
+        "conflicts_omitted": max(0, conflict_count - 20),
     }

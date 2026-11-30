@@ -192,3 +192,7 @@ The configuration transform, row orientation, sea-level sample, and protection g
 **Project author:** [Hiroyuki Chishiro](https://github.com/chishiro) · **License:** [BSD-2-Clause](LICENSE)
 
 See [CONFIGURATION.md](docs/CONFIGURATION.md), [AGENT_SKILLS.md](docs/AGENT_SKILLS.md), and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md) for details.
+
+### Compare saved world builds
+
+`uefn-landscape compare-worlds --before outputs/baseline --after outputs/candidate` compares decoded height samples and object records without writing either build. Optional limits reject excessive height or object changes; protected baseline terrain and fixed/protected objects are checked automatically. See [offline world audit](docs/WORLD_AUDIT.md) for options, exit codes and limitations.
