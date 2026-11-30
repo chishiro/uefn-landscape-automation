@@ -17,15 +17,35 @@ def test_python_backend_matches_reference(terrain):
 
 
 @pytest.mark.parametrize("width,height", [(65, 65), (65, 33)])
-@pytest.mark.parametrize("terrain", [
-    pytest.param("cliffs", marks=pytest.mark.xfail(strict=True, reason="open: NumPy kernel mismatch vs python reference; not routed")),
-    pytest.param("desert", marks=pytest.mark.xfail(strict=True, reason="open: NumPy kernel mismatch vs python reference; not routed")),
-    "hills",
-])
+@pytest.mark.parametrize("terrain", ["hills"])
 def test_numpy_backend_parity(terrain, width, height):
     pytest.importorskip("numpy")
     expected = generate_heightmap(width, height, 19, terrain, noise_backend="python")
     actual = generate_heightmap(width, height, 19, terrain, noise_backend="numpy")
+    assert _flat(actual) == pytest.approx(_flat(expected), abs=1e-9)
+    assert actual == expected
+
+
+@pytest.mark.parametrize("terrain", ["cliffs", "desert"])
+@pytest.mark.xfail(strict=True, reason="open: NumPy kernel mismatch vs python reference; kernels not routed")
+def test_kernel_mismatch_is_recorded(terrain):
+    pytest.importorskip("numpy")
+    if terrain == "cliffs":
+        params = TERRAIN_DEFAULTS[terrain]
+        expected = ridged_value_noise_grid(
+            7, 5, 19, params["octaves"], params["frequency"],
+            1 / 4, 1 / 3, backend="python")
+        actual = ridged_value_noise_grid(
+            7, 5, 19, params["octaves"], params["frequency"],
+            1 / 4, 1 / 3, backend="numpy")
+    else:
+        params = TERRAIN_DEFAULTS[terrain]
+        expected = stretched_fbm_grid(
+            7, 5, 19, params["octaves"], 2.0, 0.5,
+            params["frequency"] / 4, params["x_stretch"], backend="python")
+        actual = stretched_fbm_grid(
+            7, 5, 19, params["octaves"], 2.0, 0.5,
+            params["frequency"] / 4, params["x_stretch"], backend="numpy")
     assert _flat(actual) == pytest.approx(_flat(expected), abs=1e-9)
     assert actual == expected
 
