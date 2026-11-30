@@ -110,13 +110,16 @@ def _value_noise_numpy(x, y, seed, numpy):
     ty = ty * ty * (3.0 - 2.0 * ty)
 
     def hashed(ix, iy):
-        mask = numpy.int64(0xFFFFFFFF)
-        value = (ix * numpy.int64(0x9E3779B1) + iy * numpy.int64(0x85EBCA77) + numpy.int64(seed) * numpy.int64(0xC2B2AE3D)) & mask
-        value = value ^ (value >> numpy.int64(16))
-        value = (value * numpy.int64(0x7FEB352D)) & mask
-        value = value ^ (value >> numpy.int64(15))
-        value = (value * numpy.int64(0x846CA68B)) & mask
-        value = value ^ (value >> numpy.int64(16))
+        mask = numpy.uint64(0xFFFFFFFF)
+        ix = numpy.asarray(ix, dtype=numpy.uint64)
+        iy = numpy.asarray(iy, dtype=numpy.uint64)
+        seed_value = numpy.asarray(seed, dtype=numpy.uint64)
+        value = (ix * numpy.uint64(0x9E3779B1) + iy * numpy.uint64(0x85EBCA77) + seed_value * numpy.uint64(0xC2B2AE3D)) & mask
+        value = value ^ (value >> numpy.uint64(16))
+        value = (value * numpy.uint64(0x7FEB352D)) & mask
+        value = value ^ (value >> numpy.uint64(15))
+        value = (value * numpy.uint64(0x846CA68B)) & mask
+        value = value ^ (value >> numpy.uint64(16))
         return value.astype(numpy.float64) / 4294967295.0 * 2.0 - 1.0
 
     a, b = hashed(x0, y0), hashed(x0 + 1, y0)
