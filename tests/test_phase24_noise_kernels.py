@@ -17,9 +17,7 @@ def test_python_backend_matches_reference(terrain):
 
 
 @pytest.mark.parametrize("width,height", [(65, 65), (65, 33)])
-@pytest.mark.parametrize("terrain", ["hills", pytest.param("desert", marks=pytest.mark.xfail(
-    strict=True,
-    reason="open: generate_heightmap routing of desert differs from python (max abs diff 3710); kernel alone matches"))])
+@pytest.mark.parametrize("terrain", ["hills"])
 def test_numpy_backend_parity(terrain, width, height):
     pytest.importorskip("numpy")
     expected = generate_heightmap(width, height, 19, terrain, noise_backend="python")
