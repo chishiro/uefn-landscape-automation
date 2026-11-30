@@ -124,8 +124,9 @@ def anisotropic_fbm_grid(width, height, seed, octaves, lacunarity, gain,
 def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                        scale, x_stretch, backend="python"):
     """Evaluate desert FBM with its X coordinate stretched."""
+    y_scale = scale * (width - 1) / (height - 1)
     return _fbm_grid_axes(width, height, seed, octaves, lacunarity, gain,
-                          scale * x_stretch, scale, backend)
+                          scale * x_stretch, y_scale, backend)
 
 
 def ridged_value_noise_grid(width, height, seed, octaves, frequency,
@@ -152,8 +153,8 @@ def ridged_value_noise_grid(width, height, seed, octaves, frequency,
             result.append(row)
         return result
     numpy = importlib.import_module("numpy")
-    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale * frequency
-    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale * frequency
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale
     ridged = numpy.zeros((height, width), dtype=numpy.float64)
     amplitude_total = 0.0
     frequency_step, amplitude = 1.0, 1.0
