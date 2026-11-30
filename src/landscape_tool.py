@@ -904,6 +904,7 @@ def main(argv=None) -> int:
             from world_pipeline import run_pipeline
             result = run_pipeline(json.loads(Path(args.config).read_text(encoding="utf-8")), args.output_dir)
             print(json.dumps({"steps": result["steps"], "counts": result["counts"]}, separators=(",", ":"), sort_keys=True))
+            return 0 if result.get("status") == "ok" else 1
         elif args.command == "update-world":
             _run_update_world(args)
         elif args.command == "validate-world-edit":

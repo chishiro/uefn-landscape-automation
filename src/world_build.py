@@ -226,8 +226,22 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
     (output / "report.md").write_text(markdown + "\nNot verified in UEFN.\n", encoding="utf-8")
     digest = hashlib.sha256((output / "heightmap.png").read_bytes()).hexdigest()
     (output / "sidecar.json").write_text(json.dumps({"config": config, "output_sha256": digest}, indent=2) + "\n", encoding="utf-8")
+    state_heights = [[transform["location_z_cm"] + (value - 32768) * transform["scale_xyz_cm"][2] / 128 for value in row]
+                     for row in samples]
+    state_water = [[value <= config["sea_level_sample"] for value in row] for row in samples]
+    state_distances_m = water_distance_m(state_water, (transform["scale_xyz_cm"][0] / 100,
+                                                       transform["scale_xyz_cm"][1] / 100))
+    state_slopes = slope_deg([[value / 100 for value in row] for row in state_heights],
+                             (transform["scale_xyz_cm"][0] / 100, transform["scale_xyz_cm"][1] / 100))
+    state_biomes, _ = classify_cells([[value / 100 for value in row] for row in state_heights],
+                                     state_slopes, state_distances_m, sea_level_cm / 100, {}, None)
     (output / "terrain_state.json").write_text(json.dumps({
         "schema_version": 1, "features_revision": 0,
         "generated_features_revision": 0, "manual_revision": 0,
-        "derived_stale": []}, indent=2) + "\n", encoding="utf-8")
+        "derived_stale": [], "origin_xy_cm": list(transform["origin_xy_cm"]),
+        "cell_spacing_cm": list(transform["scale_xyz_cm"][:2]),
+        "heights_cm": state_heights, "biome": state_biomes,
+        "sea_level_cm": sea_level_cm,
+        "water_distance_cm": [[value * 100 for value in row] for row in state_distances_m],
+        "protected_regions": config.get("protected_regions", [])}, indent=2) + "\n", encoding="utf-8")
     return report
