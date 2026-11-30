@@ -165,6 +165,18 @@ python src/landscape_tool.py validate --input assets/input/demo_heightmap_505.pn
 
 Use a new output directory by default. Review `preview.png`, `difference.png`, `report.json`, and `report.md`; import only after human inspection. Exit code `0` means passed and `1` means failed. The source heightmap is never overwritten.
 
+## Phase 33: integrated workflow
+
+Run the synthetic integrated workflow with a new output directory:
+
+```bash
+python src/landscape_tool.py pipeline --config examples/templates/mountain.json --output-dir outputs/phase33-mountain
+```
+
+The agent skill contract is in [skills/landscape-automation/SKILL.md](skills/landscape-automation/SKILL.md). The reproducible templates are listed in [docs/templates.md](docs/templates.md): `mountain`, `forest`, `island`, `city`, `rpg`, `exploration`, and `pvp`. See the [practical walkthrough](docs/PHASE33.md) for the end-to-end mountain example and the [integrated measurement](docs/benchmarks/phase33_integrated.md) for current evidence.
+
+Measurements in this project are labelled explicitly as measured, estimate, or proxy. Offline timings, memory readings, numeric comparisons, operation counts, and output bytes are measurements only under their stated fixture and environment; unavailable token counts and UEFN/editor/runtime behavior are not measured or verified. Do not present synthetic offline results as UEFN performance or import verification.
+
 ## Important usage cautions
 
 The configuration transform, row orientation, sea-level sample, and protection geometry must be measured for the target landscape; a PNG alone does not establish them. An empty `orientation_checks` list means configured but not independently verified. Do not infer verified UEFN compatibility from a successful offline run. Keep private/game assets out of public commits. Never reimport automatically; the human must inspect generated files and perform any UEFN import.

@@ -15,6 +15,10 @@ running inside UEFN.
 | `docs/WATER.md` | Offline water masks, lakes, rivers and sea | implemented; Water Tools unverified |
 | `docs/WORLD_MODEL.md` | Spatial model, records and coordinate conventions | implemented; UEFN unverified |
 | `docs/terrain_pipeline.md` | Seeded terrain generation workflow | implemented; UEFN unverified |
+| `docs/PHASE33.md` | Phase 33 integrated workflow and practical mountain sample | implemented; UEFN unverified |
+| `docs/templates.md` | Synthetic world template catalog | implemented; UEFN unverified |
+| `skills/landscape-automation/SKILL.md` | Landscape automation agent skill contract | implemented; UEFN unverified |
+| `docs/benchmarks/phase33_integrated.md` | Phase 33 integrated measurements | measured offline; UEFN unverified |
 | `src/agent_api.py` | Structured offline world queries | implemented; UEFN unverified |
 | `src/biomes.py` | Deterministic biome classification | implemented; UEFN unverified |
 | `src/caves.py` | Capsule cave surfaces | implemented; UEFN unverified |
