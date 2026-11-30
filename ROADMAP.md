@@ -90,6 +90,8 @@ See [PROGRESS.md](PROGRESS.md).
 
 ## Phase 35: release follow-up
 
+Completion status (2026-12-01): Phase 35 A–H are CI verified per `docs/stage-labels.md`. The missing addon patch was not found in searched locations; spec-based fill was used. Incremental PCG output has no coordinates by default; `--include-coordinates` is opt-in. Real-machine UEFN/editor, official MCP/PCG capability, performance, 4096 remeasurement, and out-of-CI wheel checks remain deferred.
+
 - A: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
 - B: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).
 - C: CI verified (PR #157); see [docs/stage-labels.md](docs/stage-labels.md).

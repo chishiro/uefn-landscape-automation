@@ -620,6 +620,14 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 - Water Tools: excluded from required criteria.
 - MCP: excluded from required criteria.
 
+## Phase 34 and 35 completion (2026-12-01)
+
+- Phase 34 A: verified offline; B: verified offline; C: verified offline; D: CI verified per `docs/stage-labels.md`; E: verified offline.
+- Phase 35 A: CI verified per `docs/stage-labels.md`; B: CI verified; C: CI verified; D: CI verified; E: CI verified; F: CI verified; G: CI verified; H: CI verified.
+- The Phase 35 addon patch was not found in searched locations; spec-based fill was used.
+- Phase 35 G defaults to no coordinates; `--include-coordinates` is explicit opt-in.
+- Deferred real-machine items: UEFN editor verification, official MCP/PCG capability checks, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
+
 ## Stage labels (reconciled)
 
 See the complete evidence table in [docs/stage-labels.md](docs/stage-labels.md).

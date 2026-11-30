@@ -898,13 +898,20 @@ def main(argv=None) -> int:
     roundtrip = commands.add_parser("verify-config-roundtrip", help="Rebuild and compare a saved world config")
     roundtrip.add_argument("--build-dir", required=True)
     roundtrip.add_argument("--scratch-dir", required=True)
+    audit = commands.add_parser("compare-worlds", help="Read-only saved world diff and change limits")
+    audit.add_argument("--before", required=True)
+    audit.add_argument("--after", required=True)
+    audit.add_argument("--max-changed-samples", type=int)
+    audit.add_argument("--max-abs-delta-cm", type=float)
+    audit.add_argument("--max-changed-objects", type=int)
+    audit.add_argument("--limit", type=int, default=20)
     args = parser.parse_args(argv)
     try:
         if args.command == "authoring":
             request = json.loads(Path(args.request).read_text(encoding="utf-8"))
             if args.action == "audit":
                 from world_audit import audit_diff
-                result = audit_diff(request["diff"], request.get("limits"), request.get("protected_regions"), request.get("owners"))
+                result = audit_diff(request["diff"], request.get("limits"), request.get("protected_regions"), request.get("owners"), request.get("revision"), request.get("expected_revision"))
             elif args.action == "suitability":
                 from terrain_suitability import rank_regions
                 result = rank_regions(**request)
@@ -1018,6 +1025,13 @@ def main(argv=None) -> int:
             result = run_pipeline(json.loads(Path(args.config).read_text(encoding="utf-8")), args.output_dir)
             print(json.dumps({"steps": result["steps"], "counts": result["counts"]}, separators=(",", ":"), sort_keys=True))
             return 0 if result.get("status") == "ok" else 1
+        elif args.command == "compare-worlds":
+            from world_audit import compare_worlds
+            result = compare_worlds(args.before, args.after, max_changed_samples=args.max_changed_samples,
+                                    max_abs_delta_cm=args.max_abs_delta_cm,
+                                    max_changed_objects=args.max_changed_objects, limit=args.limit)
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0 if result["passed"] else 1
         elif args.command == "update-world":
             _run_update_world(args)
         elif args.command == "validate-world-edit":
@@ -1149,7 +1163,7 @@ def main(argv=None) -> int:
         if args.command == "authoring":
             print(json.dumps({"error": str(exc)}, separators=(",", ":")))
             return 1
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op", "health", "replace-asset", "incremental-pcg"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "compare-worlds", "agent-op", "health", "replace-asset", "incremental-pcg"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
