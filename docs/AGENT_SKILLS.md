@@ -72,3 +72,15 @@ Use `batch-edit` for atomic object, feature, and terrain changes; use the persis
 
 Use `docs/BATCH_EDIT.md` for schema-versioned transactional edits, dry runs, revision checks, terrain repair, undo, and redo. Use `batch-edit`, `batch-edit-undo`, and `batch-edit-redo` only against offline build directories and inspect rejected results before retrying.
 
+## Phase 25 operation table
+
+| Operation | Mapping |
+| --- | --- |
+| `describe_world` | `agent_api.get_bounds` |
+| `plan_edit` | `batch_edit.execute_batch` dry run |
+| `apply_batch` | `batch_edit.execute_batch` / `batch-edit` |
+| `validate` | `agent_api.validate_world_summary` |
+| `undo` | `batch_edit.undo_batch` / `batch-edit-undo` |
+| `redo` | `batch_edit.redo_batch` / `batch-edit-redo` |
+| `export_summary` | compact world description |
+
