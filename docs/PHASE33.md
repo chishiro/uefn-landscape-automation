@@ -59,8 +59,8 @@ human using the appropriate UEFN machine and project workflow.
 | C — 3D editor diff preview | PR #141 | merged (CI passed); visual check not performed here |
 | D — Agent skills | PR #138 | merged (CI passed) |
 | E — World templates | PR #137 | merged (CI passed) |
-| F — Integrated measurement | PR #140 | merged (CI passed); token count not measured |
-| G — Python 3.11 wheel and CLI smoke test | PR #139 | merged (CI passed); wheel test is opt-in locally, runs in CI as non-gating step |
-| H — Samples, README, final review | this PR | in review |
+| F — Integrated measurement | PR #140 | merged (CI passed); token count not measured/not verified |
+| G — Python 3.11 wheel and CLI smoke test | PR #139 | merged (CI passed); wheel test not verified locally; opt-in locally and non-gating in CI |
+| H — Samples, README, final review | PR #142 | merged (CI passed) |
 
 PR states were checked with gh pr list --state merged on the lead machine.

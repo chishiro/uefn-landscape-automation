@@ -254,11 +254,11 @@ Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_bu
 
 ## Phase 33: Production readiness
 
-- Planned — A. Safety fixes; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — B. Integration; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — C. 3D editor; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — D. Agent skills; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — E. World templates; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — F. Integrated measurement; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — G. Python 3.11 wheel and CLI smoke test; see [docs/specs/phase33.md](docs/specs/phase33.md).
-- Planned — H. Practical samples, README, specification, and final review; see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — A. Safety fixes (PR #135 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — B. Integration pipeline (PR #136 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — C. 3D editor diff preview (PR #141 merged; visual check not performed here); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — D. Agent skills (PR #138 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — E. World templates (PR #137 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — F. Integrated measurement (PR #140 merged; token counts not verified); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — G. Python 3.11 wheel and CLI smoke test (PR #139 merged; wheel test not verified locally; opt-in locally and non-gating in CI); see [docs/specs/phase33.md](docs/specs/phase33.md).
+  - Completed — H. Practical samples, README, specification, and final review (PR #142 merged); see [docs/specs/phase33.md](docs/specs/phase33.md).
