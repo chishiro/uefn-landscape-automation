@@ -1,5 +1,13 @@
 # Progress log
 
+## Phase 33 completed (stages A to H merged; unverified items listed)
+
+- Merged stages: A safety fixes (PR #135), B integration pipeline (PR #136), C 3D editor diff preview (PR #141), D agent skills (PR #138), E world templates (PR #137), F integrated measurement (PR #140), G Python 3.11 wheel and CLI smoke test (PR #139), and H samples, README, final review (PR #142).
+- Local worker-reported tests: B full suite 466 passed, 44 skipped; F full suite 479 passed, 44 skipped; A focused tests 5 passed.
+- Integrated measurements: [docs/benchmarks/phase33_integrated.md](docs/benchmarks/phase33_integrated.md), one local run, not CI.
+- Not verified: stage G wheel test locally, stage F token counts, and stage C visual rendering.
+- Deferred real-machine items: UEFN editor, official MCP connection, real-machine performance, 4096x4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
+
 ## Final records: Phase 25, 26, 27, 30, 31, 32 (merged)
 
 - PR #126 (Phase 25): agent operation table, `docs/specs/phase25.md`, and `src/agent_ops.py`; verified by CI runs with no skips where applicable.
