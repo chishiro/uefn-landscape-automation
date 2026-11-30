@@ -785,6 +785,9 @@ def _query_result(agent_api, world, values):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    authoring = commands.add_parser("authoring", help="Run an offline authoring action")
+    authoring.add_argument("--action", choices=("audit", "suitability", "seam", "seed-search"), required=True)
+    authoring.add_argument("--request", required=True)
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
@@ -886,6 +889,30 @@ def main(argv=None) -> int:
     roundtrip.add_argument("--scratch-dir", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "authoring":
+            request = json.loads(Path(args.request).read_text(encoding="utf-8"))
+            if args.action == "audit":
+                from world_audit import audit_diff
+                result = audit_diff(request["diff"], request.get("limits"), request.get("protected_regions"), request.get("owners"))
+            elif args.action == "suitability":
+                from terrain_suitability import rank_regions
+                result = rank_regions(**request)
+            elif args.action == "seam":
+                from seam_check import check_seams
+                result = check_seams(**request)
+            else:
+                from seed_search import search_seeds
+                from terrain_generator import generate_heightmap
+                spec = request.get("generator", {})
+                def generate(seed): return generate_heightmap(spec["width"], spec["height"], seed, spec["terrain"], spec.get("params"))
+                condition = request.get("condition", {})
+                threshold = condition.get("min_max_height")
+                def predicate(value):
+                    maximum = max(map(max, value))
+                    return {"passed": threshold is None or maximum >= threshold, "metrics": {"max_height": maximum}}
+                result = search_seeds(generate, request["seeds"], predicate, request["max_evaluations"], request["max_seconds"], request["top_n"])
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0
         if args.command == "generate":
             args.config_source = f"preset:{args.preset}" if args.preset is not None else "config"
             args.config = _config_path_from_args(args)
@@ -1038,7 +1065,10 @@ def main(argv=None) -> int:
             return 0 if result.get("status") in ("undone", "redone") else 1
         else:
             _run_batch(args)
-    except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, KeyError, RuntimeError, TypeError, json.JSONDecodeError) as exc:
+        if args.command == "authoring":
+            print(json.dumps({"error": str(exc)}, separators=(",", ":")))
+            return 1
         if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
