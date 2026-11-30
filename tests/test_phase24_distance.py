@@ -12,6 +12,10 @@ def _fixture(rows, cols, seed):
     return mask
 
 
+def _flat(grid):
+    return [float(v) for row in grid for v in row]
+
+
 def test_fast_matches_reference_65x65():
     land = _fixture(65, 65, 24)
     assert euclidean_distance_to_land_fast(land, 1.25, 2.0) == euclidean_distance_to_land(land, 1.25, 2.0)
@@ -28,7 +32,7 @@ def test_scipy_matches_reference_anisotropic(size):
     land = _fixture(size, size, 24)
     actual = euclidean_distance_to_land_scipy(land, 1.25, 2.0)
     expected = euclidean_distance_to_land(land, 1.25, 2.0)
-    assert actual == pytest.approx(expected, abs=1e-9)
+    assert _flat(actual) == pytest.approx(_flat(expected), abs=1e-9)
 
 
 def test_scipy_edge_cases():
