@@ -788,6 +788,10 @@ def main(argv=None) -> int:
     authoring = commands.add_parser("authoring", help="Run an offline authoring action")
     authoring.add_argument("--action", choices=("audit", "suitability", "seam", "seed-search"), required=True)
     authoring.add_argument("--request", required=True)
+    health = commands.add_parser("health", help="Run an offline world health check")
+    health.add_argument("--config", required=True); health.add_argument("--output-dir")
+    replacement = commands.add_parser("replace-asset", help="Plan an offline asset replacement")
+    replacement.add_argument("--request", required=True); replacement.add_argument("--apply", action="store_true"); replacement.add_argument("--output")
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
@@ -913,6 +917,26 @@ def main(argv=None) -> int:
                 result = search_seeds(generate, request["seeds"], predicate, request["max_evaluations"], request["max_seconds"], request["top_n"])
             print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
             return 0
+        if args.command == "health":
+            from world_health import world_health_check
+            request = json.loads(Path(args.config).read_text(encoding="utf-8"))
+            result = world_health_check(request.get("terrain_state", {}), request, request.get("placements", []), request.get("budget", {}))
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False)); return 0 if result["status"] == "pass" else 1
+        if args.command == "replace-asset":
+            from asset_replacement import plan_replacement
+            request = json.loads(Path(args.request).read_text(encoding="utf-8"))
+            result = plan_replacement(request["placements"], request["old_asset_id"], request["new_asset_id"], request["catalog"], lambda x, y: request.get("ground_height_cm", 0), request.get("revision"), request.get("expected_revision"))
+            if args.apply:
+                if result["counts"]["conflicts"] or not args.output: raise ValueError("apply requires zero conflicts and --output")
+                import os, tempfile
+                parent = str(Path(args.output).resolve().parent); fd, temp = tempfile.mkstemp(dir=parent, prefix=".replace-asset-")
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as handle: json.dump(result["changes"], handle, separators=(",", ":")); handle.flush(); os.fsync(handle.fileno())
+                    os.replace(temp, args.output)
+                finally:
+                    if os.path.exists(temp): os.unlink(temp)
+                result["dry_run"] = False
+            print(json.dumps(result, separators=(",", ":"), ensure_ascii=False)); return 0
         if args.command == "generate":
             args.config_source = f"preset:{args.preset}" if args.preset is not None else "config"
             args.config = _config_path_from_args(args)
@@ -1069,7 +1093,7 @@ def main(argv=None) -> int:
         if args.command == "authoring":
             print(json.dumps({"error": str(exc)}, separators=(",", ":")))
             return 1
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op", "health", "replace-asset"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":
