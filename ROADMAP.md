@@ -251,3 +251,14 @@ Done — infrastructure plan and world sync diff, `docs/specs/phase31.md`, and `
 ## Phase 32: World Performance Optimizer
 
 Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_budget.py`; UEFN runtime measurement deferred. Offline; PR #130. Real-machine items deferred to Phase 28/29 where relevant.
+
+## Phase 33: Production readiness
+
+- Planned — A. Safety fixes; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — B. Integration; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — C. 3D editor; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — D. Agent skills; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — E. World templates; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — F. Integrated measurement; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — G. Python 3.11 wheel and CLI smoke test; see [docs/specs/phase33.md](docs/specs/phase33.md).
+- Planned — H. Practical samples, README, specification, and final review; see [docs/specs/phase33.md](docs/specs/phase33.md).
