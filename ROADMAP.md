@@ -82,11 +82,23 @@ See [PROGRESS.md](PROGRESS.md).
 
 ## Phase 34: Release readiness
 
-- Planned — stage A: safety validation and rejection boundaries; see [docs/specs/phase34.md](docs/specs/phase34.md).
-- Planned — stage B: integrated artifact output and shared world state; see [docs/specs/phase34.md](docs/specs/phase34.md).
-- Planned — stage C: CLI, Agent API, skills, and preview usability; see [docs/specs/phase34.md](docs/specs/phase34.md).
-- Planned — stage D: benchmark, wheel, and CI verification; see [docs/specs/phase34.md](docs/specs/phase34.md).
-- Planned — stage E: offline release-candidate regression and documentation closeout; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Stage A: implemented; verified offline by the full regression suite.
+- Stage B: implemented; verified offline by the integrated pipeline artifact sample.
+- Stage C: implemented; verified offline by CLI help and compatibility tests.
+- Stage D: implemented; CI verified where recorded; real-machine measurements remain not verified.
+- Stage E: implemented; verified offline by the full suite and practical pipeline sample; see [docs/specs/phase34.md](docs/specs/phase34.md).
+
+## Phase 35: release follow-up
+
+- A: implemented; verified offline.
+- B: implemented; verified offline.
+- C: implemented; verified offline.
+- D: implemented; CI verified where recorded.
+- E: implemented; verified offline.
+- F: implemented; not verified outside CI for the formal Python 3.11 wheel check.
+- G: implemented; not verified for UEFN editor, official MCP, real-machine performance, or 4096 remeasurement.
+
+Deferred real-machine items are UEFN editor verification, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
 
 Phase 11 is complete offline. UEFN editor verification is deferred to the user; Water Tools and MCP are excluded from required criteria.
 
