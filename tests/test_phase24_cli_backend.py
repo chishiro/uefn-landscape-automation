@@ -57,8 +57,17 @@ def test_cli_backend_missing_is_nonzero_without_traceback(tmp_path):
         "terrain": {"type": "plains"}, "transform": {"origin_xy_cm": [0, 0],
         "unit_cm": 100, "location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]},
         "sea_level_sample": -100000, "placements": []}))
-    result = subprocess.run([sys.executable, "src/landscape_tool.py", "build-world",
-                             "--world-config", str(config), "--output-dir", str(tmp_path / "out"),
-                             "--backend", "numpy"], capture_output=True, text=True)
+    code = (
+        "import runpy, sys; sys.path.insert(0, 'src'); "
+        "sys.modules['numpy'] = None; sys.modules['scipy'] = None; "
+        "sys.argv = ['src/landscape_tool.py', 'build-world', '--world-config', "
+        + repr(str(config))
+        + ", '--output-dir', "
+        + repr(str(tmp_path / 'out'))
+        + ", '--backend', 'numpy']; "
+        "runpy.run_path('src/landscape_tool.py', run_name='__main__')"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode != 0
+    assert "numpy" in result.stderr.lower()
     assert "Traceback" not in result.stderr
