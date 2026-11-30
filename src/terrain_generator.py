@@ -73,10 +73,11 @@ def _validate_generation(width: int, height: int, seed: int, terrain: str) -> No
         raise ValueError("seed must be an integer")
     if terrain not in TERRAIN_DEFAULTS:
         raise ValueError(f"unknown terrain: {terrain}")
-def _generate_cell(x, y, seed, terrain, effective):
+def _generate_cell(x, y, seed, terrain, effective, noise=None):
     base, relief = float(effective["base_sample"]), float(effective["relief_samples"])
     frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
-    noise = fbm(x * frequency, y * frequency, seed, octaves)
+    if noise is None:
+        noise = fbm(x * frequency, y * frequency, seed, octaves)
     sample = base + noise * relief
     if terrain == "valley": sample = base + (abs(noise) * 2.0 - 1.0) * relief
     elif terrain == "island":
@@ -103,7 +104,8 @@ def _generate_cell(x, y, seed, terrain, effective):
     return max(0, min(65535, int(round(sample))))
 
 
-def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_start: int, row_stop: int):
+def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_start: int, row_stop: int,
+                  noise_backend="python"):
     _validate_generation(width, height, seed, terrain)
     if not isinstance(row_start, int) or not isinstance(row_stop, int) or not 0 <= row_start <= row_stop <= height:
         raise ValueError("row range must be within image height")
@@ -114,16 +116,24 @@ def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_
     frequency, octaves = float(effective["frequency"]), int(effective["octaves"])
     width_scale = 1.0 / (width - 1)
     height_scale = 1.0 / (height - 1)
+    noise_rows = None
+    if noise_backend not in {"python", "scipy", "numpy"}:
+        raise ValueError("noise_backend must be one of: python, numpy, scipy")
+    if noise_backend == "numpy" and terrain not in {"cliffs", "desert"} and width == height:
+        from backend import fbm_grid
+        noise_rows = fbm_grid(width, height, seed, octaves, 2.0, 0.5, frequency / (width - 1), backend="numpy")
     result = []
     for row in range(row_start, row_stop):
         y = row * height_scale
-        output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective) for column in range(width)]
+        output_row = [_generate_cell(column * width_scale, y, seed, terrain, effective,
+                                     noise_rows[row][column] if noise_rows is not None else None)
+                      for column in range(width)]
         result.append(output_row)
     return result
 
 
-def generate_heightmap(width, height, seed, terrain, params=None):
-    return generate_rows(width, height, seed, terrain, params, 0, height)
+def generate_heightmap(width, height, seed, terrain, params=None, *, noise_backend="python"):
+    return generate_rows(width, height, seed, terrain, params, 0, height, noise_backend)
 
 
 def tile_rows(width, height, seed, terrain, params, tile_height):

@@ -78,7 +78,9 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
         raise ValueError("output directory must not exist or must be empty")
     output.mkdir(parents=True, exist_ok=True)
     terrain = config["terrain"]
-    samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"], terrain.get("params"))
+    noise_backend = backend if backend == "numpy" else "python"
+    samples = generate_heightmap(config["width"], config["height"], config["seed"], terrain["type"],
+                                  terrain.get("params"), noise_backend=noise_backend)
     if isinstance(stats, dict):
         cells = config["width"] * config["height"]
         stats["evaluated_cells"] = stats.get("evaluated_cells", 0) + cells
