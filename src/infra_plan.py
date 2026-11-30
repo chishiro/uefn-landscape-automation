@@ -107,6 +107,21 @@ def diff_plans(local, remote) -> dict:
 def apply_diff(state_dict, diff, dry_run=True):
     if diff.get("conflicts"):
         raise ValueError("cannot apply a diff containing conflicts")
+    # Validate the complete transaction before mutating state.
+    for action in ("remove", "update", "add"):
+        for sid, record in diff.get(action, {}).items():
+            if action == "remove":
+                if not plan_overwrite_allowed(_owner(record)):
+                    raise ValueError("cannot remove protected or unknown-owner content")
+                if sid in state_dict and _owner(state_dict[sid]) is OwnershipTag.USER_MANUAL and _owner(record) is OwnershipTag.USER_MANUAL:
+                    raise ValueError("cannot remove protected or unknown-owner content")
+            else:
+                marker = record.get("owner") or record.get("managed_by")
+                owner = _owner(record)
+                if not plan_overwrite_allowed(owner) or (marker is None and not isinstance(record, Segment)):
+                    raise ValueError("protected or unknown owner")
+                if sid in state_dict and not plan_overwrite_allowed(_owner(state_dict[sid])):
+                    raise ValueError("cannot overwrite protected or unknown-owner content")
     changes = []
     for action in ("remove", "update", "add"):
         for sid, record in sorted(diff.get(action, {}).items()):
