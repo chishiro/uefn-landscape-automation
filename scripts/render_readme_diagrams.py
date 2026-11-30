@@ -82,18 +82,20 @@ def workflow() -> str:
 
 def incremental() -> str:
     body = [text(40, 42, "Measured: full vs changed-region regeneration (513 x 513, best of three)", size=22, weight="700")]
-    rows = [("Seconds", [("Full", "0.2470134000031976", 760, ACCENT), ("Changed region", "0.08665900000778493", 267, ACCENT_2)]), ("Cells evaluated", [("Full", "263169", 760, ACCENT), ("Changed region", "840", 3, ACCENT_2)])]
-    y = 88
+    rows = [("Seconds", [("Full", "0.2470134000031976", 600, ACCENT), ("Changed region", "0.08665900000778493", 210, ACCENT_2)]), ("Cells evaluated", [("Full", "263169", 600, ACCENT), ("Changed region", "840", 2, ACCENT_2)])]
+    y = 78
     for heading, values in rows:
         body.append(text(40, y, heading, size=18, weight="700"))
         for label, value, width, color in values:
-            y += 34
-            body.append(text(55, y + 4, label, size=15, fill=MUTED))
-            body.append(f'<rect x="190" y="{y - 16}" width="760" height="22" rx="4" fill="#e2e8f2"/><rect x="190" y="{y - 16}" width="{width}" height="22" rx="4" fill="{color}"/>')
-            body.append(text(965, y + 4, value, size=15, fill=TEXT).replace('x="965"', 'x="965" text-anchor="end"'))
-        y += 44
-    body.append(text(40, 282, "Source: docs/benchmarks/phase225_regeneration.md. One machine; synthetic fixture.", size=15, fill=MUTED))
-    return shell("Measured: full vs changed-region regeneration (513 x 513, best of three)", 315, "\n  ".join(body))
+            y += 25
+            body.append(text(190, y, label, size=15, fill=MUTED))
+            bar_y = y + 7
+            body.append(f'<rect x="190" y="{bar_y}" width="600" height="22" rx="4" fill="#e2e8f2"/><rect x="190" y="{bar_y}" width="{width}" height="22" rx="4" fill="{color}"/>')
+            body.append(text(820, y, value, size=15, fill=TEXT))
+            y += 57
+        y += 10
+    body.append(text(40, 410, "Source: docs/benchmarks/phase225_regeneration.md. One machine; synthetic fixture.", size=15, fill=MUTED))
+    return shell("Measured: full vs changed-region regeneration (513 x 513, best of three)", 430, "\n  ".join(body))
 
 
 def architecture() -> str:
