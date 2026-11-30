@@ -15,3 +15,11 @@ python src/landscape_tool.py query --build-dir BUILD_DIR [--op OP] [--batch-file
 `export-uefn --build-dir BUILD_DIR --package-dir PACKAGE_DIR` is a real command, but do not run it from this skill unless the user asks. It is offline export preparation only.
 
 Use dry-run before writes, use a new output directory, and never alter source heightmaps or private configuration. Writes require an explicit matching revision; preserve protected regions and manual edits. Compact responses are JSON with status, counts, bounds, changed IDs, artifact paths, and next human action as applicable; cap every list at 50 and keep output below 20,000 bytes. Large heightmaps and unbounded lists stay on disk. Offline success is not UEFN verification.
+
+## Phase 35 stages
+
+Stages A–G use `authoring --action audit|suitability|seam|seed-search`,
+`health`, `replace-asset`, and `incremental-pcg`; Agent operations are the
+corresponding `phase35_*` names. Dry-run is the default and apply requires a
+matching explicit revision. Real-machine checks are deferred; UEFN
+verification is not performed.

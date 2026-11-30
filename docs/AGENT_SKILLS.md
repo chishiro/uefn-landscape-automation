@@ -65,6 +65,22 @@ UEFN.
 Anything not checked in UEFN is not verified. Offline tests and reports show
 only offline behavior; UEFN editor import, visual appearance, collision, and
 runtime behavior remain human checks.
+
+## Phase 35 integration
+
+Stages A–G use `authoring --action audit|suitability|seam|seed-search`,
+`health`, `replace-asset`, and `incremental-pcg`; Agent operations are
+`phase35_audit`, `phase35_suitability`, `phase35_seam`, `phase35_seed_search`,
+`phase35_health`, `phase35_replace_asset`, and `phase35_incremental_pcg`.
+All are compact and dry-run by default; apply requires a matching explicit
+revision. Real-machine checks are deferred and UEFN verification is not
+performed.
+
+The existing `preview-3d --diff-plan` entry point consumes coordinate-bearing
+replacement plans (F). Incremental PCG plans (G) retain stable IDs but omit
+coordinates from compact regenerate/conflict records, so they cannot be
+rendered as spatial overlays without expanding the artifact; this remains a
+documented limitation and the default preview output is unchanged.
 # Batch edits
 
 Use `batch-edit` for atomic object, feature, and terrain changes; use the persisted undo/redo commands and inspect `recovered`, `unresolved_constraints`, and `terrain_effect` in the JSON result. See [BATCH_EDIT.md](BATCH_EDIT.md).
