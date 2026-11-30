@@ -1,5 +1,18 @@
 # Progress log
 
+## Phase 24 final record
+
+- Status: Phase 24 closed with items listed below. Items not verified are stated as such.
+- Stage A (correctness, PR #95): mountain/lake order, union bounds, local copies, per-request considered count, region summary; regression tests `tests/test_phase24_regressions.py`.
+- Stage B (backend selection, PR #96): `src/backend.py` `select_backend(auto/python/numpy)`; optional fast extra (`numpy`, `scipy`) not required.
+- Stage C (coast distance, PR #96): optimized pure-Python version equals the reference; measured no speedup on this machine (513x513 reference 6.69 s and 8.06 s; optimized 8.54 s and 7.51 s, two runs). External SciPy reference (0.1821 s vs 0.0180 s) not verified here.
+- Stage D first unit (PR #98): `height_cm_grid` and `slope_degrees_grid`; NumPy parity tests run and pass in CI (no skips).
+- Stage D remainder (PR #99): `normals_grid`, `value_noise_grid`, `fbm_grid`, `biome_grid`; NumPy parity tests run and pass in CI (no skips).
+- Stage D measurements: the local python-only numbers from `scripts/benchmark_phase24_stage_d.py`, best of three, seconds: normals 257 2.499446700, 513 2.757700300; value_noise 257 1.275734300, 513 4.203537100; fbm 257 3.790323100, 513 15.869797900. NumPy timings: not measured (unavailable locally; CI does not run the benchmark). State this explicitly.
+- Not implemented: Feature processing vectorization (sequential FeatureSet and Frame semantics; needs its own design). SciPy coast acceleration not verified. No speedup is claimed for any NumPy path.
+- Full local suite at last run: 364 passed, 8 skipped (NumPy-dependent tests), 0 failed.
+- Out of scope, not verified: UEFN editor validation, formal wheel verification, 4096x4096 remeasurement.
+
 ## README SVG text fit
 
 - Added arithmetic SVG text-fit coverage in `tests/test_readme_svg_fit.py`: `1 passed` for the three README diagrams and generated performance chart, checking estimated line widths against 16px box padding and the SVG viewBox width.
