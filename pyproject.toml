@@ -10,13 +10,13 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 license = "BSD-2-Clause"
 dependencies = []
-
-[project.optional-dependencies]
-fast = ["numpy", "scipy"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
 ]
+
+[project.optional-dependencies]
+fast = ["numpy", "scipy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
