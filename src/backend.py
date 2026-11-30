@@ -121,7 +121,6 @@ def anisotropic_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           x_scale, y_scale, backend)
 
 
-# Kernel verified in CI; generate_heightmap routing open (max abs diff 3710); NOT ROUTED.
 def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                        scale, x_stretch, backend="python"):
     """Evaluate desert FBM with its X coordinate stretched."""
@@ -130,7 +129,6 @@ def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           scale * x_stretch, y_scale, backend)
 
 
-# NOT ROUTED: CI parity mismatch (max abs diff 25308 cliffs, 3710 desert); open work.
 def ridged_value_noise_grid(width, height, seed, octaves, frequency,
                             x_scale, y_scale, backend="python"):
     """Evaluate the cliffs ridged-value-noise formula on a grid."""
@@ -155,9 +153,25 @@ def ridged_value_noise_grid(width, height, seed, octaves, frequency,
             result.append(row)
         return result
     numpy = importlib.import_module("numpy")
-    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale
-    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale
-    ridged = numpy.zeros((height, width), dtype=numpy.float64)
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale * frequency
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale * frequency
+    return _ridged_numpy_from_axes(xs, ys, seed, octaves, numpy).tolist()
+
+
+def terrain_noise_rows_numpy(width, height, seed, octaves, frequency,
+                             row_start, row_stop, *, ridged=False, x_stretch=1.0):
+    """Use the generator's normalized axes and global row indices, only for requested rows."""
+    select_backend("numpy")
+    numpy = importlib.import_module("numpy")
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * (1.0 / (width - 1)) * frequency
+    ys = numpy.arange(row_start, row_stop, dtype=numpy.float64)[:, None] * (1.0 / (height - 1)) * frequency
+    if ridged:
+        return _ridged_numpy_from_axes(xs, ys, seed, octaves, numpy).tolist()
+    return _fbm_numpy_from_axes(xs * x_stretch, ys, seed, octaves, 2.0, 0.5, numpy).tolist()
+
+
+def _ridged_numpy_from_axes(xs, ys, seed, octaves, numpy):
+    ridged = numpy.zeros((ys.shape[0], xs.shape[1]), dtype=numpy.float64)
     amplitude_total = 0.0
     frequency_step, amplitude = 1.0, 1.0
     for octave in range(octaves):
@@ -167,7 +181,7 @@ def ridged_value_noise_grid(width, height, seed, octaves, frequency,
         amplitude_total += amplitude
         frequency_step *= 2.0
         amplitude *= 0.5
-    return (ridged / amplitude_total * 2.0 - 1.0).tolist()
+    return ridged / amplitude_total * 2.0 - 1.0
 
 
 def _fbm_numpy_from_axes(xs, ys, seed, octaves, lacunarity, gain, numpy):
