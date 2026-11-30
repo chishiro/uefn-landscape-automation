@@ -129,7 +129,13 @@ class FeatureSet:
         return cls(Feature(**item) for item in data.get("features", []))
 
 
-def apply_features(samples, features: FeatureSet, frame, unit_cm: float, window=None, stats=None):
+def apply_features(samples, features: FeatureSet, frame, unit_cm: float, window=None, stats=None, backend="python"):
+    if backend != "python":
+        from backend import select_backend
+        selected = select_backend(backend)
+        if selected == "numpy":
+            from feature_vector import apply_features_vector
+            return apply_features_vector(samples, features, frame, unit_cm, window=window)
     unit = _finite(unit_cm, "unit_cm")
     if unit <= 0: raise ValueError("unit_cm must be positive")
     result = [row[:] for row in samples]
