@@ -46,8 +46,11 @@ def _contains(region: BridgeRegion, x: float, y: float) -> bool:
     return region.min_x_cm <= x <= region.max_x_cm and region.min_y_cm <= y <= region.max_y_cm
 
 
-def _entry(placement: Any, reason: str) -> dict[str, str]:
-    return {"stable_id": _stable_id(placement), "reason": reason}
+def _entry(placement: Any, reason: str, include_coordinates: bool = False) -> dict[str, Any]:
+    entry: dict[str, Any] = {"stable_id": _stable_id(placement), "reason": reason}
+    if include_coordinates:
+        entry["x_cm"], entry["y_cm"] = _point(placement)
+    return entry
 
 
 def _change_kind(placement: Any) -> str | None:
@@ -67,6 +70,7 @@ def plan_incremental_regeneration(
     dependency_regions: Sequence[BridgeRegion] | None,
     revision: int,
     expected_revision: int,
+    include_coordinates: bool = False,
 ) -> dict[str, Any]:
     """Return a compact deterministic regeneration plan for the revision."""
     if revision != expected_revision:
@@ -90,9 +94,9 @@ def plan_incremental_regeneration(
             retained += 1
             continue
         if _owner(placement) is OwnershipTag.USER_MANUAL or not plan_overwrite_allowed(_owner(placement)):
-            conflicts.append(_entry(placement, "manual_or_protected_ownership"))
+            conflicts.append(_entry(placement, "manual_or_protected_ownership", include_coordinates))
         else:
-            regenerate.append(_entry(placement, "+".join(reasons)))
+            regenerate.append(_entry(placement, "+".join(reasons), include_coordinates))
     regenerate.sort(key=lambda item: item["stable_id"])
     conflicts.sort(key=lambda item: item["stable_id"])
     return {

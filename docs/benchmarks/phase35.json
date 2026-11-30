@@ -1,0 +1,48 @@
+{
+  "label": "measured, local, single machine; not a UEFN measurement; not a gate",
+  "terrain_size": [
+    128,
+    128
+  ],
+  "placement_count": 2000,
+  "repeats": 3,
+  "python": "3.11.8",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "stages": {
+    "A": {
+      "median_seconds": 2.7000001864507794e-05,
+      "min_seconds": 2.020000829361379e-05,
+      "max_seconds": 2.8699985705316067e-05
+    },
+    "B": {
+      "median_seconds": 0.11951299998327158,
+      "min_seconds": 0.1184777999878861,
+      "max_seconds": 0.17849130000104196
+    },
+    "C": {
+      "median_seconds": 3.5999983083456755e-06,
+      "min_seconds": 2.7999922167509794e-06,
+      "max_seconds": 1.3699987903237343e-05
+    },
+    "D": {
+      "median_seconds": 0.17758439999306574,
+      "min_seconds": 0.17077419999986887,
+      "max_seconds": 0.1990366999816615
+    },
+    "E": {
+      "median_seconds": 1.0728105999878608,
+      "min_seconds": 1.0310058000031859,
+      "max_seconds": 1.1435055999900214
+    },
+    "F": {
+      "median_seconds": 0.004007999988971278,
+      "min_seconds": 0.0036281000066082925,
+      "max_seconds": 0.004260299989255145
+    },
+    "G": {
+      "median_seconds": 0.002082399994833395,
+      "min_seconds": 0.0017847999988589436,
+      "max_seconds": 0.0027364999987185
+    }
+  }
+}
