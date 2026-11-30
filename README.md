@@ -179,7 +179,7 @@ Measurements in this project are labelled explicitly as measured, estimate, or p
 
 ## Phase 34 and Phase 35 release status
 
-Phase 34 E is implemented and verified offline: the full regression suite passes and the integrated pipeline writes inspectable PCG, weightmap, infrastructure, and verification artifacts. Phase 35 A–E are implemented and verified offline; Phase 35 D is CI verified where recorded, and Phase 35 F–G retain the stated external verification limits. UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
+Phase 34 A–C and E are verified offline; Phase 34 D is not verified. Phase 35 A–H are not verified because the complete per-stage CLI end-to-end evidence required by the specification is not present. See the [reconciled stage evidence](docs/stage-labels.md) and [Phase 34 E measurement](docs/benchmarks/phase34_release.md). UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
 
 The offline CLI also provides `health`, `replace-asset`, and `incremental-pcg` for bounded world checks, asset replacement planning, and incremental PCG planning. These commands do not connect to or modify UEFN.
 
