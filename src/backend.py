@@ -188,11 +188,17 @@ def biome_grid(heights, slopes, water_distance_cm, sea_level_cm, bands,
 
 
 def select_backend(requested: str) -> str:
-    """Select ``auto``, standard-library ``python``, or optional ``numpy``."""
-    if requested not in {"auto", "python", "numpy"}:
-        raise ValueError("backend must be one of: auto, python, numpy")
+    """Select an available numerical backend."""
+    if requested not in {"auto", "python", "numpy", "scipy"}:
+        raise ValueError("backend must be one of: auto, python, numpy, scipy")
     if requested == "python":
         return "python"
+    if requested == "scipy":
+        try:
+            importlib.import_module("scipy")
+        except ImportError:
+            raise RuntimeError("SciPy backend requested, but scipy is not installed")
+        return "scipy"
     try:
         importlib.import_module("numpy")
         available = True

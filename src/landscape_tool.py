@@ -16,6 +16,8 @@ from typing import Any
 
 from heightmap_png import read_heightmap, read_heightmap_with_depth, write_heightmap, write_rgb
 from shore_distance import euclidean_distance_to_land
+from shore_distance import euclidean_distance_to_land_scipy
+from backend import select_backend
 from terrain_generator import TERRAIN_DEFAULTS, generate_heightmap
 from world_model import Frame, WorldRecord
 from constraints import TOLERANCES_BY_KIND
@@ -233,13 +235,14 @@ def protection_mask(width: int, height: int, config: dict[str, Any]) -> list[lis
     return result
 
 
-def analyze(source: list[list[int]], config: dict[str, Any]):
+def analyze(source: list[list[int]], config: dict[str, Any], backend="python"):
     height, width = len(source), len(source[0])
     ocean = config["ocean"]
     threshold = ocean["sea_level_sample"] + ocean["land_threshold_offset_samples"]
     land = [[sample > threshold for sample in row] for row in source]
     sx, sy, _ = config["landscape"]["transform"]["scale_xyz_cm"]
-    distance = euclidean_distance_to_land(land, sx/100.0, sy/100.0)
+    distance = (euclidean_distance_to_land_scipy(land, sx/100.0, sy/100.0)
+                if backend == "scipy" else euclidean_distance_to_land(land, sx/100.0, sy/100.0))
     mask = protection_mask(width, height, config)
     return land, distance, mask
 
@@ -416,12 +419,12 @@ def _markdown_report(report: dict[str, Any], config: dict[str, Any]) -> str:
     ])
 
 
-def _get_context(input_path, config_path):
+def _get_context(input_path, config_path, backend="python"):
     config = load_config(config_path)
     source, digest, bit_depth = read_heightmap_with_depth(
         input_path, config.get("input", {}).get("allow_8bit_scaling", False))
     orient = verify_orientation(source, config)
-    land, distance, mask = analyze(source, config)
+    land, distance, mask = analyze(source, config, backend)
     return config, source, digest, bit_depth, orient, land, distance, mask
 
 
@@ -431,7 +434,8 @@ def _fail_on_invalid(report):
 
 
 def _run_generate(args):
-    config, source, digest, bit_depth, orientation, land, distance, mask = _get_context(args.input, args.config)
+    backend = select_backend(args.backend)
+    config, source, digest, bit_depth, orientation, land, distance, mask = _get_context(args.input, args.config, backend)
     result = generate(source, config, land, distance, mask)
     statistics = validate(source, result, config, land, mask)
     _fail_on_invalid(statistics)
@@ -788,6 +792,7 @@ def main(argv=None) -> int:
         config_group.add_argument("--config", help="JSON job config, with an explicit orientation")
         config_group.add_argument("--preset", help="Synthetic preset name from examples/presets")
         if name == "generate":
+            cmd.add_argument("--backend", choices=("auto", "python", "numpy", "scipy"), default="python")
             cmd.add_argument("--output-dir", help="Directory for new outputs")
             cmd.add_argument("--dry-run", action="store_true", help="Validate and report without writing files")
             cmd.add_argument("--force", action="store_true", help="Overwrite generated outputs, never input")
@@ -814,6 +819,7 @@ def main(argv=None) -> int:
     world = commands.add_parser("build-world", help="Build an offline terrain and object world")
     world.add_argument("--world-config", required=True, help="World build JSON config")
     world.add_argument("--output-dir", required=True, help="New output directory")
+    world.add_argument("--backend", choices=("auto", "python", "numpy", "scipy"), default="python")
     update = commands.add_parser("update-world", help="Incrementally update affected world objects")
     update.add_argument("--world-config", required=True)
     update.add_argument("--existing-output", required=True)
@@ -886,7 +892,8 @@ def main(argv=None) -> int:
             _run_generate_terrain(args)
         elif args.command == "build-world":
             from world_build import build_world
-            report = build_world(json.loads(Path(args.world_config).read_text(encoding="utf-8")), args.output_dir)
+            report = build_world(json.loads(Path(args.world_config).read_text(encoding="utf-8")), args.output_dir,
+                                 backend=args.backend)
             print(json.dumps({"output_dir": str(args.output_dir), "passed": report["passed"]}, ensure_ascii=False))
             if not report["passed"]:
                 return 1
@@ -994,7 +1001,7 @@ def main(argv=None) -> int:
             return 0 if result.get("status") in ("undone", "redone") else 1
         else:
             _run_batch(args)
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError) as exc:
         if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
