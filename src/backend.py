@@ -100,6 +100,89 @@ def fbm_grid(width, height, seed, octaves, lacunarity, gain, scale, backend="pyt
     return (total / amplitude_total).tolist()
 
 
+def _fbm_grid_axes(width, height, seed, octaves, lacunarity, gain,
+                   x_scale, y_scale, backend="python"):
+    """Evaluate FBM with independent normalized X and Y scales."""
+    selected = select_backend(backend)
+    from terrain_generator import fbm
+    if selected == "python":
+        return [[fbm(c * x_scale, r * y_scale, seed, octaves, lacunarity, gain)
+                 for c in range(width)] for r in range(height)]
+    numpy = importlib.import_module("numpy")
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale
+    return _fbm_numpy_from_axes(xs, ys, seed, octaves, lacunarity, gain, numpy).tolist()
+
+
+def anisotropic_fbm_grid(width, height, seed, octaves, lacunarity, gain,
+                         x_scale, y_scale, backend="python"):
+    """Evaluate FBM with separate X and Y coordinate scales."""
+    return _fbm_grid_axes(width, height, seed, octaves, lacunarity, gain,
+                          x_scale, y_scale, backend)
+
+
+# Kernel verified in CI; generate_heightmap routing open (max abs diff 3710); NOT ROUTED.
+def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
+                       scale, x_stretch, backend="python"):
+    """Evaluate desert FBM with its X coordinate stretched."""
+    y_scale = scale * (width - 1) / (height - 1)
+    return _fbm_grid_axes(width, height, seed, octaves, lacunarity, gain,
+                          scale * x_stretch, y_scale, backend)
+
+
+# NOT ROUTED: CI parity mismatch (max abs diff 25308 cliffs, 3710 desert); open work.
+def ridged_value_noise_grid(width, height, seed, octaves, frequency,
+                            x_scale, y_scale, backend="python"):
+    """Evaluate the cliffs ridged-value-noise formula on a grid."""
+    selected = select_backend(backend)
+    from terrain_generator import value_noise
+    if selected == "python":
+        result = []
+        for r in range(height):
+            row = []
+            for c in range(width):
+                ridged = 0.0
+                frequency_step, amplitude, amplitude_total = 1.0, 1.0, 0.0
+                for octave in range(octaves):
+                    ridged += (1.0 - abs(value_noise(
+                        c * x_scale * frequency * frequency_step,
+                        r * y_scale * frequency * frequency_step,
+                        seed + octave * 0x51ED270B))) * amplitude
+                    amplitude_total += amplitude
+                    frequency_step *= 2.0
+                    amplitude *= 0.5
+                row.append(ridged / amplitude_total * 2.0 - 1.0)
+            result.append(row)
+        return result
+    numpy = importlib.import_module("numpy")
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * x_scale
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * y_scale
+    ridged = numpy.zeros((height, width), dtype=numpy.float64)
+    amplitude_total = 0.0
+    frequency_step, amplitude = 1.0, 1.0
+    for octave in range(octaves):
+        ridged += (1.0 - numpy.abs(_value_noise_numpy(
+            xs * frequency_step, ys * frequency_step,
+            seed + octave * 0x51ED270B, numpy))) * amplitude
+        amplitude_total += amplitude
+        frequency_step *= 2.0
+        amplitude *= 0.5
+    return (ridged / amplitude_total * 2.0 - 1.0).tolist()
+
+
+def _fbm_numpy_from_axes(xs, ys, seed, octaves, lacunarity, gain, numpy):
+    total = numpy.zeros((ys.shape[0], xs.shape[1]), dtype=numpy.float64)
+    amplitude_total = 0.0
+    frequency, amplitude = 1.0, 1.0
+    for octave in range(octaves):
+        total += _value_noise_numpy(xs * frequency, ys * frequency,
+                                    seed + octave * 0x51ED270B, numpy) * amplitude
+        amplitude_total += amplitude
+        frequency *= lacunarity
+        amplitude *= gain
+    return total / amplitude_total
+
+
 def _value_noise_numpy(x, y, seed, numpy):
     seed &= 0xFFFFFFFF
     x0 = numpy.floor(x).astype(numpy.int64)
