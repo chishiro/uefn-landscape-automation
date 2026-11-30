@@ -22,7 +22,7 @@ def _height_cm(sample: int, sidecar: dict) -> float:
     return location + (sample - 32768) * scale[2] / 128.0
 
 
-def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False):
+def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False, diff_overlay=None):
     root = Path(build_dir)
     output = Path(output_path)
     missing = [name for name in ("heightmap.png", "objects.json") if not (root / name).is_file()]
@@ -51,6 +51,8 @@ def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False):
                "features": [item for item in features_data.get("features", []) if item.get("kind") in ("mountain", "lake")],
                "frame": objects_data.get("frame", {"origin_xy_cm": [0, 0], "unit_cm": 100}),
                "grid_size": [len(columns), len(rows)]}
+    if diff_overlay is not None:
+        payload["diff_overlay"] = diff_overlay
     data = json.dumps(payload, separators=(",", ":"), ensure_ascii=True)
     html = """<!doctype html>
 <meta charset="utf-8"><title>Offline 3D world preview</title>
@@ -82,6 +84,9 @@ function colour(z,min,max){let t=Math.max(0,Math.min(1,(z-min)/(max-min||1)));re
 function draw(){let h=P.heights_cm,H=h.length,W=h[0].length,flat=h.flat(),min=Math.min(...flat),max=Math.max(...flat),sx=P.grid_spacing_cm[0],sy=P.grid_spacing_cm[1];ctx.clearRect(0,0,canvas.width,canvas.height);let scale=Math.min(canvas.width/(W*sx+1),canvas.height/(H*sy+1))*2.2;zoom*=scale;let pts=[];for(let r=0;r<H;r++){pts[r]=[];for(let c=0;c<W;c++)pts[r][c]=project((c-(W-1)/2)*sx,(r-(H-1)/2)*sy,h[r][c])}for(let r=H-2;r>=0;r--)for(let c=0;c<W-1;c++){let q=[pts[r][c],pts[r][c+1],pts[r+1][c+1],pts[r+1][c]],n=[h[r][c+1]-h[r][c],h[r+1][c]-h[r][c],sx];let light=Math.max(.25,Math.min(1,(n[2]+n[0]*.35+n[1]*.35)/Math.hypot(...n)));ctx.fillStyle=colour((h[r][c]+h[r+1][c+1])/2,min,max);ctx.globalAlpha=.55+.4*light;ctx.beginPath();ctx.moveTo(...q[0]);q.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fill()}ctx.globalAlpha=1;for(let i=0;i<P.objects.length;i++){const o=P.objects[i],p=project(o.position_cm[0],o.position_cm[1],o.position_cm[2]+(o.height_cm||100));ctx.fillStyle=i===selected?'#fff08a':'#d9b35f';ctx.fillRect(p[0]-5,p[1]-10,10,10);ctx.strokeStyle='#332';ctx.strokeRect(p[0]-5,p[1]-10,10,10)}zoom/=scale}
 canvas.onmousedown=e=>{if(e.shiftKey){heightEdit();brushAt(e.clientX,e.clientY,1,false);drag={brush:true};return}let best=-1,d=18;for(let i=0;i<P.objects.length;i++){const o=P.objects[i],p=project(o.position_cm[0],o.position_cm[1],o.position_cm[2]+(o.height_cm||100));const q=Math.hypot(e.clientX*devicePixelRatio-p[0],e.clientY*devicePixelRatio-p[1]);if(q<d*devicePixelRatio){d=q/devicePixelRatio;best=i}}if(best>=0){selected=best;showSelection();draw()}else drag=[e.clientX,e.clientY]};canvas.onmouseup=()=>drag=null;canvas.onmousemove=e=>{if(drag&&drag.brush){if(e.shiftKey)brushAt(e.clientX,e.clientY,1,false);return}if(!drag)return;yaw+=(e.clientX-drag[0])*.01;tilt=Math.max(-1.4,Math.min(1.4,tilt+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];draw()};canvas.onwheel=e=>{zoom*=e.deltaY<0?1.1:.9;draw()};addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(lastEditType==='height'){e.shiftKey?redoHeight():undoHeight()}else{e.shiftKey?redoEdit():undoEdit()}return}if((e.key==='+'||e.key==='=')&&canvas.matches(':hover')){brushAt(lastX,lastY,1);return}if((e.key==='-'||e.key==='_')&&canvas.matches(':hover')){brushAt(lastX,lastY,-1);return}if(e.key==='['){brushRadius=Math.max(1,brushRadius-1);return}if(e.key===']'){brushRadius++;return}if(e.key===','){heightStepCm=Math.max(1,heightStepCm-10);return}if(e.key==='.') {heightStepCm+=10;return}if(selected===null)return;const o=P.objects[selected],before=JSON.parse(JSON.stringify(o)),step=e.shiftKey?1000:100;let changed=false;if(e.key==='ArrowLeft'){o.position_cm[0]-=step;changed=true}if(e.key==='ArrowRight'){o.position_cm[0]+=step;changed=true}if(e.key==='ArrowUp'){o.position_cm[1]+=step;changed=true}if(e.key==='ArrowDown'){o.position_cm[1]-=step;changed=true}if(e.key==='PageUp'){o.position_cm[2]+=step;changed=true}if(e.key==='PageDown'){o.position_cm[2]-=step;changed=true}if(changed){e.preventDefault();edit(selected,before,o)}});let lastX=0,lastY=0;canvas.onmousemove=((old)=>e=>{lastX=e.clientX;lastY=e.clientY;old(e)})(canvas.onmousemove);resize();
 </script>""".replace("__PAYLOAD__", data).replace("__BASE_HEIGHTS__", json.dumps(heights, separators=(",", ":")))
+    if diff_overlay is not None:
+        overlay_js = "if(P.diff_overlay)P.diff_overlay.markers.forEach(m=>{let x=m.x/P.diff_overlay.width*canvas.width,y=m.y/P.diff_overlay.height*canvas.height;ctx.fillStyle=m.colour;ctx.strokeStyle='#111';ctx.beginPath();if(m.shape==='diamond'){ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y)}else if(m.shape==='cross'){ctx.moveTo(x-7,y-7);ctx.lineTo(x+7,y+7);ctx.moveTo(x+7,y-7);ctx.lineTo(x-7,y+7)}else if(m.shape==='square'){ctx.rect(x-6,y-6,12,12)}else{ctx.arc(x,y,6,0,Math.PI*2)}ctx.fill();ctx.stroke()});"
+        html = html.replace("zoom/=scale}\ncanvas.onmousedown", "" + overlay_js + "zoom/=scale}\ncanvas.onmousedown")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8", newline="\n")
     return {"output": str(output), "grid_size": [len(columns), len(rows)]}

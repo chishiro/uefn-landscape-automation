@@ -20,6 +20,16 @@ Hold Shift and drag over the terrain to raise the brush area; use `+` and `-` wh
 
 ## Validation and limits
 
+## Diff overlay
+
+Call `build_diff_preview(diff, width, height)` and pass its JSON-serialisable
+scene as `diff_overlay` to `build_preview_html`. Added, updated, removed and
+conflict records use fixed colours and marker shapes; conflicts are drawn last
+and retain their reason text. Coordinates are mapped to the overlay canvas, and
+non-finite positions are rejected. The default `diff_overlay=None` path remains
+unchanged. No visual check was performed here; this feature is offline-only and
+is not verified in UEFN.
+
 Run validate-world-edit --edited world_edited.json to validate the document structure, or add --build-dir BUILD to validate object constraints against the build heightmap. --sea-level-sample can override the sea-level sample.
 
 The brush edits the decimated grid and `apply-height-edits` spreads each changed cell to the full-resolution block represented by its nearest-sample mapping. This is a coarse edit, not a sculpt. Objects are not moved by height edits. The export is a document, not a build; the CLI re-validates placed objects against the edited heightmap, but the result is not verified in UEFN.
