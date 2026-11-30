@@ -22,29 +22,35 @@ def _config(name: str, size: int) -> dict:
     return value
 
 
-def _run_in_process(config: dict, output: Path) -> tuple[dict, bytes, int]:
+def _run_in_process(config: dict, output: Path) -> tuple[dict, bytes]:
     sys.path.insert(0, str(SRC))
     from world_pipeline import run_pipeline
-    tracemalloc.start()
     report = run_pipeline(config, str(output))
-    peak = tracemalloc.get_traced_memory()[1]
-    tracemalloc.stop()
-    return report, (output / "heightmap.png").read_bytes(), peak
+    return report, (output / "heightmap.png").read_bytes()
 
 
-def _timed_in_process(config: dict, output: Path, repeats: int) -> tuple[float, int, dict, bytes]:
+def _timed_in_process(config: dict, output: Path, repeats: int) -> tuple[float, dict, bytes]:
     times: list[float] = []
-    peak = 0
     report = {}
     heightmap = b""
     for index in range(repeats):
         run_dir = output / f"run-{index}"
         run_dir.mkdir(parents=True)
         started = time.perf_counter()
-        report, heightmap, current_peak = _run_in_process(config, run_dir)
+        report, heightmap = _run_in_process(config, run_dir)
         times.append(time.perf_counter() - started)
-        peak = max(peak, current_peak)
-    return min(times), peak, report, heightmap
+    return min(times), report, heightmap
+
+
+def _measure_memory_in_process(config: dict, output: Path) -> int:
+    sys.path.insert(0, str(SRC))
+    from world_pipeline import run_pipeline
+    tracemalloc.start()
+    try:
+        run_pipeline(config, str(output))
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
 
 
 def _timed_cli(config_path: Path, output: Path, repeats: int) -> tuple[float, bytes, bytes]:
@@ -69,10 +75,13 @@ def _line(label: str, fixture: str, size: int, mode: str, metric: str, value: ob
     return f"{label}|{fixture}|{size}|{mode}|{metric}|{value}"
 
 
-def _max_abs_difference(left: bytes, right: bytes) -> int:
-    if len(left) != len(right):
-        return max(len(left), len(right))
-    return max((abs(a - b) for a, b in zip(left, right)), default=0)
+def _max_abs_difference(left: Path, right: Path) -> int:
+    sys.path.insert(0, str(SRC))
+    from heightmap_png import read_heightmap
+    left_samples, _ = read_heightmap(left)
+    right_samples, _ = read_heightmap(right)
+    return max((abs(a - b) for left_row, right_row in zip(left_samples, right_samples)
+                for a, b in zip(left_row, right_row)), default=0)
 
 
 def measure(sizes: list[int], repeats: int) -> list[str]:
@@ -89,12 +98,13 @@ def measure(sizes: list[int], repeats: int) -> list[str]:
                 _run_in_process(config, case / "warm-in")
                 _timed_in_process(config, case / "in-process", repeats)
                 _timed_cli(config_path, case / "cli-warm", 1)
-                in_time, peak, report, first_bytes = _timed_in_process(config, case / "in-process-measured", repeats)
+                in_time, report, first_bytes = _timed_in_process(config, case / "in-process-measured", repeats)
+                peak = _measure_memory_in_process(config, case / "memory-measured")
                 cli_time, stdout, cli_bytes = _timed_cli(config_path, case / "cli-measured", repeats)
-                _, second_bytes, _ = _run_in_process(config, case / "agreement")
+                _run_in_process(config, case / "agreement")
                 pipeline_bytes = (case / "in-process-measured" / "run-0" / "pipeline.json").stat().st_size
-                max_diff = _max_abs_difference(first_bytes, second_bytes)
-                cli_diff = _max_abs_difference(first_bytes, cli_bytes)
+                max_diff = _max_abs_difference(case / "in-process-measured" / "run-0" / "heightmap.png", case / "agreement" / "heightmap.png")
+                cli_diff = _max_abs_difference(case / "in-process-measured" / "run-0" / "heightmap.png", case / "cli-measured" / "run-0" / "heightmap.png")
                 steps = len(report["steps"])
                 lines.extend([
                     _line("measured", fixture, size, "in-process", "wall_seconds_best_of_" + str(repeats), f"{in_time:.9f}"),
