@@ -177,6 +177,12 @@ The agent skill contract is in [skills/landscape-automation/SKILL.md](skills/lan
 
 Measurements in this project are labelled explicitly as measured, estimate, or proxy. Offline timings, memory readings, numeric comparisons, operation counts, and output bytes are measurements only under their stated fixture and environment; unavailable token counts and UEFN/editor/runtime behavior are not measured or verified. Do not present synthetic offline results as UEFN performance or import verification.
 
+## Phase 34 and Phase 35 release status
+
+Phase 34 E is implemented and verified offline: the full regression suite passes and the integrated pipeline writes inspectable PCG, weightmap, infrastructure, and verification artifacts. Phase 35 A–E are implemented and verified offline; Phase 35 D is CI verified where recorded, and Phase 35 F–G retain the stated external verification limits. UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
+
+The offline CLI also provides `health`, `replace-asset`, and `incremental-pcg` for bounded world checks, asset replacement planning, and incremental PCG planning. These commands do not connect to or modify UEFN.
+
 ## Important usage cautions
 
 The configuration transform, row orientation, sea-level sample, and protection geometry must be measured for the target landscape; a PNG alone does not establish them. An empty `orientation_checks` list means configured but not independently verified. Do not infer verified UEFN compatibility from a successful offline run. Keep private/game assets out of public commits. Never reimport automatically; the human must inspect generated files and perform any UEFN import.

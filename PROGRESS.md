@@ -619,3 +619,16 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 - UEFN editor verification: user, later.
 - Water Tools: excluded from required criteria.
 - MCP: excluded from required criteria.
+
+## Phase 34 E and Phase 35 release status
+
+- Phase 34 E: implemented and verified offline. The full suite passed with exit code 0 (554 tests, 0 failures, 0 errors, 45 skipped), and the documented mountain pipeline produced the release artifacts.
+- Phase 35 A: implemented and verified offline.
+- Phase 35 B: implemented and verified offline.
+- Phase 35 C: implemented and verified offline.
+- Phase 35 D: implemented and CI verified where recorded.
+- Phase 35 E: implemented and verified offline.
+- Phase 35 F: implemented; not verified outside CI for the formal Python 3.11 wheel check.
+- Phase 35 G: implemented; not verified for UEFN editor, official MCP, real-machine performance, or 4096 remeasurement.
+
+Deferred real-machine items: UEFN editor, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
