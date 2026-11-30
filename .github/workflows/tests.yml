@@ -25,5 +25,9 @@ jobs:
         run: python -m pip install numpy scipy
       - name: Run tests
         run: python -m pytest -q
+      - name: Phase 24 benchmark (recorded, not gated)
+        run: |
+          python scripts/benchmark_phase24_stage_d.py
+          python scripts/benchmark_phase24_distance.py
       - name: Smoke-test installed CLI
         run: uefn-landscape --help
