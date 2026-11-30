@@ -871,6 +871,12 @@ def main(argv=None) -> int:
     preview.add_argument("--output", required=True)
     preview.add_argument("--max-grid", type=int, default=256)
     preview.add_argument("--overwrite", action="store_true")
+    preview.add_argument("--diff-plan", help="JSON diff plan to display as an overlay")
+    agent = commands.add_parser("agent-op", help="Run an offline Agent API operation")
+    agent.add_argument("--operation", required=True, help="Agent operation name")
+    agent.add_argument("--payload-file", required=True, help="JSON operation payload")
+    agent.add_argument("--revision", type=int, help="Explicit current revision for writes")
+    agent.add_argument("--apply", action="store_true", help="Apply a write operation; default is dry-run")
     export_config = commands.add_parser("export-config", help="Export a build's saved world config")
     export_config.add_argument("--build-dir", required=True)
     export_config.add_argument("--output", required=True)
@@ -961,7 +967,30 @@ def main(argv=None) -> int:
             from preview3d import build_preview_html
             if not 16 <= args.max_grid <= 512:
                 raise ValueError("--max-grid must be within 16..512")
-            result = build_preview_html(args.build_dir, args.output, args.max_grid, args.overwrite)
+            diff_overlay = None
+            if args.diff_plan:
+                from diff_preview import build_diff_preview
+                diff = json.loads(Path(args.diff_plan).read_text(encoding="utf-8"))
+                if not isinstance(diff, dict):
+                    raise ValueError("diff plan must be a JSON object")
+                normalized = {
+                    "added": diff.get("added", diff.get("add", [])),
+                    "updated": diff.get("updated", diff.get("update", [])),
+                    "removed": diff.get("removed", diff.get("remove", [])),
+                    "conflicts": diff.get("conflicts", []),
+                }
+                diff_overlay = build_diff_preview(normalized, 100, 100)
+            result = build_preview_html(args.build_dir, args.output, args.max_grid, args.overwrite,
+                                        diff_overlay=diff_overlay)
+            print(json.dumps(result, ensure_ascii=False))
+        elif args.command == "agent-op":
+            import agent_ops
+            payload = json.loads(Path(args.payload_file).read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("agent payload must be a JSON object")
+            if args.revision is not None:
+                payload["revision"] = args.revision
+            result = agent_ops.run_operation(args.operation, payload, dry_run=not args.apply)
             print(json.dumps(result, ensure_ascii=False))
         elif args.command == "export-config":
             from config_roundtrip import export_config
@@ -1009,7 +1038,7 @@ def main(argv=None) -> int:
         else:
             _run_batch(args)
     except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError) as exc:
-        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline"):
+        if args.command in ("edit-features", "validate-world-edit", "writeback-edit", "apply-feature-writeback", "export-config", "verify-config-roundtrip", "export-uefn", "pipeline", "agent-op"):
             print(json.dumps({"error": str(exc)}, ensure_ascii=False))
             return 1
         if args.command == "preview-3d":

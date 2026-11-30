@@ -30,6 +30,10 @@ non-finite positions are rejected. The default `diff_overlay=None` path remains
 unchanged. No visual check was performed here; this feature is offline-only and
 is not verified in UEFN.
 
+The CLI option `--diff-plan PATH` reads a local JSON plan. It accepts the
+`added`, `updated`, `removed`, and `conflicts` preview keys, or the `add`,
+`update`, and `remove` keys written by `infra_plan.diff_plans`.
+
 Run validate-world-edit --edited world_edited.json to validate the document structure, or add --build-dir BUILD to validate object constraints against the build heightmap. --sea-level-sample can override the sea-level sample.
 
 The brush edits the decimated grid and `apply-height-edits` spreads each changed cell to the full-resolution block represented by its nearest-sample mapping. This is a coarse edit, not a sculpt. Objects are not moved by height edits. The export is a document, not a build; the CLI re-validates placed objects against the edited heightmap, but the result is not verified in UEFN.
