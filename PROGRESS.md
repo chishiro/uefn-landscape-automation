@@ -1,5 +1,11 @@
 # Progress log
 
+## Incremental value labels beside bars
+
+- Value labels in `docs/images/incremental-measured.svg` start 12px after their bar's right edge, with baseline `bar_center_y + 0.35 * font_size`; bar labels remain above their bars on separate rows.
+- Full suite: `python -m pytest -p no:cacheprovider` — `402 passed, 15 skipped in 317.87s (0:05:17)`; 0 failed.
+- Visual rendering was not verified here.
+
 ## PR #105 and PR #106 results and Phase 25-2 first unit
 
 - PR #105 (merged): SciPy coast distance rejects zero, negative, or non-finite spacing before importing SciPy; NumPy value noise hash stays in `uint64` to avoid overflow warnings. CI NumPy tests pass without skips in the final run. Full suite locally: 372 passed, 15 skipped.
