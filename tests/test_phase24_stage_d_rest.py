@@ -38,12 +38,13 @@ def test_noise_python_matches_reference(size):
 
 
 @pytest.mark.parametrize("size", [65, 257])
-def test_numpy_parity(size):
+@pytest.mark.parametrize("seed", [7, -19])
+def test_numpy_parity(size, seed):
     pytest.importorskip("numpy")
     heights = _heights(size)
     assert _flat(normals_grid(heights, (100, 125), "numpy")) == pytest.approx(_flat(normals_grid(heights, (100, 125), "python")), abs=1e-9)
-    assert _flat(value_noise_grid(size, size, 7, .03125, "numpy")) == pytest.approx(_flat(value_noise_grid(size, size, 7, .03125, "python")), abs=1e-9)
-    assert _flat(fbm_grid(size, size, 7, 4, 2.0, .5, .03125, "numpy")) == pytest.approx(_flat(fbm_grid(size, size, 7, 4, 2.0, .5, .03125, "python")), abs=1e-9)
+    assert _flat(value_noise_grid(size, size, seed, .03125, "numpy")) == pytest.approx(_flat(value_noise_grid(size, size, seed, .03125, "python")), abs=1e-9)
+    assert _flat(fbm_grid(size, size, seed, 4, 2.0, .5, .03125, "numpy")) == pytest.approx(_flat(fbm_grid(size, size, seed, 4, 2.0, .5, .03125, "python")), abs=1e-9)
 
 
 def test_explicit_numpy_without_numpy_raises(monkeypatch):

@@ -73,11 +73,9 @@ def value_noise_grid(width, height, seed, scale, backend="python"):
         return [[value_noise(c * scale, r * scale, seed) for c in range(width)]
                 for r in range(height)]
     numpy = importlib.import_module("numpy")
-    # Keep the exact reference hash/interpolation arithmetic in the scalar kernel;
-    # NumPy supplies the grid storage and backend dispatch without changing values.
-    from terrain_generator import value_noise
-    return numpy.asarray([[value_noise(c * scale, r * scale, seed) for c in range(width)]
-                         for r in range(height)], dtype=numpy.float64).tolist()
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * scale
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * scale
+    return _value_noise_numpy(xs, ys, seed, numpy).tolist()
 
 
 def fbm_grid(width, height, seed, octaves, lacunarity, gain, scale, backend="python"):
@@ -88,9 +86,43 @@ def fbm_grid(width, height, seed, octaves, lacunarity, gain, scale, backend="pyt
         return [[fbm(c * scale, r * scale, seed, octaves, lacunarity, gain)
                  for c in range(width)] for r in range(height)]
     numpy = importlib.import_module("numpy")
-    return numpy.asarray([[fbm(c * scale, r * scale, seed, octaves, lacunarity, gain)
-                           for c in range(width)] for r in range(height)],
-                         dtype=numpy.float64).tolist()
+    xs = numpy.arange(width, dtype=numpy.float64)[None, :] * scale
+    ys = numpy.arange(height, dtype=numpy.float64)[:, None] * scale
+    total = numpy.zeros((height, width), dtype=numpy.float64)
+    amplitude_total = 0.0
+    frequency, amplitude = 1.0, 1.0
+    for octave in range(octaves):
+        total += _value_noise_numpy(xs * frequency, ys * frequency,
+                                    seed + octave * 0x51ED270B, numpy) * amplitude
+        amplitude_total += amplitude
+        frequency *= lacunarity
+        amplitude *= gain
+    return (total / amplitude_total).tolist()
+
+
+def _value_noise_numpy(x, y, seed, numpy):
+    x0 = numpy.floor(x).astype(numpy.int64)
+    y0 = numpy.floor(y).astype(numpy.int64)
+    tx = x - x0
+    ty = y - y0
+    tx = tx * tx * (3.0 - 2.0 * tx)
+    ty = ty * ty * (3.0 - 2.0 * ty)
+
+    def hashed(ix, iy):
+        mask = numpy.int64(0xFFFFFFFF)
+        value = (ix * numpy.int64(0x9E3779B1) + iy * numpy.int64(0x85EBCA77) + numpy.int64(seed) * numpy.int64(0xC2B2AE3D)) & mask
+        value = value ^ (value >> numpy.int64(16))
+        value = (value * numpy.int64(0x7FEB352D)) & mask
+        value = value ^ (value >> numpy.int64(15))
+        value = (value * numpy.int64(0x846CA68B)) & mask
+        value = value ^ (value >> numpy.int64(16))
+        return value.astype(numpy.float64) / 4294967295.0 * 2.0 - 1.0
+
+    a, b = hashed(x0, y0), hashed(x0 + 1, y0)
+    c, d = hashed(x0, y0 + 1), hashed(x0 + 1, y0 + 1)
+    ab = a + (b - a) * tx
+    cd = c + (d - c) * tx
+    return ab + (cd - ab) * ty
 
 
 def biome_grid(heights, slopes, water_distance_cm, sea_level_cm, bands,

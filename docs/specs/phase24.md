@@ -19,3 +19,10 @@ Fix correctness first, then optionally add NumPy/SciPy with a pure-Python fallba
 A backend that did not run is never marked verified. Measured values must be labelled measured. The external SciPy reference (513×513: pure Python 0.1821 s, SciPy 0.0180 s) is reference-only; the official benchmark runs after implementation.
 
 Excluded: UEFN real-machine checks, external environment verification, and 4096×4096 remeasurement (which may be deferred).
+
+## Residual fixes
+
+- Benchmark grid-shape and separated timing/peak-memory reporting: implemented and Python-verified only; NumPy/SciPy execution is CI-pending because those packages are unavailable locally.
+- NumPy Value Noise and FBM vectorization with reference hash parity: implemented and Python-verified only; NumPy speedup is deferred locally and no speedup is claimed.
+- SciPy coast/water distance backend and anisotropic parity coverage: implemented and Python-verified only for the reference path; SciPy parity is CI-pending because SciPy is unavailable locally.
+- CI dependency installation: implemented; CI-pending until the workflow runs.

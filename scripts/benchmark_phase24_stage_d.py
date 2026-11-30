@@ -13,9 +13,14 @@ def main():
         for size in (257, 513):
             for backend in ("python", "numpy"):
                 try:
+                    case_heights = [[(r * 37 + c * 19) / 10.0 for c in range(size)] for r in range(size)]
+                    if name == "normals":
+                        fn_for_size = lambda n, b, h=case_heights: normals_grid(h, (100, 125), b)
+                    else:
+                        fn_for_size = fn
                     times = []
                     for _ in range(3):
-                        start = time.perf_counter(); fn(size, backend); times.append(time.perf_counter() - start)
+                        start = time.perf_counter(); fn_for_size(size, backend); times.append(time.perf_counter() - start)
                     print(f"{name} backend={backend} size={size} best={min(times):.9f}")
                 except RuntimeError:
                     print(f"{name} backend={backend} size={size} unavailable")

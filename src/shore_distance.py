@@ -11,6 +11,35 @@ import math
 INF = float("inf")
 
 
+def select_backend(requested: str) -> str:
+    if requested not in {"auto", "python", "scipy"}:
+        raise ValueError("backend must be one of: auto, python, scipy")
+    if requested == "python":
+        return "python"
+    try:
+        import scipy  # noqa: F401
+    except ImportError:
+        if requested == "scipy":
+            raise RuntimeError("SciPy backend requested, but scipy is not installed")
+        return "python"
+    return "scipy"
+
+
+def euclidean_distance_to_land_scipy(land: list[list[bool]], cell_spacing_x: float,
+                                     cell_spacing_y: float) -> list[list[float]]:
+    """SciPy distance transform with the same pixel-centre semantics as reference."""
+    height = len(land)
+    width = len(land[0]) if height else 0
+    if width < 2 or height < 2 or any(len(row) != width for row in land):
+        raise ValueError("Land mask must be rectangular and at least 2x2")
+    if not any(any(row) for row in land):
+        raise ValueError("No land pixels found above configured water cutoff")
+    import numpy
+    from scipy.ndimage import distance_transform_edt
+    water = numpy.asarray(land, dtype=bool)
+    return distance_transform_edt(~water, sampling=(cell_spacing_y, cell_spacing_x)).tolist()
+
+
 def squared_distance_1d(costs: list[float], spacing_m: float) -> list[float]:
     """Compute min_j(costs[j] + ((i-j)*spacing_m)^2)."""
     if spacing_m <= 0 or not math.isfinite(spacing_m):
