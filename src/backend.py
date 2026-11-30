@@ -121,6 +121,7 @@ def anisotropic_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           x_scale, y_scale, backend)
 
 
+# NOT ROUTED: CI parity mismatch (max abs diff 25308 cliffs, 3710 desert); open work.
 def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                        scale, x_stretch, backend="python"):
     """Evaluate desert FBM with its X coordinate stretched."""
@@ -129,6 +130,7 @@ def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           scale * x_stretch, y_scale, backend)
 
 
+# NOT ROUTED: CI parity mismatch (max abs diff 25308 cliffs, 3710 desert); open work.
 def ridged_value_noise_grid(width, height, seed, octaves, frequency,
                             x_scale, y_scale, backend="python"):
     """Evaluate the cliffs ridged-value-noise formula on a grid."""
