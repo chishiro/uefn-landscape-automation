@@ -1,5 +1,13 @@
 # Progress log
 
+## Incremental diagram label layout
+
+- Found overlaps in `docs/images/incremental-measured.svg`: long right-anchored values intruded into the full-width bars, and the source caption overlapped the fourth bar/label row.
+- Fixed the renderer layout in `scripts/render_readme_diagrams.py`: labels are above their bars, values are in a right-side gutter with at least 12px clearance, rows are vertically separated, and bar widths remain proportional to the exact measured values.
+- Static XML text-fit check: `4 passed` for the README SVG tests, including no text-box/text-box or text-box/bar overlap checks.
+- Full suite: `365 passed, 13 skipped in 80.32s (0:01:20)`; 0 failed.
+- Visual rendering not verified here.
+
 ## Phase 24 final record
 
 - Status: Phase 24 closed with items listed below. Items not verified are stated as such.

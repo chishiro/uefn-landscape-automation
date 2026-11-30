@@ -54,3 +54,32 @@ def test_readme_svg_text_fits_boxes_and_canvas():
             if containing:
                 _, _, rw, _ = min(containing, key=lambda rect: rect[2])
                 assert width <= rw - 2 * PADDING, (name, element.text, width, rw - 2 * PADDING)
+
+
+def test_incremental_svg_text_boxes_do_not_overlap_bars_or_each_other():
+    root = ET.parse(ROOT / "docs/images/incremental-measured.svg").getroot()
+    texts = []
+    for element in root.findall(f"{SVG_NS}text"):
+        size = number(element.attrib.get("font-size", "16"))
+        value = element.text or ""
+        width = estimate(value, size)
+        x = number(element.attrib.get("x", "0"))
+        anchor = element.attrib.get("text-anchor")
+        left = x - width / 2 if anchor == "middle" else x - width if anchor == "end" else x
+        y = number(element.attrib.get("y", "0"))
+        texts.append((left, y - size, left + width, y, value))
+
+    bars = []
+    for element in root.findall(f"{SVG_NS}rect"):
+        if element.attrib.get("height") == "22":
+            bars.append(tuple(number(element.attrib[key]) for key in ("x", "y", "width", "height")))
+
+    def overlaps(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+    for index, first in enumerate(texts):
+        for second in texts[index + 1:]:
+            assert not overlaps(first, second), ("text overlap", first[4], second[4])
+        for x, y, width, height in bars:
+            bar = (x, y, x + width, y + height, "bar")
+            assert not overlaps(first, bar), ("text crosses bar", first[4], bar)
