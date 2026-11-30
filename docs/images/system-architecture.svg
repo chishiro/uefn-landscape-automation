@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="345" viewBox="0 0 1000 345">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="405" viewBox="0 0 1000 405">
   <title>Concept diagram: component layers (names are existing modules)</title>
   <rect width="100%" height="100%" fill="#f7f9fc"/>
   <text x="40" y="42" font-family="Arial, Helvetica, sans-serif" font-size="24px" font-weight="700" fill="#172033">Concept diagram: component layers (names are existing modules)</text>
-  <rect x="40" y="65" width="920" height="39" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
-  <text x="58" y="90" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">External users</text>
-  <text x="245" y="90" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033">Claude Code, Codex, human, 3D editor</text>
-  <rect x="40" y="117" width="920" height="39" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
-  <text x="58" y="142" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Interfaces</text>
-  <text x="245" y="142" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033">CLI landscape_tool.py, Python agent_api.py, Batch Edit batch_edit.py</text>
-  <rect x="40" y="169" width="920" height="39" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
-  <text x="58" y="194" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Engines</text>
-  <text x="245" y="194" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033">world_build.py, terrain_generator.py, features.py, placement.py, hydrology.py, caves.py</text>
-  <rect x="40" y="221" width="920" height="39" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
-  <text x="58" y="246" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Checks</text>
-  <text x="245" y="246" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033">surface_registry.py, spatial_grid.py, constraints.py, correction.py</text>
-  <rect x="40" y="273" width="920" height="39" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
-  <text x="58" y="298" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Output and history</text>
-  <text x="245" y="298" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033">uefn_export.py, history, journal recovery</text>
+  <rect x="40" y="65" width="920" height="48" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
+  <text x="58" y="95.0" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">External users</text>
+  <text x="245" y="94.0" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033"><tspan x="245" dy="0px">Claude Code, Codex, human, 3D editor</tspan></text>
+  <rect x="40" y="132" width="920" height="48" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
+  <text x="58" y="162.0" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Interfaces</text>
+  <text x="245" y="161.0" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033"><tspan x="245" dy="0px">CLI landscape_tool.py, Python agent_api.py, Batch Edit batch_edit.py</tspan></text>
+  <rect x="40" y="199" width="920" height="54" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
+  <text x="58" y="232.0" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Engines</text>
+  <text x="245" y="222.0" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033"><tspan x="245" dy="0px">world_build.py, terrain_generator.py, features.py, placement.py, hydrology.py,</tspan><tspan x="245" dy="18.0px">caves.py</tspan></text>
+  <rect x="40" y="266" width="920" height="48" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
+  <text x="58" y="296.0" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Checks</text>
+  <text x="245" y="295.0" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033"><tspan x="245" dy="0px">surface_registry.py, spatial_grid.py, constraints.py, correction.py</tspan></text>
+  <rect x="40" y="333" width="920" height="48" rx="7" fill="#ffffff" stroke="#2d6cdf" stroke-width="2"/>
+  <text x="58" y="363.0" font-family="Arial, Helvetica, sans-serif" font-size="16px" font-weight="700" fill="#2d6cdf">Output and history</text>
+  <text x="245" y="362.0" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="400" fill="#172033"><tspan x="245" dy="0px">uefn_export.py, history, journal recovery</tspan></text>
 </svg>

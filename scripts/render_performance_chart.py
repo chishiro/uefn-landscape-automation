@@ -28,7 +28,7 @@ def main():
     for i, (label, source, old, new) in enumerate(values):
         y = top + i * row; svg += [f'<text x="20" y="{y+25}" fill="#174a8b" font-family="sans-serif" font-size="14">{label}</text>']
         for j, (value, color, name) in enumerate(((old, "#c94c5b", "old"), (new, "#398a5a", "new"))):
-            width = max(3, 470 * value / maxv); yy = y + j * 22
+            width = max(3, 360 * value / maxv); yy = y + j * 22
             svg.append(f'<rect x="{left}" y="{yy}" width="{width:.2f}" height="16" fill="{color}"/><text x="{left+width+6:.2f}" y="{yy+13}" fill="#174a8b" font-family="sans-serif" font-size="12">{value:g} ({name}; {source})</text>')
     svg.append('<text x="20" y="505" fill="#174a8b" font-family="sans-serif" font-size="13">Measured on one machine; see source files</text></svg>')
     OUT.write_text("\n".join(svg), encoding="utf-8")
