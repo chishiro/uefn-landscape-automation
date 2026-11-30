@@ -85,7 +85,7 @@ def test_incremental_svg_text_boxes_do_not_overlap_bars_or_each_other():
             assert not overlaps(first, bar), ("text crosses bar", first[4], bar)
 
 
-def test_incremental_value_labels_are_beside_their_bars():
+def test_incremental_value_labels_are_aligned_and_clear_of_their_bars():
     root = ET.parse(ROOT / "docs/images/incremental-measured.svg").getroot()
     value_text = {
         "0.2470134000031976": (190, 600),
@@ -111,7 +111,17 @@ def test_incremental_value_labels_are_beside_their_bars():
                       if bar[0] == expected_bar_x and bar[2] == expected_width]
         bar = min(candidates, key=lambda candidate: abs((candidate[1] + candidate[3] / 2) - (y - 0.35 * size)))
         bar_x, bar_y, bar_width, bar_height = bar
-        assert x > bar_x + bar_width, (value, x, bar_x + bar_width)
+        assert x >= bar_x + bar_width + 12, (value, x, bar_x + bar_width)
         vertical_center = y - size / 2
         tolerance = 0.35 * size
         assert bar_y - tolerance <= vertical_center <= bar_y + bar_height + tolerance, (value, vertical_center, bar)
+
+
+def test_incremental_value_columns_are_aligned_by_measurement():
+    root = ET.parse(ROOT / "docs/images/incremental-measured.svg").getroot()
+    labels = {element.text: element for element in root.findall(f"{SVG_NS}text")
+              if (element.text or "") in {"0.2470134000031976", "0.08665900000778493", "263169", "840"}}
+    assert number(labels["0.2470134000031976"].attrib["x"]) == number(labels["0.08665900000778493"].attrib["x"])
+    assert number(labels["263169"].attrib["x"]) == number(labels["840"].attrib["x"])
+    assert number(labels["0.08665900000778493"].attrib["y"]) > number(labels["0.2470134000031976"].attrib["y"])
+    assert number(labels["840"].attrib["y"]) > number(labels["263169"].attrib["y"])

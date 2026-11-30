@@ -83,6 +83,7 @@ def workflow() -> str:
 def incremental() -> str:
     body = [text(40, 42, "Measured: full vs changed-region regeneration (513 x 513, best of three)", size=22, weight="700")]
     rows = [("Seconds", [("Full", "0.2470134000031976", 600, ACCENT), ("Changed region", "0.08665900000778493", 210, ACCENT_2)]), ("Cells evaluated", [("Full", "263169", 600, ACCENT), ("Changed region", "840", 2, ACCENT_2)])]
+    value_x = 190 + 600 + 12
     y = 78
     for heading, values in rows:
         body.append(text(40, y, heading, size=18, weight="700"))
@@ -91,7 +92,6 @@ def incremental() -> str:
             body.append(text(190, y, label, size=15, fill=MUTED))
             bar_y = y + 7
             body.append(f'<rect x="190" y="{bar_y}" width="600" height="22" rx="4" fill="#e2e8f2"/><rect x="190" y="{bar_y}" width="{width}" height="22" rx="4" fill="{color}"/>')
-            value_x = 190 + width + 12
             value_y = bar_y + 22 / 2 + 0.35 * 15
             body.append(text(value_x, value_y, value, size=15, fill=TEXT))
             y += 57
