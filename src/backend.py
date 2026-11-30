@@ -121,7 +121,7 @@ def anisotropic_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                           x_scale, y_scale, backend)
 
 
-# Routed: CI verified parity with the python reference (kernel test passes)
+# Kernel verified in CI; generate_heightmap routing open (max abs diff 3710); NOT ROUTED.
 def stretched_fbm_grid(width, height, seed, octaves, lacunarity, gain,
                        scale, x_stretch, backend="python"):
     """Evaluate desert FBM with its X coordinate stretched."""
