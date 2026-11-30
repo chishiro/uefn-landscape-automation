@@ -86,12 +86,15 @@ def _generate_cell(x, y, seed, terrain, effective, noise=None):
         sample = sea - relief * .25 + (base - sea + noise * relief) * falloff
     elif terrain == "coast": sample = base + noise * relief + x * float(effective["land_ramp_samples"])
     elif terrain == "cliffs":
+        if noise is not None:
+            sample = base + noise * relief
+            return max(0, min(65535, int(round(sample))))
         ridged = 0.0; frequency_step, amplitude, amplitude_total = 1.0, 1.0, 0.0
         for octave in range(octaves):
             ridged += (1.0 - abs(value_noise(x * frequency * frequency_step, y * frequency * frequency_step, seed + octave * 0x51ED270B))) * amplitude
             amplitude_total += amplitude; frequency_step *= 2.0; amplitude *= .5
         sample = base + (ridged / amplitude_total * 2.0 - 1.0) * relief
-    elif terrain == "desert": sample = base + fbm(x * frequency * float(effective["x_stretch"]), y * frequency, seed, octaves) * relief
+    elif terrain == "desert": sample = base + (noise if noise is not None else fbm(x * frequency * float(effective["x_stretch"]), y * frequency, seed, octaves)) * relief
     elif terrain == "volcano":
         distance = math.hypot(x - .5, y - .5) / math.sqrt(.5 ** 2 + .5 ** 2)
         cone = max(0.0, 1.0 - distance) * float(effective["cone_samples"]); crater_radius = float(effective["crater_radius_fraction"])
@@ -119,9 +122,21 @@ def generate_rows(width: int, height: int, seed: int, terrain: str, params, row_
     noise_rows = None
     if noise_backend not in {"python", "scipy", "numpy"}:
         raise ValueError("noise_backend must be one of: python, numpy, scipy")
-    if noise_backend == "numpy" and terrain not in {"cliffs", "desert"} and width == height:
-        from backend import fbm_grid
-        noise_rows = fbm_grid(width, height, seed, octaves, 2.0, 0.5, frequency / (width - 1), backend="numpy")
+    if noise_backend == "numpy":
+        from backend import (anisotropic_fbm_grid, ridged_value_noise_grid,
+                             stretched_fbm_grid)
+        x_scale, y_scale = frequency / (width - 1), frequency / (height - 1)
+        if terrain == "cliffs":
+            noise_rows = ridged_value_noise_grid(width, height, seed, octaves,
+                                                 frequency, 1.0 / (width - 1),
+                                                 1.0 / (height - 1), backend="numpy")
+        elif terrain == "desert":
+            noise_rows = stretched_fbm_grid(width, height, seed, octaves, 2.0,
+                                            0.5, x_scale,
+                                            float(effective["x_stretch"]), backend="numpy")
+        else:
+            noise_rows = anisotropic_fbm_grid(width, height, seed, octaves, 2.0,
+                                              0.5, x_scale, y_scale, backend="numpy")
     result = []
     for row in range(row_start, row_stop):
         y = row * height_scale
