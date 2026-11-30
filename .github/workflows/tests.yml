@@ -23,8 +23,10 @@ jobs:
         run: python -m pip install -e . pytest
       - name: Install NumPy and SciPy for parity tests
         run: python -m pip install numpy scipy
-      - name: Run tests
+      - name: Run tests (fast backend available)
         run: python -m pytest -q
+      - name: Run tests (pure Python backend)
+        run: python -m pytest -q tests/test_python_path_forced.py
       - name: Phase 24 benchmark (recorded, not gated)
         run: |
           python scripts/benchmark_phase24_stage_d.py
