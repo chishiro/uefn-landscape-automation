@@ -82,21 +82,22 @@ See [PROGRESS.md](PROGRESS.md).
 
 ## Phase 34: Release readiness
 
-- Stage A: implemented; verified offline by the full regression suite.
-- Stage B: implemented; verified offline by the integrated pipeline artifact sample.
-- Stage C: implemented; verified offline by CLI help and compatibility tests.
-- Stage D: implemented; CI verified where recorded; real-machine measurements remain not verified.
-- Stage E: implemented; verified offline by the full suite and practical pipeline sample; see [docs/specs/phase34.md](docs/specs/phase34.md).
+- Stage A: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
+- Stage B: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
+- Stage C: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
+- Stage D: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- Stage E: verified offline; see [docs/stage-labels.md](docs/stage-labels.md).
 
 ## Phase 35: release follow-up
 
-- A: implemented; verified offline.
-- B: implemented; verified offline.
-- C: implemented; verified offline.
-- D: implemented; CI verified where recorded.
-- E: implemented; verified offline.
-- F: implemented; not verified outside CI for the formal Python 3.11 wheel check.
-- G: implemented; not verified for UEFN editor, official MCP, real-machine performance, or 4096 remeasurement.
+- A: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- B: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- C: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- D: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- E: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- F: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- G: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
+- H: not verified; see [docs/stage-labels.md](docs/stage-labels.md).
 
 Deferred real-machine items are UEFN editor verification, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
 

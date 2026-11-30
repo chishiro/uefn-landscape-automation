@@ -620,15 +620,26 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 - Water Tools: excluded from required criteria.
 - MCP: excluded from required criteria.
 
-## Phase 34 E and Phase 35 release status
+## Stage labels (reconciled)
 
-- Phase 34 E: implemented and verified offline. The full suite passed with exit code 0 (554 tests, 0 failures, 0 errors, 45 skipped), and the documented mountain pipeline produced the release artifacts.
-- Phase 35 A: implemented and verified offline.
-- Phase 35 B: implemented and verified offline.
-- Phase 35 C: implemented and verified offline.
-- Phase 35 D: implemented and CI verified where recorded.
-- Phase 35 E: implemented and verified offline.
-- Phase 35 F: implemented; not verified outside CI for the formal Python 3.11 wheel check.
-- Phase 35 G: implemented; not verified for UEFN editor, official MCP, real-machine performance, or 4096 remeasurement.
+See the complete evidence table in [docs/stage-labels.md](docs/stage-labels.md).
+
+| Stage | Criterion | Test file(s) | CLI E2E | Label |
+| --- | --- | --- | --- | --- |
+| 34 A | Atomic safety validation rejects unsafe infra, MCP, and PCG operations. | `tests/test_phase34_safety.py` | No | verified offline |
+| 34 B | Pipeline writes four artifacts from shared state and matches failure status/exit code. | `tests/test_phase34_integration.py`, `tests/test_phase33_pipeline_e2e.py` | Yes | verified offline |
+| 34 C | CLI/API usability, dry-run/revision, compatibility, skills docs, and real diff preview work. | `tests/test_phase34_usability.py`, `tests/test_agent_docs.py` | Yes | verified offline |
+| 34 D | Benchmark, decoded-height, clean-venv generate/validate, and both backend CI paths are covered. | `tests/test_phase33_measure.py`, `tests/test_wheel_smoke.py` | Yes, opt-in | not verified — no Phase 34 CI run recorded |
+| 34 E | Full suites, practical sample, aligned docs, and release evidence are complete. | `tests/test_phase33_pipeline_e2e.py`, `tests/test_stage_labels.py` | Yes | verified offline |
+| 35 A | CLI E2E covers dry-run, limits, protection/ownership/revision conflicts, and compact diff. | `tests/test_phase35_authoring.py`, `tests/test_phase35_integration.py` | Yes | not verified — exhaustive cases missing |
+| 35 B | CLI E2E covers deterministic ranking, every constraint, top-N, and compact output. | `tests/test_phase35_authoring.py`, `tests/test_phase35_integration.py` | Yes | not verified — constraint cases incomplete |
+| 35 C | CLI E2E covers edge, coordinate, boundary, tolerance, and compact failure cases. | `tests/test_phase35_authoring.py`, `tests/test_phase35_integration.py` | Yes | not verified — coordinate/boundary failures missing |
+| 35 D | CLI E2E covers ranking, metrics, top-N, evaluation/time budgets, and bounded search. | `tests/test_phase35_authoring.py`, `tests/test_phase35_integration.py` | Yes | not verified — time/order coverage incomplete |
+| 35 E | CLI E2E covers healthy checks and every failure category, stale data, and budget failure. | `tests/test_phase35_health_asset.py`, `tests/test_phase35_integration.py` | Yes | not verified — complete categorized CLI paths missing |
+| 35 F | CLI E2E covers compatible dry-run, preservation, conflicts, revision, and atomic rejection. | `tests/test_phase35_health_asset.py`, `tests/test_phase35_integration.py` | Yes | not verified — metadata/dimension/collision cases incomplete |
+| 35 G | CLI E2E covers dependencies, stable IDs, manual protection, ownership, bounds, and parity. | `tests/test_phase35_incremental_pcg_cli.py`, `tests/test_phase35_followup.py` | Yes | not verified — complete parity coverage missing |
+| 35 H | A–G E2E plus API, Skills, preview, safety/determinism, and compact regressions pass. | `tests/test_phase35_integration.py`, `tests/test_phase35_followup.py`, `tests/test_agent_docs.py` | Yes | not verified — complete integration suite not established |
+
+Phase 34 E measured reference: [docs/benchmarks/phase34_release.md](docs/benchmarks/phase34_release.md).
 
 Deferred real-machine items: UEFN editor, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
