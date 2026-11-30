@@ -933,7 +933,7 @@ def main(argv=None) -> int:
             result = plan_replacement(request["placements"], request["old_asset_id"], request["new_asset_id"], request["catalog"], lambda x, y: request.get("ground_height_cm", 0), request.get("revision"), request.get("expected_revision"))
             if args.apply:
                 if result["counts"]["conflicts"] or not args.output: raise ValueError("apply requires zero conflicts and --output")
-                import os, tempfile
+                import os
                 parent = str(Path(args.output).resolve().parent); fd, temp = tempfile.mkstemp(dir=parent, prefix=".replace-asset-")
                 try:
                     with os.fdopen(fd, "w", encoding="utf-8") as handle: json.dump(result["changes"], handle, separators=(",", ":")); handle.flush(); os.fsync(handle.fileno())
