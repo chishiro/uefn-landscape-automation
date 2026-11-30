@@ -89,6 +89,7 @@ def plan(request: PlanRequest) -> list[Placement]:
         water = request.snapshot.layers["water_distance_cm"][row][col]
         for preset_id in request.preset_library.matching(biome, slope, water):
             preset = request.preset_library.get(preset_id)
+            spacing = max(request.min_spacing_cm, preset.spacing_cm)
             for asset_id in request.asset_catalog.eligible(biome, slope, water):
                 if asset_id not in {a for a in request.asset_catalog._entries if request.asset_catalog.get(a).category in preset.asset_categories}:
                     continue
@@ -96,15 +97,15 @@ def plan(request: PlanRequest) -> list[Placement]:
                     continue
                 sid = stable_id(preset_id, asset_id, x, y, request.revision)
                 same_id = any(e.get("stable_id") == sid for e in existing)
-                if same_id or any(_distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) <= request.min_spacing_cm for e in existing):
+                if same_id or any(_distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) < spacing for e in existing):
                     continue
-                if any(_distance((x, y), (p.x_cm, p.y_cm)) < request.min_spacing_cm for p in kept):
+                if any(_distance((x, y), (p.x_cm, p.y_cm)) < spacing for p in kept):
                     continue
-                manual_collision = any(_owner(e) is OwnershipTag.USER_MANUAL and _distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) <= request.min_spacing_cm for e in existing)
+                manual_collision = any(_owner(e) is OwnershipTag.USER_MANUAL and _distance((x, y), (float(e["x_cm"]), float(e["y_cm"]))) < spacing for e in existing)
                 if manual_collision:
                     continue
                 kept = [p for p in kept if p.stable_id != sid]
-                kept.append(Placement(sid, x, y, asset_id, preset_id, request.min_spacing_cm))
+                kept.append(Placement(sid, x, y, asset_id, preset_id, spacing))
                 break
             else:
                 continue

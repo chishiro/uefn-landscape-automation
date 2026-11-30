@@ -51,7 +51,17 @@ def _owner(record: dict[str, Any]) -> Any:
         return None
 
 
-def plan_sync(local_plan: list[dict[str, Any]], remote_plan: list[dict[str, Any]]) -> dict[str, Any]:
+def plan_sync(local_plan: list[dict[str, Any]], remote_plan: list[dict[str, Any]],
+              revision: int | None = None, expected_revision: int | None = None) -> dict[str, Any]:
+    if expected_revision is not None and revision != expected_revision:
+        raise ValueError("revision does not match expected_revision")
+    for source, name in ((local_plan, "local"), (remote_plan, "remote")):
+        ids = [item.get("stable_id") for item in source]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"duplicate stable_id in {name} plan")
+        for item in source:
+            if item.get("owner") is None and name == "remote":
+                raise ValueError("unknown owner is protected")
     local = {item["stable_id"]: item for item in local_plan}
     remote = {item["stable_id"]: item for item in remote_plan}
     add = [local[key] for key in sorted(local.keys() - remote.keys())]
@@ -82,6 +92,11 @@ def validate_sync(result: dict[str, Any]) -> list[str]:
 
 
 def apply_sync(result: dict[str, Any], dry_run: bool = True) -> list[dict[str, Any]]:
+    if result.get("conflicts"):
+        raise ValueError("cannot apply a sync containing conflicts")
+    problems = validate_sync(result)
+    if problems:
+        raise ValueError("; ".join(problems))
     changes: list[dict[str, Any]] = []
     for group in ("add", "update", "remove"):
         for item in result.get(group, []):
