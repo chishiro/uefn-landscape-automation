@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "name": "Exploration world template",
+  "description": "Example template using the existing archipelago terrain and placements key; not a UEFN measurement.",
+  "width": 33,
+  "height": 33,
+  "seed": 3306,
+  "terrain": {"type": "archipelago"},
+  "transform": {"origin_xy_cm": [-1600, -1600], "unit_cm": 100, "location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]},
+  "sea_level_sample": -100000,
+  "placements": [],
+  "protected_regions": []
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "Island world template",
+  "description": "Example template using the existing island terrain and water key; not a UEFN measurement.",
+  "width": 33,
+  "height": 33,
+  "seed": 3303,
+  "terrain": {"type": "island"},
+  "transform": {"origin_xy_cm": [-1600, -1600], "unit_cm": 100, "location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]},
+  "sea_level_sample": 22000,
+  "water": {"enabled": false},
+  "placements": [],
+  "protected_regions": []
+}
