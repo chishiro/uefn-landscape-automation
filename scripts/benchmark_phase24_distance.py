@@ -2,11 +2,22 @@
 import random
 import time
 import tracemalloc
+import importlib.util
+import platform
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from shore_distance import euclidean_distance_to_land, euclidean_distance_to_land_fast
+
+def dependency_version(module_name):
+    if importlib.util.find_spec(module_name) is None:
+        return "unavailable"
+    try:
+        module = __import__(module_name)
+        return getattr(module, "__version__", "unavailable")
+    except Exception:
+        return "unavailable"
 
 
 def measure_time(function, land):
@@ -27,6 +38,7 @@ def measure_peak(function, land):
 
 
 def main():
+    print(f"phase24 environment python={sys.version.split()[0]} numpy={dependency_version('numpy')} scipy={dependency_version('scipy')} machine={platform.platform()}")
     rng = random.Random(24)
     for size in (257, 513):
         land = [[rng.random() < 0.2 for _ in range(size)] for _ in range(size)]
