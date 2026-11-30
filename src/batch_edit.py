@@ -15,7 +15,7 @@ from constraints import TOLERANCES_BY_KIND
 from constraints import validate_world
 from features import Feature,FeatureSet
 from world_model import Bounds,ObjectRecord,WorldRecord
-from feature_regen import regenerate_full, regenerate_local
+from feature_regen import regenerate_full, regenerate_local, _edit_bounds
 
 _PENDING_RECOVERY = set()
 _DERIVED_CANDIDATES = ("water_mask.png", "biomes.png", "caves.json", "caves.obj",
@@ -115,16 +115,22 @@ def _atomic(root, files):
     journal.unlink(missing_ok=True)
 def _result(rev,req,ao,af,status="committed",considered_objects=None):
     if considered_objects is None:
-        considered_objects = globals().get("_CURRENT_CONSIDERED", 0)
+        considered_objects = 0
     return {"status":status,"revision":rev,"operations_applied":len(req.get("operations",[])),"affected_objects":sorted(set(ao)),"affected_features":sorted(set(af)),"repaired_objects":[],"repositioned_objects":[],"unresolved_constraints":[],"considered_objects":considered_objects,"changed_cells":0,"written_cells":0,"visited_cells":0,"terrain_effect":"none","regenerated_cells":0,"regeneration":"none","terrain_revision":0}
 def _feature_bounds(fs):
     from feature_regen import _feature_bounds as feature_bounds
     return [feature_bounds(f) for f in fs]
-def _union_bounds(before, after, objects):
-    boxes = _feature_bounds(before) + _feature_bounds(after)
+def _union_bounds(before, after, manual_edits=(), objects=()):
+    before_by_id = {feature.id: feature for feature in before}
+    after_by_id = {feature.id: feature for feature in after}
+    changed = [before_by_id[id_] for id_ in before_by_id.keys() | after_by_id.keys()
+               if before_by_id.get(id_) != after_by_id.get(id_) and id_ in before_by_id]
+    changed += [after_by_id[id_] for id_ in before_by_id.keys() | after_by_id.keys()
+                if before_by_id.get(id_) != after_by_id.get(id_) and id_ in after_by_id]
+    boxes = _feature_bounds(changed) + [_edit_bounds(edit) for edit in manual_edits]
+    boxes += [(o.bounds_xy()[0], o.bounds_xy()[1], o.bounds_xy()[2], o.bounds_xy()[3]) for o in objects]
     if not boxes: return None
-    footprint = max((max(o.footprint_half_extent_cm) for o in objects), default=0)
-    return (min(b[0] for b in boxes)-footprint, min(b[1] for b in boxes)-footprint, max(b[2] for b in boxes)+footprint, max(b[3] for b in boxes)+footprint)
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 def execute_batch(build_dir,request,dry_run=False):
     start=time.perf_counter();root=Path(build_dir);rp=root/"revision.json"
     recovered = _recover(root)
@@ -201,7 +207,7 @@ def execute_batch(build_dir,request,dry_run=False):
             regenerated_cells = regeneration_stats.get("evaluated_cells", 0)
             visited_cells = regeneration_stats.get("visited_cells", 0)
             regeneration = "local"
-        if feature_changed or af: terrain_bounds = _union_bounds(before_features, fs, objs)
+        if feature_changed or af: terrain_bounds = _union_bounds(before_features, fs, manual_edits, objs)
         if terrain_seen or feature_changed or af:
             from surface_query import HeightmapGround
             ground=HeightmapGround(edited_samples,cfg.get("transform",{"scale_xyz_cm":[100,100,100],"location_z_cm":0}),world.frame)
@@ -209,7 +215,6 @@ def execute_batch(build_dir,request,dry_run=False):
             repair_stats = {}
             objs,repaired,unresolved=repair_after_terrain(objs,ground,{x.id:TOLERANCES_BY_KIND.get(x.kind) for x in objs},getattr(world,"_sea_level",0),_bounds(cfg),{},max_rounds,terrain_bounds,repair_stats)
             considered_objects = repair_stats.get("considered_objects", 0)
-            globals()["_CURRENT_CONSIDERED"] = considered_objects
             changed_neighbours=[after.id for before, after in zip(original_objects, objs) if before != after and after.id not in repaired]
             if terrain_bounds is not None:
                 changed_neighbours.extend(after.id for before, after in zip(original_objects, objs)

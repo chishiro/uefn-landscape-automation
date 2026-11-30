@@ -132,7 +132,7 @@ class FeatureSet:
 def apply_features(samples, features: FeatureSet, frame, unit_cm: float, window=None, stats=None):
     unit = _finite(unit_cm, "unit_cm")
     if unit <= 0: raise ValueError("unit_cm must be positive")
-    result = [list(row) for row in samples]
+    result = [row[:] for row in samples]
     rows, columns = len(samples), len(samples[0])
     row_min, row_max, col_min, col_max = (0, rows - 1, 0, columns - 1) if window is None else window
     row_min, row_max = max(0, row_min), min(rows - 1, row_max)

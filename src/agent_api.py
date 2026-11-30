@@ -80,11 +80,15 @@ def get_bounds(world):
     return _result(heightmap_bounds=_json_bounds(terrain), object_bounds=None if objects is None else _json_bounds(objects))
 def get_region_summary(world,bounds_xy):
     vals=[]; slopes=[]
-    for r,row in enumerate(world._samples):
-      for c,_ in enumerate(row):
-        x,y=world.frame.local_to_world(c,r)
-        if bounds_xy[0]<=x<=bounds_xy[2] and bounds_xy[1]<=y<=bounds_xy[3]:
-          s=_surface(world,x,y); vals.append(s.height_cm); slopes.append(math.degrees(math.acos(max(-1,min(1,s.normal[2])))))
+    frame = world.frame; rows, columns = len(world._samples), len(world._samples[0])
+    col_min = max(0, math.ceil((bounds_xy[0] - frame.origin_xy_cm[0]) / frame.unit_cm))
+    col_max = min(columns - 1, math.floor((bounds_xy[2] - frame.origin_xy_cm[0]) / frame.unit_cm))
+    row_min = max(0, math.ceil((bounds_xy[1] - frame.origin_xy_cm[1]) / frame.unit_cm))
+    row_max = min(rows - 1, math.floor((bounds_xy[3] - frame.origin_xy_cm[1]) / frame.unit_cm))
+    for r in range(row_min, row_max + 1):
+      for c in range(col_min, col_max + 1):
+        x,y=frame.local_to_world(c,r); s=_surface(world,x,y)
+        vals.append(s.height_cm); slopes.append(math.degrees(math.acos(max(-1,min(1,s.normal[2])))))
     return _result(min_height_cm=min(vals) if vals else None,max_height_cm=max(vals) if vals else None,mean_height_cm=sum(vals)/len(vals) if vals else None,mean_slope_deg=sum(slopes)/len(slopes) if slopes else None,sample_count=len(vals))
 def get_objects_in_bounds(world,bounds_xy,limit=100):
     b=_xy_bounds(bounds_xy)
