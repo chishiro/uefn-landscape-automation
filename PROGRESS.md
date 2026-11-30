@@ -1,5 +1,11 @@
 # Progress log
 
+## PR #105 and PR #106 results and Phase 25-2 first unit
+
+- PR #105 (merged): SciPy coast distance rejects zero, negative, or non-finite spacing before importing SciPy; NumPy value noise hash stays in `uint64` to avoid overflow warnings. CI NumPy tests pass without skips in the final run. Full suite locally: 372 passed, 15 skipped.
+- PR #106 (merged): Phase 25-2 PCG Bridge data contract in `src/pcg_bridge.py` (region and snapshot validation, ownership tags, overwrite gate). Offline only; no UEFN API assumed. Full suite locally: 370 passed, 13 skipped (before PR #105 merge).
+- Still OPEN: Feature processing vectorization; fast backends are not integrated into the CLI or world build; NumPy speed measurement is not recorded in CI; Phase 25-2 Asset Catalog, PCG Preset Library, and bridge-to-generation wiring; Phase 29 real-machine items deferred (UEFN editor and official MCP not verified).
+
 ## Phase 24 status update (PR #101 reflected)
 
 - PRs reflected: #95, #96, #98, #99, #100, and #101.
