@@ -1,6 +1,6 @@
 # UEFN Landscape Automation
 
-Build worlds faster. Edit safely. Use fewer AI tokens.
+Build worlds faster. Edit safely. Use fewer repeated steps.
 
 <img src="docs/images/why-uefn-landscape-automation.png" alt="Concept illustration comparing manual terrain and object work with UEFN Landscape Automation: sinking objects, floating props, and repeated manual fixes on the left; auto grounding, collision detection, auto correction with revalidation, and batch edits on the right." />
 
@@ -22,17 +22,17 @@ UEFN Landscape Automation is an open-source, configuration-driven Python CLI and
 - **Implemented — transactional batch editing:** atomic operations, dry-run, undo/redo, rollback, request deduplication, and journal recovery in [batch_edit.py](src/batch_edit.py) and [BATCH_EDIT.md](docs/BATCH_EDIT.md).
 - **Implemented — feature regeneration:** feature changes regenerate bounded terrain locally, reposition affected objects, and reject unsupported neighbour changes; see [INCREMENTAL.md](docs/INCREMENTAL.md) and the benchmark below.
 - **Implemented — token-efficient agent integration:** compact structured output is measured as bytes; actual LLM token usage is not measured. See [the benchmark](docs/benchmarks/phase20_agent_output.md).
+- **Implemented — offline world comparison:** `compare-worlds` and the [world audit](docs/WORLD_AUDIT.md).
+- **Implemented — world health check:** `health`.
+- **Implemented — asset replacement plan:** `replace-asset`.
+- **Implemented — incremental PCG regeneration plan:** `incremental-pcg` (dry-run by default; coordinates are included only with `--include-coordinates`).
+- **Implemented — offline authoring audit, suitability, seam, and seed search:** the `authoring` subcommand.
+- **Implemented — offline PCG Bridge and plan validation:** `pcg_bridge.py`, `pcg_plan.py`, `pcg_plan_cli.py`; see the [PCG integration specification](docs/specs/pcg-integration.md). `mcp_sim.py` is a simulated client only, not the official MCP.
 - **Partial — UEFN-compatible export preparation:** offline export packages and static checks exist in [uefn_export.py](src/uefn_export.py) and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md), but import and editor verification remain manual.
-
-## Implemented
-
-The implemented offline surface includes heightmap generation/edit/validation, seeded terrain generation, agent queries, object placement, constraint validation, bounded correction, batch transactions, previews, and export preparation. Evidence is linked above and in [FEATURES.md](docs/FEATURES.md), [PREVIEW3D.md](docs/PREVIEW3D.md), and [PHASE_STATUS.md](docs/PHASE_STATUS.md).
 
 ## Planned (see ROADMAP.md)
 
-NumPy-independent speed work, wheel verification, and UEFN editor verification remain planned or unverified. See [ROADMAP.md](ROADMAP.md).
-
-- **Planned — optional PCG integration:** offline PCG Bridge export and future UEFN verification are not verified in UEFN; see the [PCG integration plan](docs/specs/pcg-integration.md).
+Planned / not verified (deferred): UEFN editor and runtime checks, official MCP connection, real-machine performance, 4096 by 4096 remeasurement, formal Python 3.11 wheel check outside CI. See [ROADMAP.md](ROADMAP.md).
 
 ## Before / after workflow
 
@@ -179,7 +179,7 @@ Measurements in this project are labelled explicitly as measured, estimate, or p
 
 ## Phase 34 and Phase 35 release status
 
-Phase 34 A–C and E are verified offline; Phase 34 D is not verified. Phase 35 A–H are not verified because the complete per-stage CLI end-to-end evidence required by the specification is not present. See the [reconciled stage evidence](docs/stage-labels.md) and [Phase 34 E measurement](docs/benchmarks/phase34_release.md). UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
+Phase 34 A–C and E are verified offline; Phase 34 D is CI verified (PR #150). Phase 35 A–H are CI verified (PR #157). See the [reconciled stage evidence](docs/stage-labels.md) and [Phase 34 E measurement](docs/benchmarks/phase34_release.md). UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
 
 The offline CLI also provides `health`, `replace-asset`, and `incremental-pcg` for bounded world checks, asset replacement planning, and incremental PCG planning. These commands do not connect to or modify UEFN.
 

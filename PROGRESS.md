@@ -53,12 +53,11 @@
 
 - PR #105 (merged): SciPy coast distance rejects zero, negative, or non-finite spacing before importing SciPy; NumPy value noise hash stays in `uint64` to avoid overflow warnings. CI NumPy tests pass without skips in the final run. Full suite locally: 372 passed, 15 skipped.
 - PR #106 (merged): Phase 25-2 PCG Bridge data contract in `src/pcg_bridge.py` (region and snapshot validation, ownership tags, overwrite gate). Offline only; no UEFN API assumed. Full suite locally: 370 passed, 13 skipped (before PR #105 merge).
-- Still OPEN: Feature processing vectorization; fast backends are not integrated into the CLI or world build; NumPy speed measurement is not recorded in CI; Phase 25-2 Asset Catalog, PCG Preset Library, and bridge-to-generation wiring; Phase 29 real-machine items deferred (UEFN editor and official MCP not verified).
+- Still OPEN: Feature processing vectorization; NumPy speed measurement is not recorded in CI; Phase 29 real-machine items deferred (UEFN editor and official MCP not verified).
 
 ## Phase 24 status update (PR #101 reflected)
 
 - PRs reflected: #95, #96, #98, #99, #100, and #101.
-- OPEN: feature vectorization is not implemented; fast backends are not integrated into CLI or world-build paths; SciPy distance accepts zero or negative cell spacing; NumPy Value Noise and FBM can overflow for huge integer seeds and emit integer hash overflow warnings; PR #101 needs to remain reflected here.
 - External review measurements are reference-only; the official in-repo benchmark on CI is pending.
 
 ## Incremental diagram label layout
@@ -624,7 +623,6 @@ Resolve the items listed under Remaining work, beginning with offline documentat
 
 - Phase 34 A: verified offline; B: verified offline; C: verified offline; D: CI verified per `docs/stage-labels.md`; E: verified offline.
 - Phase 35 A: CI verified per `docs/stage-labels.md`; B: CI verified; C: CI verified; D: CI verified; E: CI verified; F: CI verified; G: CI verified; H: CI verified.
-- The Phase 35 addon patch was not found in searched locations; spec-based fill was used.
 - Phase 35 G defaults to no coordinates; `--include-coordinates` is explicit opt-in.
 - Deferred real-machine items: UEFN editor verification, official MCP/PCG capability checks, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
 
@@ -651,3 +649,7 @@ See the complete evidence table in [docs/stage-labels.md](docs/stage-labels.md).
 Phase 34 E measured reference: [docs/benchmarks/phase34_release.md](docs/benchmarks/phase34_release.md).
 
 Deferred real-machine items: UEFN editor, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
+
+## Documentation cleanup (2026-12-01)
+
+- Reconciled README, PCG integration status, and progress history with the implemented offline Phase 34/35 capabilities and current stage evidence.

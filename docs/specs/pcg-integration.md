@@ -2,7 +2,7 @@
 
 ## Status and source
 
-This is a planned documentation-only integration design.
+Offline bridge and plan validation are implemented (see README). UEFN graph verification and official MCP connection remain planned and not verified.
 
 The project has not checked these tools, nodes, or APIs on a real UEFN machine.
 In particular, these tools, nodes, and APIs have not been checked on a real
