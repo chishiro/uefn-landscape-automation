@@ -83,7 +83,7 @@ These are tool output previews from a synthetic build, not UEFN renders. Each PN
 
 Script: `scripts/render_phase225_examples.py`. Reproduce with: `python scripts/render_phase225_examples.py`. Settings are reproducible: terrain seed `22`, preset `mountains`, 1024 × 1024 extent, shared before-terrain percentile range, and the moved `peak` feature target `(900, 700)`. The terrain generator provides no water output for this preset, so no water overlay is drawn.
 
-Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, an estimated `840` local cells of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
+Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, `840` local cells calculated from the changed-region bounds (not an instrumented operation count) of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
 
 Limits: no UEFN verification; repositioning is bounded; neighbours outside the edit area are rejected. Tracemalloc was measured only at 129 × 129, and the benchmark is a one-machine offline measurement.
 

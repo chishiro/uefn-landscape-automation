@@ -7,7 +7,7 @@ machine: Windows-10-10.0.26300-SP0
 | --- | ---: |
 | full_regeneration_seconds_best_of_3 | 0.2470134000031976 |
 | local_regeneration_seconds_best_of_3 | 0.08665900000778493 |
-| local_recomputed_cells (measured for this fixture) | 840 |
+| local_region_cells (calculated from the changed-region bounds, not an instrumented operation count) | 840 |
 | total_cells | 263169 |
 | validate_world_calls_one_feature_add_batch | 2 |
 | one_batch_cli_invocations | 1 |
