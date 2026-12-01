@@ -147,7 +147,7 @@ python src/landscape_tool.py generate --input assets/input/demo_heightmap_505.pn
 python src/landscape_tool.py validate --input assets/input/demo_heightmap_505.png --candidate outputs/demo/heightmap.png --config examples/demo_config.json
 ```
 
-Use a new output directory by default. Review `preview.png`, `difference.png`, `report.json`, and `report.md`; import only after human inspection. Exit code `0` means passed and `1` means failed. The source heightmap is never overwritten.
+Offline utility commands:\n\n`ash\npython src/landscape_tool.py doctor\npython src/landscape_tool.py validate-config --config examples/demo_config.json\npython src/landscape_tool.py report --output-dir outputs/demo\n`\n\nUse a new output directory by default. Review `preview.png`, `difference.png`, `report.json`, and `report.md`; import only after human inspection. Exit code `0` means passed and `1` means failed. The source heightmap is never overwritten.
 
 The offline CLI also provides `health`, `replace-asset`, and `incremental-pcg` for bounded world checks, asset replacement planning, and incremental PCG planning. These commands do not connect to or modify UEFN.
 
@@ -160,4 +160,5 @@ The configuration transform, row orientation, sea-level sample, and protection g
 **Project author:** [Hiroyuki Chishiro](https://github.com/chishiro) · **License:** [BSD-2-Clause](LICENSE)
 
 See [CONFIGURATION.md](docs/CONFIGURATION.md), [AGENT_SKILLS.md](docs/AGENT_SKILLS.md), and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md) for details.
+
 
