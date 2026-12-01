@@ -690,3 +690,10 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Safety gap found and fixed: Agent undo/redo now checks the supplied current revision before atomic history writes; added `tests/test_refactor_safety.py` regression coverage. No other gaps found in revision checks, atomic batch writes, fixed/protected handling, ownership rejection, or CLI/Agent verdict parity.
 - Verification: full suite collected 620 tests, with 45 skipped; final failures/errors and exact result are recorded in the task handoff.
 
+
+## Offline tools — 2026-12-01
+
+- Added `doctor`, `validate-config`, and `report` commands with standard-library implementations and CLI coverage.
+- Added `tests/test_doctor.py`, `tests/test_validate_config.py`, and `tests/test_run_report.py`; packaging coverage confirms the two new modules are listed once.
+- Verification: targeted tests `9 passed`; full JUnit suite `628 tests`, `0 failures`, `0 errors`, `45 skipped`, exit code `0`.
+- Deferred: UEFN editor/runtime, official MCP, network, and real-machine verification remain outside this offline task.

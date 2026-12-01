@@ -130,6 +130,60 @@ def load_config(path: str | Path) -> dict[str, Any]:
     return raw
 
 
+def validate_config_errors(path: str | Path) -> list[dict[str, str]]:
+    """Return all independently detectable configuration errors."""
+    errors: list[dict[str, str]] = []
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [{"path": "config", "message": str(exc)}]
+    if not isinstance(raw, dict):
+        return [{"path": "config", "message": "must be a JSON object"}]
+
+    def add(path_name: str, message: str) -> None:
+        errors.append({"path": path_name, "message": message})
+
+    if raw.get("schema_version") != 1:
+        add("schema_version", "schema_version must be 1")
+    if "world_model_version" in raw and raw["world_model_version"] != 1:
+        add("world_model_version", "world_model_version must be 1 when provided")
+    land = raw.get("landscape")
+    if not isinstance(land, dict):
+        add("landscape", "landscape must be an object")
+    else:
+        if land.get("row_zero_world_y") not in ("min", "max"):
+            add("landscape.row_zero_world_y", "row_zero_world_y must be explicitly set to 'min' or 'max'")
+        transform = land.get("transform")
+        if not isinstance(transform, dict):
+            add("landscape.transform", "landscape.transform must be an object")
+        else:
+            for key in ("origin_xy_cm", "scale_xyz_cm", "location_z_cm"):
+                if key not in transform:
+                    add(f"landscape.transform.{key}", f"{key} is required")
+    ocean = raw.get("ocean")
+    if not isinstance(ocean, dict):
+        add("ocean", "ocean must be an object")
+    else:
+        for key in ("sea_level_sample", "land_threshold_offset_samples"):
+            if key not in ocean:
+                add(f"ocean.{key}", f"{key} is required")
+    operation = raw.get("operation")
+    if not isinstance(operation, dict):
+        add("operation", "operation must be an object")
+    else:
+        for key in ("type", "shore_start_m", "shore_full_depth_m", "boundary_start_m", "boundary_end_m", "shore_extra_samples", "boundary_extra_samples", "edge_target_sample"):
+            if key not in operation:
+                add(f"operation.{key}", f"{key} is required")
+    if errors:
+        return errors
+    try:
+        load_config(path)
+    except (ValueError, KeyError, TypeError) as exc:
+        message = str(exc)
+        add(message.split(" must", 1)[0].split(" only", 1)[0], message)
+    return errors
+
+
 def _preset_path(name: str) -> Path:
     if not isinstance(name, str) or not name or any(
         not (char.isascii() and (char.isalnum() or char in "-_")) for char in name
@@ -799,6 +853,11 @@ def main(argv=None) -> int:
     incremental_pcg.add_argument("--apply", action="store_true")
     incremental_pcg.add_argument("--include-coordinates", action="store_true",
                                  help="Include placement x_cm/y_cm in bounded plan records")
+    commands.add_parser("doctor", help="Report offline runtime diagnostics")
+    config_check = commands.add_parser("validate-config", help="Validate config without generating")
+    config_check.add_argument("--config", required=True)
+    report_cmd = commands.add_parser("report", help="Render a pipeline report")
+    report_cmd.add_argument("--output-dir", required=True); report_cmd.add_argument("--out", default="-")
     for name in ("generate", "validate"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--input", required=True, help="Original UEFN-exported 16-bit grayscale PNG")
@@ -930,6 +989,18 @@ def main(argv=None) -> int:
                     return {"passed": threshold is None or maximum >= threshold, "metrics": {"max_height": maximum}}
                 result = search_seeds(generate, request["seeds"], predicate, request["max_evaluations"], request["max_seconds"], request["top_n"])
             print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
+            return 0
+        if args.command == "doctor":
+            from doctor import run
+            result, code = run(len(commands.choices)); print(json.dumps(result, separators=(",", ":"))); return code
+        if args.command == "validate-config":
+            errors = validate_config_errors(args.config)
+            result = {"valid": not errors, "errors": errors}; print(json.dumps(result, separators=(",", ":"))); return 0 if result["valid"] else 1
+        if args.command == "report":
+            from run_report import build_report
+            content = build_report(args.output_dir)
+            if args.out == "-": print(content, end="")
+            else: Path(args.out).write_text(content, encoding="utf-8")
             return 0
         if args.command == "health":
             from world_health import world_health_check
