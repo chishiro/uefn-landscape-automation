@@ -174,13 +174,36 @@ def validate_config_errors(path: str | Path) -> list[dict[str, str]]:
         for key in ("type", "shore_start_m", "shore_full_depth_m", "boundary_start_m", "boundary_end_m", "shore_extra_samples", "boundary_extra_samples", "edge_target_sample"):
             if key not in operation:
                 add(f"operation.{key}", f"{key} is required")
-    if errors:
-        return errors
+    if isinstance(land, dict) and isinstance(land.get("transform"), dict):
+        transform = land["transform"]
+        for key, value in transform.items():
+            if key in {"origin_xy_cm", "scale_xyz_cm"} and isinstance(value, list):
+                for index, item in enumerate(value):
+                    if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
+                        add(f"landscape.transform.{key}[{index}]", "must be a finite number")
+            elif key == "location_z_cm" and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                add("landscape.transform.location_z_cm", "must be a finite number")
+    if isinstance(ocean, dict):
+        for key in ("sea_level_sample", "land_threshold_offset_samples"):
+            value = ocean.get(key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                add(f"ocean.{key}", "must be a finite number")
+    if isinstance(operation, dict):
+        for key in ("shore_start_m", "shore_full_depth_m", "boundary_start_m", "boundary_end_m", "shore_extra_samples", "boundary_extra_samples", "edge_target_sample"):
+            value = operation.get(key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                add(f"operation.{key}", "must be a finite number")
+    for index, region in enumerate(raw.get("protected_regions", []) if isinstance(raw.get("protected_regions", []), list) else []):
+        if isinstance(region, dict) and isinstance(region.get("center"), list):
+            for axis, value in enumerate(region["center"]):
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                    add(f"protected_regions[{index}].center[{axis}]", "must be a finite number")
     try:
         load_config(path)
     except (ValueError, KeyError, TypeError) as exc:
         message = str(exc)
-        add(message.split(" must", 1)[0].split(" only", 1)[0], message)
+        if not any(item["message"] in message or message in item["message"] for item in errors):
+            add(message.split(" must", 1)[0].split(" only", 1)[0], message)
     return errors
 
 

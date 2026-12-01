@@ -73,7 +73,9 @@ def run_pipeline(config: dict, output_dir: str) -> dict:
     world_config.setdefault("placements", [])
     report = {"steps": {}}
     build_report = build_world(world_config, output, backend=config.get("backend", "python"))
-    report["steps"]["build"] = _status("build", count=1, passed=build_report.get("passed"))
+    build_passed = build_report.get("passed", True)
+    report["steps"]["build"] = _status("build", "ok" if build_passed else "fail", count=1,
+                                         reason=None if build_passed else "world build failed", passed=build_passed)
     state_path = output / "terrain_state.json"
     if not state_path.is_file():
         raise ValueError("world output missing terrain_state.json")

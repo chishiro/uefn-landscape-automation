@@ -1,5 +1,12 @@
 # Progress log
 
+## Offline v0.1.0 development complete — 2026-12-01
+
+- Finished Phases 23 to 35, release safety review fixes, and the offline tools doctor, validate-config, and report commands.
+- Final full suite: 628 tests, 0 failures, 0 errors, 45 skipped.
+- Deferred: UEFN editor and runtime verification, official MCP connection, PCG connection to UEFN, real-machine performance, 4096x4096 remeasurement, formal Python 3.11 wheel check outside CI.
+- No UEFN verification was performed.
+
 ## PR #161 review fixes — 2026-12-01
 
 - Fixed shared ownership enforcement, atomic infrastructure/MCP/audit/PCG/batch

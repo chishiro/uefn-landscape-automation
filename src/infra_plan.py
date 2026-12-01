@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 from pcg_bridge import OwnershipTag, plan_overwrite_allowed
-from ownership import tool_may_change, normalize_ownership
+from ownership import can_edit, tool_may_change, normalize_ownership
 
 
 @dataclass(frozen=True)
@@ -107,12 +107,12 @@ def apply_diff(state_dict, diff, dry_run=True):
             if action == "remove":
                 existing = original.get(sid)
                 existing_marked = isinstance(existing, dict) and ("owner" in existing or "managed_by" in existing)
-                if not tool_may_change(record) or (not existing_marked and 'owner' in record) or (existing_marked and not tool_may_change(existing)):
+                if not can_edit(record, action='remove') or (not existing_marked and 'owner' in record) or (existing_marked and not can_edit(existing, action='remove')):
                     raise ValueError("cannot remove protected or unknown-owner content")
             else:
                 existing = original.get(sid)
                 existing_marked = isinstance(existing, dict) and ("owner" in existing or "managed_by" in existing)
-                if not tool_may_change(record) or (existing_marked and not tool_may_change(existing)):
+                if not can_edit(record) or (existing_marked and not can_edit(existing)):
                     raise ValueError("protected or unknown owner")
     changes = []
     for action in ("remove", "update", "add"):
