@@ -12,27 +12,9 @@ UEFN Landscape Automation is an open-source, configuration-driven Python CLI and
 
 > **Honesty boundary:** UEFN direct import has not been performed, and in-editor verification is the user's step. The wheel build on Python 3.11 has not been formally verified. NumPy is not used by the default path.
 
-## What it does
-
-- **Implemented — terrain generation:** seeded procedural terrain and 16-bit heightmap generation through [terrain_generator.py](src/terrain_generator.py) and the [terrain pipeline](docs/terrain_pipeline.md).
-- **Implemented — AI-driven editing through CLI and Python API:** structured queries and commands through [landscape_tool.py](src/landscape_tool.py), [agent_api.py](src/agent_api.py), and [AGENT_API.md](docs/AGENT_API.md).
-- **Implemented — automatic placement:** offline placement for supported feature/object definitions in [placement.py](src/placement.py).
-- **Implemented — spatial constraint validation:** penetration, floating, collision, submersion, slope, and protected-region checks in [constraints.py](src/constraints.py) and [CONSTRAINTS.md](docs/CONSTRAINTS.md).
-- **Implemented — automatic correction:** bounded correction and revalidation in [correction.py](src/correction.py).
-- **Implemented — transactional batch editing:** atomic operations, dry-run, undo/redo, rollback, request deduplication, and journal recovery in [batch_edit.py](src/batch_edit.py) and [BATCH_EDIT.md](docs/BATCH_EDIT.md).
-- **Implemented — feature regeneration:** feature changes regenerate bounded terrain locally, reposition affected objects, and reject unsupported neighbour changes; see [INCREMENTAL.md](docs/INCREMENTAL.md) and the benchmark below.
-- **Implemented — token-efficient agent integration:** compact structured output is measured as bytes; actual LLM token usage is not measured. See [the benchmark](docs/benchmarks/phase20_agent_output.md).
-- **Implemented — offline world comparison:** `compare-worlds` and the [world audit](docs/WORLD_AUDIT.md).
-- **Implemented — world health check:** `health`.
-- **Implemented — asset replacement plan:** `replace-asset`.
-- **Implemented — incremental PCG regeneration plan:** `incremental-pcg` (dry-run by default; coordinates are included only with `--include-coordinates`).
-- **Implemented — offline authoring audit, suitability, seam, and seed search:** the `authoring` subcommand.
-- **Implemented — offline PCG Bridge and plan validation:** `pcg_bridge.py`, `pcg_plan.py`, `pcg_plan_cli.py`; see the [PCG integration specification](docs/specs/pcg-integration.md). `mcp_sim.py` is a simulated client only, not the official MCP.
-- **Partial — UEFN-compatible export preparation:** offline export packages and static checks exist in [uefn_export.py](src/uefn_export.py) and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md), but import and editor verification remain manual.
-
 ## Planned (see ROADMAP.md)
 
-Planned / not verified (deferred): UEFN editor and runtime checks, official MCP connection, real-machine performance, 4096 by 4096 remeasurement, formal Python 3.11 wheel check outside CI. See [ROADMAP.md](ROADMAP.md).
+See [ROADMAP.md](ROADMAP.md).
 
 ## Before / after workflow
 
@@ -46,12 +28,13 @@ An agent calls existing local algorithms rather than writing new code for each c
 
 The offline checks cover penetration, floating, collision/overlap, submersion, slope limits, and protected regions. A bounded correction can repair an allowed violation; an unresolved or protected violation is reported as failure and the transaction is rejected. The cases and regression coverage are documented in [test_constraints.py](tests/test_constraints.py) and [test_correction.py](tests/test_correction.py).
 
-| Check | Possible outcome |
-| --- | --- | --- |
-| Ground contact / penetration | corrected when within configured repair limits, otherwise unresolved |
-| Floating | corrected by bounded auto-grounding when allowed, otherwise unresolved |
-| Collision / overlap | corrected within configured bounds, otherwise failure |
-| Submersion, slope, protected region | reported; protected data is never silently changed |
+| Check | Outcome |
+| --- | --- |
+| Ground contact, penetration, floating | snapped to the ground and re-validated; unresolved if the re-check still fails |
+| Collision / overlap | reported as a failure; not corrected automatically |
+| Slope | reported; flattened only when flattening is explicitly allowed (allow_flatten), otherwise unresolved |
+| Submersion | reported |
+| Protected region, fixed objects | reported; never moved |
 
 ## Measured performance
 
@@ -100,7 +83,7 @@ These are tool output previews from a synthetic build, not UEFN renders. Each PN
 
 Script: `scripts/render_phase225_examples.py`. Reproduce with: `python scripts/render_phase225_examples.py`. Settings are reproducible: terrain seed `22`, preset `mountains`, 1024 × 1024 extent, shared before-terrain percentile range, and the moved `peak` feature target `(900, 700)`. The terrain generator provides no water output for this preset, so no water overlay is drawn.
 
-Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, `840` local cells of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
+Measured results: full regeneration `0.2470134000031976` s, local regeneration `0.08665900000778493` s, an estimated `840` local cells of `263169` total, `2` `validate_world` calls, one batch `1` CLI invocation/`356` stdout bytes versus three separate calls `3`/`1024`, peak memory `431712` bytes at 129 × 129, and batch-result JSON `352` bytes. See [the Phase 22-5 regeneration benchmark](docs/benchmarks/phase225_regeneration.md).
 
 Limits: no UEFN verification; repositioning is bounded; neighbours outside the edit area are rejected. Tracemalloc was measured only at 129 × 129, and the benchmark is a one-machine offline measurement.
 
@@ -134,7 +117,11 @@ All examples are synthetic configurations; none is a real island render.
 
 Concept diagram (not measured).
 
-These are offline source modules. The 3D editor is an external human-operated endpoint; direct import and in-editor verification have not been performed.
+These are offline source modules. The PCG Bridge and plan validation details are in the [PCG integration specification](docs/specs/pcg-integration.md). The 3D editor is an external human-operated endpoint; direct import and in-editor verification have not been performed.
+
+## Offline world comparison
+
+`uefn-landscape compare-worlds --before outputs/baseline --after outputs/candidate` compares decoded height samples and object records without writing either build. Optional limits reject excessive height or object changes; protected baseline terrain and fixed/protected objects are checked automatically. See [offline world audit](docs/WORLD_AUDIT.md) for options, exit codes and limitations.
 
 ## Installation and Python requirements
 
@@ -165,27 +152,11 @@ python src/landscape_tool.py validate --input assets/input/demo_heightmap_505.pn
 
 Use a new output directory by default. Review `preview.png`, `difference.png`, `report.json`, and `report.md`; import only after human inspection. Exit code `0` means passed and `1` means failed. The source heightmap is never overwritten.
 
-## Phase 33: integrated workflow
-
-Run the synthetic integrated workflow with a new output directory:
-
-```bash
-python src/landscape_tool.py pipeline --config examples/templates/mountain.json --output-dir outputs/phase33-mountain
-```
-
-The agent skill contract is in [skills/landscape-automation/SKILL.md](skills/landscape-automation/SKILL.md). The reproducible templates are listed in [docs/templates.md](docs/templates.md): `mountain`, `forest`, `island`, `city`, `rpg`, `exploration`, and `pvp`. See the [practical walkthrough](docs/PHASE33.md) for the end-to-end mountain example and the [integrated measurement](docs/benchmarks/phase33_integrated.md) for current evidence.
-
-Measurements in this project are labelled explicitly as measured, estimate, or proxy. Offline timings, memory readings, numeric comparisons, operation counts, and output bytes are measurements only under their stated fixture and environment; unavailable token counts and UEFN/editor/runtime behavior are not measured or verified. Do not present synthetic offline results as UEFN performance or import verification.
-
-## Phase 34 and Phase 35 release status
-
-Phase 34 A–C and E are verified offline; Phase 34 D is CI verified (PR #150). Phase 35 A–H are CI verified (PR #157). See the [reconciled stage evidence](docs/stage-labels.md) and [Phase 34 E measurement](docs/benchmarks/phase34_release.md). UEFN editor, official MCP, real-machine performance, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI remain not verified.
-
 The offline CLI also provides `health`, `replace-asset`, and `incremental-pcg` for bounded world checks, asset replacement planning, and incremental PCG planning. These commands do not connect to or modify UEFN.
 
 ## Important usage cautions
 
-The configuration transform, row orientation, sea-level sample, and protection geometry must be measured for the target landscape; a PNG alone does not establish them. An empty `orientation_checks` list means configured but not independently verified. Do not infer verified UEFN compatibility from a successful offline run. Keep private/game assets out of public commits. Never reimport automatically; the human must inspect generated files and perform any UEFN import.
+The configuration transform, row orientation, sea-level sample, and protection geometry must be measured for the target landscape; a PNG alone does not establish them. An empty `orientation_checks` list means configured but not independently verified. Do not infer verified UEFN compatibility from a successful offline run. Keep private/game assets out of public commits. Never reimport automatically; the human must inspect generated files and perform any UEFN import. UEFN editor, official MCP, real-machine performance, 4096x4096 remeasurement, and formal Python 3.11 wheel outside CI are not verified.
 
 ## Author and licence
 
@@ -193,6 +164,3 @@ The configuration transform, row orientation, sea-level sample, and protection g
 
 See [CONFIGURATION.md](docs/CONFIGURATION.md), [AGENT_SKILLS.md](docs/AGENT_SKILLS.md), and [UEFN_EXPORT.md](docs/UEFN_EXPORT.md) for details.
 
-### Compare saved world builds
-
-`uefn-landscape compare-worlds --before outputs/baseline --after outputs/candidate` compares decoded height samples and object records without writing either build. Optional limits reject excessive height or object changes; protected baseline terrain and fixed/protected objects are checked automatically. See [offline world audit](docs/WORLD_AUDIT.md) for options, exit codes and limitations.

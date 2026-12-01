@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pcg_bridge import OwnershipTag, classify_ownership
+from ownership import normalize_ownership
 
 
 def _entry(catalog, asset_id):
@@ -20,7 +21,8 @@ def plan_replacement(placements, old_asset_id, new_asset_id, catalog, ground_hei
     changes, conflicts = [], []
     for placement in placements:
         if placement.get("asset_id") != old_asset_id: continue
-        owner = classify_ownership(placement)
+        try: owner = normalize_ownership(placement)
+        except ValueError: owner = OwnershipTag.USER_MANUAL
         if owner is OwnershipTag.USER_MANUAL:
             conflicts.append({"stable_id": placement.get("stable_id"), "reason": "USER_MANUAL owner"}); continue
         if placement.get("owner") in ("USER_MANUAL", "unknown"):
@@ -30,4 +32,4 @@ def plan_replacement(placements, old_asset_id, new_asset_id, catalog, ground_hei
         change = dict(placement)
         change.update({"asset_id": new_asset_id, "z_cm": ground_height_fn(placement["x_cm"], placement["y_cm"]), "pivot_cm": _field(new, "pivot_cm"), "dimensions_cm": _field(new, "dimensions_cm"), "collision": _field(new, "collision"), "ownership": placement.get("ownership", placement.get("managed_by"))})
         changes.append(change)
-    return {"counts": {"matched": len(changes) + len(conflicts), "changed": len(changes), "conflicts": len(conflicts), "rejected": len(conflicts)}, "changes": changes[:20], "conflicts": conflicts[:20], "dry_run": True}
+    return {"counts": {"matched": len(changes) + len(conflicts), "changed": len(changes), "conflicts": len(conflicts), "rejected": len(conflicts)}, "changes": changes, "conflicts": conflicts, "dry_run": True}

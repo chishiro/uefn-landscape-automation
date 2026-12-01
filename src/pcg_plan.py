@@ -7,6 +7,7 @@ import random
 from typing import Any
 
 from pcg_bridge import BridgeRegion, BridgeSnapshot, OwnershipTag, classify_ownership
+from ownership import normalize_ownership
 
 
 def stable_id(preset_id: str, asset_id: str, x_cm: float, y_cm: float, revision: int) -> str:
@@ -54,13 +55,8 @@ def _inside(region: BridgeRegion, x: float, y: float) -> bool:
 
 
 def _owner(record: dict) -> OwnershipTag:
-    marker = record.get("owner")
-    if marker:
-        try:
-            return OwnershipTag[marker]
-        except KeyError:
-            pass
-    return classify_ownership(record)
+    try: return normalize_ownership(record)
+    except ValueError: return OwnershipTag.USER_MANUAL
 
 
 def plan(request: PlanRequest) -> list[Placement]:
@@ -82,8 +78,8 @@ def plan(request: PlanRequest) -> list[Placement]:
     existing = request.existing
     kept: list[Placement] = []
     for row, col in cells[:attempts]:
-        x = region.min_x_cm + (col + 0.5) * cell
-        y = region.min_y_cm + (row + 0.5) * cell
+        x = min(region.max_x_cm, region.min_x_cm + (col + 0.5) * cell)
+        y = min(region.max_y_cm, region.min_y_cm + (row + 0.5) * cell)
         biome = request.snapshot.layers["biome"][row][col]
         slope = request.snapshot.layers["slope_deg"][row][col]
         water = request.snapshot.layers["water_distance_cm"][row][col]
@@ -117,8 +113,10 @@ def validate_plan_safety(items: list[Placement], existing: list[dict]) -> bool:
     if len({p.stable_id for p in items}) != len(items):
         return False
     spacing = max((p.min_spacing_cm for p in items), default=0.0)
+    if len({(p.x_cm, p.y_cm) for p in items}) != len(items): return False
     for p in items:
         for record in existing:
-            if _owner(record) is OwnershipTag.USER_MANUAL and _distance((p.x_cm, p.y_cm), (float(record["x_cm"]), float(record["y_cm"]))) < spacing:
+            explicit_manual = record.get('owner') in ('USER_MANUAL', 'user_manual')
+            if explicit_manual and _distance((p.x_cm, p.y_cm), (float(record["x_cm"]), float(record["y_cm"]))) <= spacing:
                 return False
     return True

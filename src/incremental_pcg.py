@@ -27,6 +27,10 @@ def _stable_id(placement: Any) -> str:
 
 
 def _owner(placement: Any) -> OwnershipTag:
+    if isinstance(placement, dict) and 'owner' in placement and 'managed_by' in placement:
+        try:
+            if normalize_ownership(placement['owner']) is not normalize_ownership(placement['managed_by']): return None
+        except ValueError: return None
     if isinstance(placement, Mapping):
         marker = placement.get("owner")
         if isinstance(marker, OwnershipTag):

@@ -1,5 +1,18 @@
 # Progress log
 
+## PR #161 review fixes — 2026-12-01
+
+- Fixed shared ownership enforcement, atomic infrastructure/MCP/audit/PCG/batch
+  mutation safety, revision checks, pipeline failure propagation, protected
+  region compatibility, seam finiteness, road-aware suitability, and complete
+  replace-asset artifacts. The 21-case review regression suite now passes.
+- Enforced by `tests/test_pr161_review.py` and the existing phase 34/35 safety,
+  integration, documentation, and stage-label tests.
+- Final full suite: `613 passed, 45 skipped, 0 failed, 0 errors`;
+  JUnit XML: `pr161_junit.xml` in the task scratchpad.
+- Deferred: UEFN editor, official MCP, real-machine performance, 4096x4096
+  remeasurement, and formal Python 3.11 wheel verification outside CI.
+
 ## Phase 33 completed (stages A to H merged; unverified items listed)
 
 - Merged stages: A safety fixes (PR #135), B integration pipeline (PR #136), C 3D editor diff preview (PR #141), D agent skills (PR #138), E world templates (PR #137), F integrated measurement (PR #140), G Python 3.11 wheel and CLI smoke test (PR #139), and H samples, README, final review (PR #142).
@@ -653,3 +666,4 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 ## Documentation cleanup (2026-12-01)
 
 - Reconciled README, PCG integration status, and progress history with the implemented offline Phase 34/35 capabilities and current stage evidence.
+

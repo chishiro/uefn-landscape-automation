@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from infra_plan import diff_plans
 from pcg_bridge import OwnershipTag, classify_ownership, plan_overwrite_allowed
+from ownership import normalize_ownership
 from heightmap_png import read_heightmap
 from world_model import WorldRecord
 
@@ -122,7 +123,7 @@ def audit_diff(diff, limits=None, protected_regions=None, owners=None,
     groups = _records(diff); limits = limits or {}; protected_regions = protected_regions or []; owners = owners or {}
     counts = {k: len(v) if isinstance(v, dict) else len(v) for k, v in groups.items()}
     changed_cells = int(diff.get("changed_cells", sum(counts[k] for k in ("add", "update", "remove"))))
-    changed_objects = int(diff.get("changed_objects", sum(counts[k] for k in ("add", "update", "remove"))))
+    changed_objects = sum(counts[k] for k in ("add", "update", "remove"))
     violations = []
     if groups["conflicts"]: violations.append("conflicts")
     if changed_cells > limits.get("max_changed_cells", math.inf): violations.append("max_changed_cells")
@@ -133,6 +134,12 @@ def audit_diff(diff, limits=None, protected_regions=None, owners=None,
             record = record if isinstance(record, dict) else {}
             if any(_inside(r, record) for r in protected_regions): protected.append(key)
             owner = record.get("owner", record.get("managed_by", owners.get(key)))
+            if 'owner' in record and 'managed_by' in record:
+                try:
+                    if normalize_ownership(record['owner']) is not normalize_ownership(record['managed_by']):
+                        ownership_conflicts.append({'id': key, 'reason': 'contradictory ownership'})
+                except ValueError:
+                    ownership_conflicts.append({'id': key, 'reason': 'contradictory ownership'})
             if owner == "GENERATED":
                 tag = OwnershipTag.PCG_GENERATED
             else:

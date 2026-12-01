@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 from pcg_bridge import OwnershipTag, classify_ownership, plan_overwrite_allowed
-from ownership import tool_may_change
+from ownership import tool_may_change, normalize_ownership
 
 
 @dataclass(frozen=True)
@@ -73,18 +73,8 @@ def _record(value: Any) -> dict:
 
 
 def _owner(record: dict) -> OwnershipTag:
-    marker = record.get("owner")
-    if isinstance(marker, OwnershipTag):
-        return marker
-    if isinstance(marker, str):
-        try:
-            return OwnershipTag[marker]
-        except KeyError:
-            try:
-                return OwnershipTag(marker)
-            except ValueError:
-                pass
-    return classify_ownership(record)
+    try: return normalize_ownership(record)
+    except ValueError: return OwnershipTag.USER_MANUAL
 
 
 def diff_plans(local, remote) -> dict:
@@ -95,7 +85,7 @@ def diff_plans(local, remote) -> dict:
         if sid not in left:
             add[sid] = record
         elif record != left[sid]:
-            if _owner(record) is OwnershipTag.USER_MANUAL:
+            if _owner(left[sid]) is OwnershipTag.USER_MANUAL or _owner(record) is OwnershipTag.USER_MANUAL:
                 conflicts[sid] = {"local": left[sid], "remote": record}
             else:
                 update[sid] = record
@@ -110,12 +100,14 @@ def apply_diff(state_dict, diff, dry_run=True):
         raise ValueError("cannot apply a diff containing conflicts")
     # Validate the complete transaction before mutating state.
     original = {sid: dict(record) for sid, record in state_dict.items()}
+    if any(not isinstance(sid, str) for action in ('remove','update','add') for sid in diff.get(action, {})):
+        raise ValueError('record ids must be strings')
     for action in ("remove", "update", "add"):
         for sid, record in diff.get(action, {}).items():
             if action == "remove":
                 existing = original.get(sid)
                 existing_marked = isinstance(existing, dict) and ("owner" in existing or "managed_by" in existing)
-                if not tool_may_change(record) or (existing_marked and not tool_may_change(existing)):
+                if not tool_may_change(record) or (not existing_marked and 'owner' in record) or (existing_marked and not tool_may_change(existing)):
                     raise ValueError("cannot remove protected or unknown-owner content")
             else:
                 existing = original.get(sid)
