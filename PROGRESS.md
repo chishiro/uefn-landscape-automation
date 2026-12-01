@@ -677,3 +677,10 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Verification: targeted preparation tests passed (5); full suite passed (573), with 45 skipped and 0 failures/errors.
 - Deferred: human UEFN import/editor/runtime inspection, official MCP connection, real-machine performance run, 4096x4096 remeasurement, and formal wheel smoke execution.
 
+## Refactor and safety review (2026-12-01)
+
+- Merged audit number/vector/JSON validation into `src/validation.py`; retained `world_audit` private wrappers for compatibility. Removed unused ownership-classifier imports from asset replacement, infrastructure, incremental PCG, and PCG planning routes.
+- Dead code removed: unused `classify_ownership` imports in `asset_replacement.py`, `infra_plan.py`, `incremental_pcg.py`, and `pcg_plan.py`.
+- Safety gap found and fixed: Agent undo/redo now checks the supplied current revision before atomic history writes; added `tests/test_refactor_safety.py` regression coverage. No other gaps found in revision checks, atomic batch writes, fixed/protected handling, ownership rejection, or CLI/Agent verdict parity.
+- Verification: full suite collected 620 tests, with 45 skipped; final failures/errors and exact result are recorded in the task handoff.
+

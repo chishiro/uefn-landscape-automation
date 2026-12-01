@@ -1,4 +1,4 @@
-"""Offline, in-memory simulation helpers for the Phase 29 MCP contract."""
+"""Offline, in-memory simulation helpers for the MCP contract."""
 
 from dataclasses import dataclass
 from enum import Enum

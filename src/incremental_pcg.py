@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from pcg_bridge import BridgeRegion, OwnershipTag, classify_ownership, plan_overwrite_allowed
+from pcg_bridge import BridgeRegion, OwnershipTag, plan_overwrite_allowed
 from ownership import normalize_ownership
 
 

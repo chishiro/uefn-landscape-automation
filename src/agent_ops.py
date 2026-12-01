@@ -120,11 +120,11 @@ def validate(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def undo(payload: dict[str, Any]) -> dict[str, Any]:
-    return batch_edit.undo_batch(payload["build_dir"])
+    return batch_edit.undo_batch(payload["build_dir"], payload.get("revision"))
 
 
 def redo(payload: dict[str, Any]) -> dict[str, Any]:
-    return batch_edit.redo_batch(payload["build_dir"])
+    return batch_edit.redo_batch(payload["build_dir"], payload.get("revision"))
 
 
 def export_summary(payload: dict[str, Any]) -> dict[str, Any]:

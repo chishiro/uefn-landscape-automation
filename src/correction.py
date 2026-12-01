@@ -1,4 +1,4 @@
-"""Pure correction helpers for the Phase 3 spatial constraint engine."""
+"""Pure correction helpers for the offline spatial constraint engine."""
 
 from dataclasses import dataclass
 from typing import Iterable, Mapping

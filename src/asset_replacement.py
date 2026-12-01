@@ -1,7 +1,7 @@
 """Dry-run, ownership-safe asset replacement planning."""
 from __future__ import annotations
 
-from pcg_bridge import OwnershipTag, classify_ownership
+from pcg_bridge import OwnershipTag
 from ownership import normalize_ownership
 
 
