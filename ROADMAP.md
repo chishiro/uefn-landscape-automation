@@ -37,26 +37,26 @@ Each phase must deliver something that works on its own.
 Execute in this order: **Phase 25-2 → Phase 29 → Phase 25 → Phase 26 → Phase 30 → Phase 31 → Phase 32 → Phase 27 → Phase 28**.
 
 1. **Phase 25-2 — PCG Bridge:** export and validate an offline placement-plan artifact with ownership and rollback boundaries; see [docs/specs/pcg-integration.md](docs/specs/pcg-integration.md).
-2. **Phase 29 — UEFN official MCP:** detect and record supported official MCP capabilities, with real-machine evidence; see [docs/specs/uefn-official-mcp.md](docs/specs/uefn-official-mcp.md).
+2. **Phase 29 — UEFN official MCP:** detect and record supported official MCP capabilities, with real-machine evidence; see [docs/specs/phase29.md](docs/specs/phase29.md).
 3. **Phase 25 — AI agent optimisation:** reduce agent-facing output while preserving schemas and correctness; see [docs/specs/phase25.md](docs/specs/phase25.md).
 4. **Phase 26 — 3D editor and generation quality:** deliver verified editor-quality previews and generation improvements; see [docs/specs/phase26.md](docs/specs/phase26.md).
-5. **Phase 30 — World Import:** import approved world artifacts with explicit validation and rollback; see [docs/specs/world-import.md](docs/specs/world-import.md).
-6. **Phase 31 — World Sync:** reconcile offline and editor world state with ownership and revision safety; see [docs/specs/world-sync.md](docs/specs/world-sync.md).
-7. **Phase 32 — Terrain Material Automation:** automate terrain-material assignment with measured, validated outputs; see [docs/specs/terrain-material-automation.md](docs/specs/terrain-material-automation.md).
+5. **Phase 30 — World Import:** import approved world artifacts with explicit validation and rollback; see [docs/specs/phase30.md](docs/specs/phase30.md).
+6. **Phase 31 — World Sync:** reconcile offline and editor world state with ownership and revision safety; see [docs/specs/phase31.md](docs/specs/phase31.md).
+7. **Phase 32 — Terrain Material Automation:** automate terrain-material assignment with measured, validated outputs; see [docs/specs/phase32.md](docs/specs/phase32.md).
 8. **Phase 27 — Integrated benchmark:** measure end-to-end runtime, memory, output, and validation costs on fixed workloads; see [docs/specs/phase27.md](docs/specs/phase27.md).
-9. **Phase 28 — UEFN real-machine verification:** complete reproducible human-reviewed editor verification; see [docs/specs/phase28.md](docs/specs/phase28.md).
-10. **Asset Catalog:** produce a versioned catalog with stable IDs and validation; see [docs/specs/asset-catalog.md](docs/specs/asset-catalog.md).
-11. **PCG Preset Library:** provide reusable, schema-validated PCG presets; see [docs/specs/pcg-preset-library.md](docs/specs/pcg-preset-library.md).
+9. **Phase 28 — UEFN real-machine verification:** complete reproducible human-reviewed editor verification; see [docs/UEFN_MANUAL_CHECKLIST.md](docs/UEFN_MANUAL_CHECKLIST.md).
+10. **Asset Catalog:** produce a versioned catalog with stable IDs and validation; see [src/asset_catalog.py](src/asset_catalog.py).
+11. **PCG Preset Library:** provide reusable, schema-validated PCG presets; see [docs/AGENT_SKILLS.md](docs/AGENT_SKILLS.md).
 12. **PCG Bridge:** exchange supported placement plans while preserving ownership and rollback; see [docs/specs/pcg-integration.md](docs/specs/pcg-integration.md).
-13. **UEFN official MCP:** expose only detected, supported official MCP operations with evidence; see [docs/specs/uefn-official-mcp.md](docs/specs/uefn-official-mcp.md).
-14. **World Import:** validate and import approved artifacts without stale or partial state; see [docs/specs/world-import.md](docs/specs/world-import.md).
-15. **World Sync:** reconcile revisions and conflicts with safe rollback; see [docs/specs/world-sync.md](docs/specs/world-sync.md).
-16. **Terrain Material Automation:** assign materials reproducibly and validate coverage; see [docs/specs/terrain-material-automation.md](docs/specs/terrain-material-automation.md).
-17. **Gameplay-aware Generation:** generate terrain and placements against gameplay constraints; see [docs/specs/gameplay-aware-generation.md](docs/specs/gameplay-aware-generation.md).
-18. **Infrastructure Generation:** generate roads, bridges, utilities, and settlements with validation; see [docs/specs/infrastructure-generation.md](docs/specs/infrastructure-generation.md).
-19. **World Performance Optimizer:** identify and reduce measured world-build bottlenecks; see [docs/specs/world-performance-optimizer.md](docs/specs/world-performance-optimizer.md).
-20. **World Templates:** provide reproducible, versioned starting-world templates; see [docs/specs/world-templates.md](docs/specs/world-templates.md).
-21. **AI Agent Skills:** provide tested, scoped skills for supported world workflows; see [docs/specs/ai-agent-skills.md](docs/specs/ai-agent-skills.md).
+13. **UEFN official MCP:** expose only detected, supported official MCP operations with evidence; see [docs/specs/phase29.md](docs/specs/phase29.md).
+14. **World Import:** validate and import approved artifacts without stale or partial state; see [docs/UEFN_EXPORT.md](docs/UEFN_EXPORT.md).
+15. **World Sync:** reconcile revisions and conflicts with safe rollback; see [docs/specs/phase31.md](docs/specs/phase31.md).
+16. **Terrain Material Automation:** assign materials reproducibly and validate coverage; see [docs/specs/phase26.md](docs/specs/phase26.md).
+17. **Gameplay-aware Generation:** generate terrain and placements against gameplay constraints; see [docs/specs/phase30.md](docs/specs/phase30.md).
+18. **Infrastructure Generation:** generate roads, bridges, utilities, and settlements with validation; see [docs/specs/phase31.md](docs/specs/phase31.md).
+19. **World Performance Optimizer:** identify and reduce measured world-build bottlenecks; see [docs/specs/phase32.md](docs/specs/phase32.md).
+20. **World Templates:** provide reproducible, versioned starting-world templates; see [docs/templates.md](docs/templates.md).
+21. **AI Agent Skills:** provide tested, scoped skills for supported world workflows; see [docs/AGENT_SKILLS.md](docs/AGENT_SKILLS.md).
 
 ## Completion criteria (final)
 
@@ -296,6 +296,25 @@ Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_bu
 - CI verified — F. Asset Replacement (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
 - CI verified — G. Incremental PCG (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
 - CI verified — H. Integration (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+
+## Resuming after the offline freeze
+
+Resume real-machine verification in this order:
+
+1. Follow [docs/UEFN_MANUAL_CHECKLIST.md](docs/UEFN_MANUAL_CHECKLIST.md) for package import, transform/orientation, water, grounding, collision, protection, PCG, infrastructure, and preview checks.
+2. Follow [docs/PERFORMANCE_PROCEDURE.md](docs/PERFORMANCE_PROCEDURE.md) for comparable real-machine measurements.
+3. Follow [docs/WHEEL_CHECK.md](docs/WHEEL_CHECK.md) for the Python 3.11 wheel and installed-CLI smoke check.
+
+Install and run the synthetic quick start using [README.md Installation and Python requirements](README.md#installation-and-python-requirements) and [README.md Quick Start](README.md#quick-start).
+
+Known limitations (one source for each statement):
+
+- Configuration transforms, row orientation, sea level, and protection geometry require target measurements; an empty `orientation_checks` is configured but unverified. ([README.md](README.md#important-usage-cautions))
+- Constraint checks are offline and do not correct objects or terrain automatically. ([docs/CONSTRAINTS.md](docs/CONSTRAINTS.md))
+- Export artifacts are intermediate; UEFN acceptance and import remain unverified and user-run. ([docs/UEFN_EXPORT.md](docs/UEFN_EXPORT.md))
+- World comparison is read-only, requires quiescent builds, and refuses differing dimensions or coordinate transforms. ([docs/WORLD_AUDIT.md](docs/WORLD_AUDIT.md))
+
+Future work is tracked in the existing [Future Work](#future-work-not-implemented-recorded-only) section below.
 
 ## Future Work (not implemented; recorded only)
 

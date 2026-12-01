@@ -704,3 +704,5 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Added `tests/test_doctor.py`, `tests/test_validate_config.py`, and `tests/test_run_report.py`; packaging coverage confirms the two new modules are listed once.
 - Verification: targeted tests `9 passed`; full JUnit suite `628 tests`, `0 failures`, `0 errors`, `45 skipped`, exit code `0`.
 - Deferred: UEFN editor/runtime, official MCP, network, and real-machine verification remain outside this offline task.
+
+- Documentation synced with source at 8a2aa0e (2026-12-01): 2 documents changed; JUnit totals: 628 tests, 0 failures, 0 errors, 45 skipped.
