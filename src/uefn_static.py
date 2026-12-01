@@ -9,7 +9,6 @@ from pathlib import Path
 import tempfile
 import re
 
-from coords import sample_to_cm
 from heightmap_png import read_heightmap_with_depth, _chunks
 from world_model import WorldRecord
 

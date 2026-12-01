@@ -3,7 +3,6 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 from placement import place_objects
-from world_model import Bounds
 
 
 def place_settlement(ground, center_xy, radius_cm, house_count, seed, sea_level_cm, protected_regions, min_spacing_cm):

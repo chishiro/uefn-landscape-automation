@@ -8,7 +8,7 @@ from constraints import validate_world
 from coords import sample_to_cm
 from erosion import thermal_erosion
 from features import FeatureSet, apply_features
-from heightmap_png import read_heightmap, write_heightmap
+from heightmap_png import write_heightmap
 from surface_query import HeightmapGround
 from terrain_generator import generate_heightmap
 from world_model import Bounds, Frame, WorldRecord

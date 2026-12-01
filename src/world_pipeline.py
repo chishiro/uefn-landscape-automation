@@ -7,7 +7,7 @@ from pathlib import Path
 
 from asset_catalog import AssetCatalog, AssetEntry, CollisionShape, PlacementRule
 from gameplay_checks import check_spawn_points, slope_grid_deg, walkable_mask
-from heightmap_png import read_heightmap, read_heightmap_with_depth
+from heightmap_png import read_heightmap_with_depth
 from infra_plan import Segment, plan_infrastructure
 from pcg_bridge import BridgeRegion, snapshot_from_grids
 from pcg_plan import PlanRequest, plan

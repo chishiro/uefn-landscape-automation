@@ -15,7 +15,7 @@ from constraints import TOLERANCES_BY_KIND
 from constraints import validate_world
 from features import Feature,FeatureSet
 from world_model import Bounds,ObjectRecord,WorldRecord
-from feature_regen import regenerate_full, regenerate_local, _edit_bounds
+from feature_regen import regenerate_local, _edit_bounds
 
 _PENDING_RECOVERY = set()
 _DERIVED_CANDIDATES = ("water_mask.png", "biomes.png", "caves.json", "caves.obj",
