@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This repository is a **project-agnostic, offline 16-bit PNG heightmap processor** for UEFN Landscape. The current implemented operation is `deepen_seabed`. Never claim it can directly import/edit/launch UEFN, modify live Landscape proxies, place actors, or alter Ocean materials.
+This repository is a **project-agnostic, offline landscape and world-build tool** for UEFN Landscape. It provides offline terrain generation, world pipelines, validation, batch edits, compact queries, Phase 35 authoring operations, and export preparation. Never claim it can directly import/edit/launch UEFN, modify live Landscape proxies, place actors, or alter Ocean materials.
 
 ## Safety and data boundaries
 
@@ -37,3 +37,7 @@ Use **Python 3.11.x** (reference: 3.11.8). Check `python --version` before execu
 ## Code changes
 
 Core runtime is Python standard library. Do not add dependencies without explaining why. When editing distance mathematics, compare against brute-force Euclidean distances on small grids, including non-square pixels. Add regression tests for any discovered bug. Do not mark an operation verified based solely on self-generated samples.
+
+## Agent roles and verification
+
+Claude orchestrates; Codex is the implementation agent. Codex may make low-risk in-scope decisions autonomously without per-phase approval waits. Offline tests and reports are not UEFN editor or runtime verification; real-machine checks remain deferred unless explicitly completed and evidenced.

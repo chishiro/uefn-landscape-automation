@@ -5,7 +5,7 @@ Read and follow [AGENTS.md](AGENTS.md) in full before making changes or running 
 - For configuration schema and world/pixel coordinate conversions, read [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 - For a command-line example, see [README.md](README.md).
 - Do not import into UEFN, alter private source PNGs, or claim unmeasured orientation verification.
-- Verify offline output with both `generate` and `validate`, and summarize `report.json` results.
+- Verify applicable offline output with the supported CLI commands, including both `generate` and `validate` for heightmap jobs, and summarize `report.json` results. Label work as `implemented`, `verified offline`, `CI verified`, or `not verified` according to [docs/stage-labels.md](docs/stage-labels.md); do not claim UEFN editor or runtime verification.
 - Use Python 3.11.x (reference: 3.11.8) and verify `python --version` before running the CLI; this tool operates outside the UEFN editor.
 - Claude orchestrates; Codex is the implementation agent. Codex may make low-risk in-scope decisions autonomously without per-phase approval waits. Do not commit or push automatically; follow only an explicitly approved commit or push workflow.
 
