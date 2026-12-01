@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
-from constraints import Tolerance, check_object_on_ground, check_object_on_registry, check_protected, validate_world
+from constraints import Tolerance, check_object_on_ground, check_protected, validate_world
 from surface_query import HeightmapGround
 from world_model import Bounds, ObjectRecord
 

@@ -1,5 +1,5 @@
 """Deterministic compact terrain-candidate ranking."""
-from gameplay_checks import slope_grid_deg, walkable_mask
+from gameplay_checks import walkable_mask
 
 def rank_regions(height_cm, slope_deg, water_mask, road_mask_or_none, cell_x_cm, cell_y_cm, window_cells, max_slope_deg, max_relief_cm, top_n):
     rows, cols = len(height_cm), len(height_cm[0])

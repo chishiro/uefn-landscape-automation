@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from features import Feature, FeatureSet, FEATURE_SCHEMA_VERSION
+from features import Feature, FeatureSet
 
 HISTORY_SCHEMA_VERSION = 1
 

@@ -7,7 +7,6 @@ from dataclasses import replace
 from constraints import TOLERANCES_BY_KIND, Tolerance, check_object_on_ground, check_protected
 from coords import cm_to_sample, sample_to_cm
 from revalidate import revalidate_loop
-from world_model import Bounds
 from spatial_grid import candidate_objects
 
 

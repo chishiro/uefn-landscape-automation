@@ -679,6 +679,12 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 
 ## Refactor and safety review (2026-12-01)
 
+## Refactor pass 2 (2026-12-01)
+
+- Removed 14 lines of unused imports from 14 source files: `agent_api.Frame`, `batch_edit.regenerate_full`, `batch_terrain.Bounds`, `correction.check_object_on_registry`, `edit_writeback.asdict`, `feature_history.FEATURE_SCHEMA_VERSION`, `feature_regen.FeatureSet`, `feature_writeback.read_heightmap`, `perf_budget.Sequence`, `preview3d.math`, `settlements.Bounds`, `terrain_suitability.slope_grid_deg`, `uefn_static.sample_to_cm`, and `world_pipeline.read_heightmap`.
+- Items merged: none. Dead public code removed: none. Test files and review tests unchanged.
+- Verification counts: baseline 575 passed, 45 skipped, 0 failures/errors; final 575 passed, 45 skipped, 0 failures/errors. No tests were deleted.
+
 - Merged audit number/vector/JSON validation into `src/validation.py`; retained `world_audit` private wrappers for compatibility. Removed unused ownership-classifier imports from asset replacement, infrastructure, incremental PCG, and PCG planning routes.
 - Dead code removed: unused `classify_ownership` imports in `asset_replacement.py`, `infra_plan.py`, `incremental_pcg.py`, and `pcg_plan.py`.
 - Safety gap found and fixed: Agent undo/redo now checks the supplied current revision before atomic history writes; added `tests/test_refactor_safety.py` regression coverage. No other gaps found in revision checks, atomic batch writes, fixed/protected handling, ownership rejection, or CLI/Agent verdict parity.
