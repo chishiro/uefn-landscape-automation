@@ -50,9 +50,6 @@ These are recorded measurements, not UEFN runtime claims. The chart and table us
 | Compact JSON output | synthetic 65 × 65 world, 200 objects | 37 bytes for compact `get_height`; 3,431 bytes for compact bounds query; 123 bytes for compact summary | [phase20_agent_output.md](docs/benchmarks/phase20_agent_output.md) |
 | Batch vs individual edits | one batch vs 10 separate calls | 0.2548007999866968 s / 1 CLI / 285 bytes vs 2.9337439999944763 s / 10 CLI / 2,389 bytes; `validate_world` calls were not instrumented | [phase22_batch_edit.md](docs/benchmarks/phase22_batch_edit.md) |
 | Memory | 512 × 512 tiled generation with tracemalloc | peak 3,368,578 bytes; 172.15443809999852 s | [phase12d_tiled.md](docs/benchmarks/phase12d_tiled.md) |
-
-| Spatial grid at 5,000 objects | linear vs grid | 25.463489900008426 s vs 0.9074928000045475 s | [phase20_spatial_grid.md](docs/benchmarks/phase20_spatial_grid.md) |
-| World cache | uncached vs cached | 57.317156699995394 s vs 1.293586800005869 s | [phase20_world_cache.md](docs/benchmarks/phase20_world_cache.md) |
 | Placement at 5,000 objects | linear vs grid median | 2.481417999995756 s vs 0.20799030001217034 s | [phase23_placement.md](docs/benchmarks/phase23_placement.md) |
 | Cave scan | full vs bounded median | 17.032763199997135 s vs 0.348581500002183 s | [phase23_caves.md](docs/benchmarks/phase23_caves.md) |
 | Dependency candidates at 5,000 objects | linear vs grid best | 9.924275700 s vs 5.444928300 s | [phase23_dependency.md](docs/benchmarks/phase23_dependency.md) |
