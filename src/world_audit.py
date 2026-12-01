@@ -124,6 +124,7 @@ def audit_diff(diff, limits=None, protected_regions=None, owners=None,
     changed_cells = int(diff.get("changed_cells", sum(counts[k] for k in ("add", "update", "remove"))))
     changed_objects = int(diff.get("changed_objects", sum(counts[k] for k in ("add", "update", "remove"))))
     violations = []
+    if groups["conflicts"]: violations.append("conflicts")
     if changed_cells > limits.get("max_changed_cells", math.inf): violations.append("max_changed_cells")
     if changed_objects > limits.get("max_changed_objects", math.inf): violations.append("max_changed_objects")
     protected, unknown, ownership_conflicts = [], [], []
@@ -149,7 +150,7 @@ def audit_diff(diff, limits=None, protected_regions=None, owners=None,
     if protected: violations.append("protected_region")
     if unknown: violations.append("unknown_owner")
     if ownership_conflicts: violations.append("ownership_conflict")
-    if revision is not None and expected_revision is not None and revision != expected_revision:
+    if expected_revision is not None and revision != expected_revision:
         violations.append("revision_conflict")
     candidates = sorted((key for action in ("add", "update", "remove") for key in groups[action]), key=str)[:20]
     result = {"counts": counts, "changed_cell_count": changed_cells, "changed_object_count": changed_objects,

@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pcg_bridge import BridgeRegion, OwnershipTag, classify_ownership, plan_overwrite_allowed
+from ownership import normalize_ownership
 
 
 def _point(placement: Any) -> tuple[float, float]:
@@ -38,7 +39,7 @@ def _owner(placement: Any) -> OwnershipTag:
                     return OwnershipTag(marker)
                 except ValueError:
                     pass
-        return classify_ownership(dict(placement))
+        return normalize_ownership(dict(placement))
     return OwnershipTag.PCG_GENERATED
 
 
@@ -93,7 +94,11 @@ def plan_incremental_regeneration(
         if not reasons:
             retained += 1
             continue
-        if _owner(placement) is OwnershipTag.USER_MANUAL or not plan_overwrite_allowed(_owner(placement)):
+        try:
+            owner = _owner(placement)
+        except ValueError:
+            owner = None
+        if owner is None or owner is OwnershipTag.USER_MANUAL or not plan_overwrite_allowed(owner):
             conflicts.append(_entry(placement, "manual_or_protected_ownership", include_coordinates))
         else:
             regenerate.append(_entry(placement, "+".join(reasons), include_coordinates))
