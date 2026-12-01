@@ -296,3 +296,17 @@ Done — performance budget estimates, `docs/specs/phase32.md`, and `src/perf_bu
 - CI verified — F. Asset Replacement (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
 - CI verified — G. Incremental PCG (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
 - CI verified — H. Integration (PR #157); see [docs/specs/phase35.md](docs/specs/phase35.md).
+
+## Future Work (not implemented; recorded only)
+
+- large-world memory-efficient processing
+- Checkpoint and Recovery
+- world plan comparison
+- Gameplay Heatmap
+- multi-objective Seed Search
+- Asset Footprint Analysis
+- settlement generation enhancement
+- multi-resolution preview
+- Plugin API
+
+Held items remain deferred: UEFN editor and runtime verification, official MCP connection, PCG connection to UEFN, real-machine performance, 4096x4096 remeasurement, formal Python 3.11 wheel check outside CI.
