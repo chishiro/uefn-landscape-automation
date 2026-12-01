@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Any
 
 from pcg_bridge import OwnershipTag
+from ownership import normalize_ownership, tool_may_change
 
 
 class DetectionState(Enum):
@@ -42,12 +43,9 @@ class SimulatedMcpClient:
 
 
 def _owner(record: dict[str, Any]) -> Any:
-    marker = record.get("owner")
-    if isinstance(marker, OwnershipTag):
-        return marker
     try:
-        return OwnershipTag[marker] if marker else None
-    except (KeyError, TypeError):
+        return normalize_ownership(record)
+    except ValueError:
         return None
 
 
@@ -60,7 +58,7 @@ def plan_sync(local_plan: list[dict[str, Any]], remote_plan: list[dict[str, Any]
         if len(ids) != len(set(ids)):
             raise ValueError(f"duplicate stable_id in {name} plan")
         for item in source:
-            if item.get("owner") is None and name == "remote":
+            if name == "remote" and not tool_may_change(item) and _owner(item) is not OwnershipTag.USER_MANUAL:
                 raise ValueError("unknown owner is protected")
     local = {item["stable_id"]: item for item in local_plan}
     remote = {item["stable_id"]: item for item in remote_plan}
@@ -69,12 +67,12 @@ def plan_sync(local_plan: list[dict[str, Any]], remote_plan: list[dict[str, Any]
     conflicts: list[dict[str, Any]] = []
     for key in sorted(local.keys() & remote.keys()):
         if local[key] != remote[key]:
-            if _owner(remote[key]) == OwnershipTag.USER_MANUAL:
+            if not tool_may_change(remote[key]):
                 conflicts.append({"stable_id": key, "reason": "USER_MANUAL remote entry"})
             else:
                 update.append({"stable_id": key, "before": remote[key], "after": local[key]})
     remove = [remote[key] for key in sorted(remote.keys() - local.keys())
-              if _owner(remote[key]) in (OwnershipTag.PCG_GENERATED, OwnershipTag.TOOL_MANAGED)]
+              if tool_may_change(remote[key])]
     return {"add": add, "update": update, "remove": remove, "conflicts": conflicts, "dry_run": True}
 
 
@@ -97,6 +95,8 @@ def apply_sync(result: dict[str, Any], dry_run: bool = True) -> list[dict[str, A
     problems = validate_sync(result)
     if problems:
         raise ValueError("; ".join(problems))
+    if any(not tool_may_change(item) for item in result.get("remove", [])):
+        raise ValueError("cannot remove protected or unknown-owner content")
     changes: list[dict[str, Any]] = []
     for group in ("add", "update", "remove"):
         for item in result.get(group, []):

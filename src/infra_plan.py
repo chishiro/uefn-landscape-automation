@@ -5,6 +5,7 @@ import math
 from typing import Any
 
 from pcg_bridge import OwnershipTag, classify_ownership, plan_overwrite_allowed
+from ownership import tool_may_change
 
 
 @dataclass(frozen=True)
@@ -108,35 +109,22 @@ def apply_diff(state_dict, diff, dry_run=True):
     if diff.get("conflicts"):
         raise ValueError("cannot apply a diff containing conflicts")
     # Validate the complete transaction before mutating state.
+    original = {sid: dict(record) for sid, record in state_dict.items()}
     for action in ("remove", "update", "add"):
         for sid, record in diff.get(action, {}).items():
             if action == "remove":
-                if not plan_overwrite_allowed(_owner(record)):
-                    raise ValueError("cannot remove protected or unknown-owner content")
-                if sid in state_dict and _owner(state_dict[sid]) is OwnershipTag.USER_MANUAL and _owner(record) is OwnershipTag.USER_MANUAL:
+                existing = original.get(sid)
+                existing_marked = isinstance(existing, dict) and ("owner" in existing or "managed_by" in existing)
+                if not tool_may_change(record) or (existing_marked and not tool_may_change(existing)):
                     raise ValueError("cannot remove protected or unknown-owner content")
             else:
-                marker = record.get("owner") or record.get("managed_by")
-                owner = _owner(record)
-                if not plan_overwrite_allowed(owner) or (marker is None and not isinstance(record, Segment)):
+                existing = original.get(sid)
+                existing_marked = isinstance(existing, dict) and ("owner" in existing or "managed_by" in existing)
+                if not tool_may_change(record) or (existing_marked and not tool_may_change(existing)):
                     raise ValueError("protected or unknown owner")
-                if sid in state_dict and not plan_overwrite_allowed(_owner(state_dict[sid])):
-                    raise ValueError("cannot overwrite protected or unknown-owner content")
     changes = []
     for action in ("remove", "update", "add"):
         for sid, record in sorted(diff.get(action, {}).items()):
-            if action == "update":
-                marker = record.get("owner")
-                if not isinstance(marker, (OwnershipTag, str)):
-                    raise ValueError("unknown owner is protected")
-                try:
-                    owner = _owner(record)
-                except Exception as exc:
-                    raise ValueError("unknown owner is protected") from exc
-                if owner is OwnershipTag.USER_MANUAL or marker not in set(OwnershipTag) and marker not in {x.name for x in OwnershipTag}:
-                    raise ValueError("protected or unknown owner")
-                if sid in state_dict and _owner(state_dict[sid]) is OwnershipTag.USER_MANUAL:
-                    raise ValueError("cannot overwrite USER_MANUAL content")
             changes.append({"action": action, "segment_id": sid})
             if not dry_run:
                 if action == "remove":
