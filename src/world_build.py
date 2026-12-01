@@ -1,4 +1,4 @@
-"""End-to-end offline Phase 4 world build pipeline."""
+"""End-to-end offline world build pipeline."""
 from __future__ import annotations
 
 import hashlib

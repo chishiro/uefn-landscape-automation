@@ -6,7 +6,7 @@ import math
 import random
 from typing import Any
 
-from pcg_bridge import BridgeRegion, BridgeSnapshot, OwnershipTag, classify_ownership
+from pcg_bridge import BridgeRegion, BridgeSnapshot, OwnershipTag
 from ownership import normalize_ownership
 
 

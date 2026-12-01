@@ -86,7 +86,7 @@ def test_features_and_compact_summary(tmp_path):
     existing = {"id": "existing", "kind": "building", "position_cm": [1, 1, 0], "rotation_deg": [0, 0, 0], "scale": [1, 1, 1], "footprint_half_extent_cm": [0, 0], "height_cm": 50}
     root = _build(tmp_path, objects=[existing], features=[feature])
     result = execute_batch(root, _request({"op": "feature_set_params", "id": "f1", "params": {"amount": 2}}, {"op": "feature_remove", "id": "f1"}, {"op": "feature_add", "feature": {**feature, "id": "f2"}}, {"op": "object_move", "id": "existing", "position_cm": [1, 1, -100]}))
-    # Stage 2 repositioning is required for this regenerated-terrain case.
+    # Repositioning is required for this regenerated-terrain case.
     assert result["status"] == "committed" and "existing" in result["repaired_objects"]
     assert len(json.dumps(result)) < 1024
 

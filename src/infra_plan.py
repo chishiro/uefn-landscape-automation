@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 import math
 from typing import Any
 
-from pcg_bridge import OwnershipTag, classify_ownership, plan_overwrite_allowed
+from pcg_bridge import OwnershipTag, plan_overwrite_allowed
 from ownership import tool_may_change, normalize_ownership
 
 
