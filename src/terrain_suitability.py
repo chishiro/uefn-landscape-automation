@@ -15,7 +15,8 @@ def rank_regions(height_cm, slope_deg, water_mask, road_mask_or_none, cell_x_cm,
             free = sum(walk[y][x] for y in range(r,r+w) for x in range(c,c+w))
             relief = max(vals)-min(vals); mean_slope = sum(slopes)/len(slopes)
             if relief > max_relief_cm or free != w*w or any(s > max_slope_deg for s in slopes): continue
-            score = round((free/(w*w))*100 - mean_slope - relief/max(1.0, float(max_relief_cm))*10, 6)
+            road_cells = sum(bool(road_mask_or_none[y][x]) for y in range(r,r+w) for x in range(c,c+w)) if road_mask_or_none is not None else 0
+            score = round((free/(w*w))*100 - mean_slope - relief/max(1.0, float(max_relief_cm))*10 + road_cells/(w*w)*5, 6)
             candidates.append({"region_id": f"r{r}c{c}w{w}", "score": score,
                 "centre": [round((c+(w-1)/2)*cell_x_cm, 6), round((r+(w-1)/2)*cell_y_cm, 6)],
                 "metrics": {"mean_slope_deg": round(mean_slope,6), "relief_cm": relief, "free_cells": free,

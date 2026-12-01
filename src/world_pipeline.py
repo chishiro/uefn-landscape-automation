@@ -60,7 +60,8 @@ def _pcg(config, state, heights, slopes, water, cell_x, cell_y):
     for item in config.get("assets", [{"asset_id": "default-prop", "category": "prop", "reference_path": "/offline/default", "dimensions_cm": [100, 100, 100], "pivot_cm": [0, 0, 0], "collision": "none", "placement": {"min_slope_deg": 0, "max_slope_deg": 90, "allowed_biomes": [biome], "min_water_distance_cm": 0}}]):
         value = dict(item); value["dimensions_cm"] = tuple(value["dimensions_cm"]); value["pivot_cm"] = tuple(value["pivot_cm"]); value["collision"] = CollisionShape(value["collision"]); p = value["placement"]; value["placement"] = PlacementRule(p["min_slope_deg"], p["max_slope_deg"], frozenset(p["allowed_biomes"]), p["min_water_distance_cm"])
         catalog.add(AssetEntry(**value))
-    items = plan(PlanRequest(snapshot, library, catalog, config.get("seed", 0), config.get("revision", 0), config.get("density_per_km2"), config.get("min_spacing_cm", 0), [BridgeRegion(**x) for x in state["protected_regions"]], config.get("existing", [])))
+    protected = [BridgeRegion(*x) if isinstance(x, list) else BridgeRegion(**x) for x in state["protected_regions"]]
+    items = plan(PlanRequest(snapshot, library, catalog, config.get("seed", 0), config.get("revision", 0), config.get("density_per_km2"), config.get("min_spacing_cm", 0), protected, config.get("existing", [])))
     return items
 
 
@@ -103,7 +104,7 @@ def run_pipeline(config: dict, output_dir: str) -> dict:
     report["steps"]["budget"] = _status("budget", "ok" if checked["verdict"] == "pass" else "fail", len(objects), "; ".join(checked["reasons"]) if checked["reasons"] else None, estimate=checked["estimate"])
     verification = {name: {"status": step["status"], **({"reasons": [step["reason"]]} if step.get("reason") else {})}
                     for name, step in report["steps"].items()}
-    report["status"] = "fail" if any(item["status"] == "fail" for item in verification.values()) else "ok"
+    report["status"] = "fail" if not build_report.get("passed", True) or any(item["status"] == "fail" for item in verification.values()) else "ok"
     report["verification"] = verification
     report["counts"] = {name: step.get("count", 0) for name, step in report["steps"].items()}
     (output / "pcg_plan.json").write_text(json.dumps({"placements": [asdict(item) for item in placements]}, sort_keys=True, indent=2) + "\n", encoding="utf-8")

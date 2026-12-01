@@ -167,7 +167,8 @@ def execute_batch(build_dir,request,dry_run=False):
                 p=next((j for j,x in enumerate(objs) if x.id==target),None)
                 if p is None:return _failure("unknown_id",rev,i,target,"unknown object ID")
                 r=objs[p]
-                if r.fixed and name!="object_remove":return _failure("fixed_object",rev,i,target,"fixed object cannot be changed")
+                if r.fixed:return _failure("fixed_object",rev,i,target,"fixed object cannot be changed")
+                if r.protected:return _failure("protected_object",rev,i,target,"protected object cannot be changed")
                 if name=="object_remove":objs.pop(p)
                 elif name=="object_move":objs[p]=replace(r,position_cm=tuple(o["position_cm"]))
                 elif name=="object_rotate":objs[p]=replace(r,rotation_deg=tuple(o["rotation_deg"]))

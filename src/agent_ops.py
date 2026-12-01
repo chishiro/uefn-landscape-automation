@@ -20,7 +20,7 @@ def _phase35_request(payload: dict[str, Any]) -> dict[str, Any]:
 def phase35_audit(payload: dict[str, Any]) -> dict[str, Any]:
     from world_audit import audit_diff
     request = _phase35_request(payload)
-    return audit_diff(request["diff"], request.get("limits"), request.get("protected_regions"), request.get("owners"))
+    return audit_diff(request["diff"], request.get("limits"), request.get("protected_regions"), request.get("owners"), request.get("revision"), request.get("expected_revision"))
 
 
 def phase35_suitability(payload: dict[str, Any]) -> dict[str, Any]:

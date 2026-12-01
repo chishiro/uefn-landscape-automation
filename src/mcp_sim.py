@@ -92,6 +92,9 @@ def validate_sync(result: dict[str, Any]) -> list[str]:
 def apply_sync(result: dict[str, Any], dry_run: bool = True) -> list[dict[str, Any]]:
     if result.get("conflicts"):
         raise ValueError("cannot apply a sync containing conflicts")
+    for item in result.get('update', []):
+        if not tool_may_change(item.get('before', {})):
+            raise ValueError('cannot update manual or protected content')
     problems = validate_sync(result)
     if problems:
         raise ValueError("; ".join(problems))

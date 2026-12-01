@@ -23,3 +23,8 @@ def normalize_ownership(value) -> OwnershipTag:
 def tool_may_change(record) -> bool:
     try: return normalize_ownership(record) in (OwnershipTag.PCG_GENERATED, OwnershipTag.TOOL_MANAGED)
     except ValueError: return False
+
+def can_edit(record, *, action='update') -> bool:
+    if not isinstance(record, dict) or record.get('fixed') or record.get('protected'): return False
+    try: return normalize_ownership(record) in (OwnershipTag.PCG_GENERATED, OwnershipTag.TOOL_MANAGED)
+    except ValueError: return False
