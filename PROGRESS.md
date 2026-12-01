@@ -667,3 +667,13 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 
 - Reconciled README, PCG integration status, and progress history with the implemented offline Phase 34/35 capabilities and current stage evidence.
 
+## Offline real-machine preparation (2026-12-01)
+
+- Prepared a manual checklist for package import, landscape transform/orientation, water, grounding, collision, protection, PCG, infrastructure, and 3D preview. Every item is **not verified in UEFN**.
+- Added the offline MCP adapter contract and simulator coverage. There is no real MCP connection.
+- Added offline export static-check categories and focused tests; these checks do not verify editor behavior.
+- Added the measured-local performance procedure and standard-library environment record. No real-machine performance measurement was performed.
+- Added Python 3.11 wheel-check commands and command-reference coverage; formal wheel verification remains deferred.
+- Verification: targeted preparation tests passed (5); full suite passed (573), with 45 skipped and 0 failures/errors.
+- Deferred: human UEFN import/editor/runtime inspection, official MCP connection, real-machine performance run, 4096x4096 remeasurement, and formal wheel smoke execution.
+

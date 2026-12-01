@@ -23,8 +23,9 @@ class CapabilityReport:
 
 
 class SimulatedMcpClient:
-    def __init__(self, scripted_responses: dict[str, Any]):
+    def __init__(self, scripted_responses: dict[str, Any], entities: list[dict[str, Any]] | None = None):
         self._responses = dict(scripted_responses)
+        self._entities = list(entities or [])
         self._probed: set[str] = set()
 
     def probe(self, capability: str) -> CapabilityReport:
@@ -40,6 +41,15 @@ class SimulatedMcpClient:
         if capability not in self._probed:
             return CapabilityReport(capability, DetectionState.NOT_PROBED, "not probed")
         return self.probe(capability)
+
+    def list_entities(self) -> list[dict[str, Any]]:
+        return list(self._entities)
+
+    def apply_sync_operations(self, operations: dict[str, Any], *, dry_run: bool = True) -> list[dict[str, Any]]:
+        return apply_sync(operations, dry_run=dry_run)
+
+    def read_capability_report(self, capability: str) -> CapabilityReport:
+        return self.status(capability)
 
 
 def _owner(record: dict[str, Any]) -> Any:

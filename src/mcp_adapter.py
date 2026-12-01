@@ -1,0 +1,9 @@
+"""Offline MCP adapter contract; no real MCP connection is implemented."""
+from __future__ import annotations
+from typing import Any, Protocol
+from mcp_sim import CapabilityReport
+
+class McpAdapter(Protocol):
+    def list_entities(self) -> list[dict[str, Any]]: ...
+    def apply_sync_operations(self, operations: dict[str, Any], *, dry_run: bool = True) -> list[dict[str, Any]]: ...
+    def read_capability_report(self, capability: str) -> CapabilityReport: ...
