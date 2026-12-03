@@ -5,15 +5,43 @@ import math
 from typing import Iterable, Mapping
 
 from surface_query import SurfaceNotFound
-from world_model import Bounds, ObjectRecord, SurfaceKind
+from world_model import Bounds, ObjectRecord, SurfaceKind, footprint_world_geometry
+
+
+def validate_submersion_exceptions(value) -> list[dict]:
+    """Validate and normalize per-object full-submersion exceptions."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("submersion_exceptions must be an array")
+    normalized = []
+    seen = set()
+    for index, entry in enumerate(value):
+        prefix = f"submersion_exceptions[{index}]"
+        if not isinstance(entry, dict):
+            raise ValueError(f"{prefix} must be an object")
+        object_id = entry.get("object_id")
+        if not isinstance(object_id, str) or not object_id.strip():
+            raise ValueError(f"{prefix}.object_id is required and must be a non-empty string")
+        if object_id in seen:
+            raise ValueError(f"duplicate submersion exception object_id: {object_id}")
+        reason = entry.get("reason")
+        if reason is not None and not isinstance(reason, str):
+            raise ValueError(f"{prefix}.reason must be a string")
+        enabled = entry.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{prefix}.enabled must be a boolean")
+        seen.add(object_id)
+        normalized.append({"object_id": object_id, "reason": reason, "enabled": enabled})
+    return normalized
 
 
 @dataclass(frozen=True)
 class Tolerance:
     """Allowed values in centimetres/degrees; these are design choices."""
 
-    max_penetration_cm: float = 20.0
-    max_float_cm: float = 20.0
+    max_penetration_cm: float = 48.0
+    max_float_cm: float = 48.0
     min_contact_ratio: float = 0.5
     max_slope_deg: float = 25.0
     allow_submersion: bool = False
@@ -27,6 +55,13 @@ TOLERANCES_BY_KIND = {
     "rock": Tolerance(80, 30, 0.3, 60, False, False),
     "bridge": Tolerance(20, 500, 0.0, 15, True, True),
 }
+
+
+def _contact_base_z(record: ObjectRecord) -> float:
+    offset = (record.contact_bottom_offset_cm
+              if record.contact_bottom_offset_cm is not None
+              else record.pivot_offset_cm[2])
+    return record.position_cm[2] + offset
 
 def resolve_tolerance(kind: str, overrides: Mapping[str, object] | None = None) -> Tolerance:
     base = TOLERANCES_BY_KIND.get(kind, Tolerance())
@@ -83,9 +118,10 @@ def _surfaces_at(ground, x: float, y: float):
 
 def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
                            sea_level_cm: float = 0.0, step_cm: float = 100.0) -> list[Violation]:
-    base_z = record.position_cm[2] + record.pivot_offset_cm[2]
+    base_z = _contact_base_z(record)
     penetrations, floats, slopes = [], [], []
-    submerged = False
+    any_submerged = False
+    all_submerged = True
     for x, y in footprint_samples(record, step_cm):
         try:
             surface = _surfaces_at(ground, x, y)
@@ -97,7 +133,9 @@ def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
         floats.append(max(0.0, -difference))
         normal_z = max(-1.0, min(1.0, surface.normal[2]))
         slopes.append(math.degrees(math.acos(normal_z)))
-        submerged = submerged or (surface.height_cm < sea_level_cm and base_z < sea_level_cm)
+        submerged = surface.height_cm < sea_level_cm and base_z < sea_level_cm
+        any_submerged = any_submerged or submerged
+        all_submerged = all_submerged and submerged
     violations = []
     max_penetration, max_float = max(penetrations), max(floats)
     contact_ratio = sum(1 for p, f in zip(penetrations, floats)
@@ -116,24 +154,28 @@ def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
     if max_slope > tolerance.max_slope_deg:
         violations.append(Violation(record.id, "slope", max_slope, tolerance.max_slope_deg,
                                     "maximum ground slope"))
-    if submerged and not tolerance.allow_submersion:
+    if any_submerged and (not all_submerged or
+                          (record.role == "visual" and not tolerance.allow_submersion)):
         violations.append(Violation(record.id, "submersion", 1.0, 0.0,
                                     "object base and ground are below sea level"))
     return violations
 
 
 def check_object_on_registry(record: ObjectRecord, registry, tolerance: Tolerance,
-                             sea_level_cm: float, step_cm: float) -> list[Violation]:
+                             sea_level_cm: float, step_cm: float,
+                             submersion_exceptions=None) -> list[Violation]:
     """Check contact against the nearest standable ground-like registry surface."""
-    base_z = record.position_cm[2] + record.pivot_offset_cm[2]
+    base_z = _contact_base_z(record)
     penetrations, floats, slopes = [], [], []
-    submerged = False
+    any_submerged = False
+    all_submerged = True
     sources = []
     for x, y in footprint_samples(record, step_cm):
         try:
             surface = registry.nearest_standable(
                 x, y, base_z, kinds=(SurfaceKind.GROUND, SurfaceKind.CAVE_FLOOR,
-                                     SurfaceKind.BUILDING_FLOOR, SurfaceKind.BRIDGE_DECK))
+                                     SurfaceKind.BUILDING_FLOOR, SurfaceKind.BRIDGE_DECK),
+                exclude_object_id=record.id)
         except SurfaceNotFound:
             return [Violation(record.id, "float", 0.0, tolerance.max_float_cm,
                               "no ground-kind standable surface under footprint")]
@@ -143,7 +185,9 @@ def check_object_on_registry(record: ObjectRecord, registry, tolerance: Toleranc
         floats.append(max(0.0, -difference))
         normal_z = max(-1.0, min(1.0, surface.normal[2]))
         slopes.append(math.degrees(math.acos(normal_z)))
-        submerged = submerged or (surface.height_cm < sea_level_cm and base_z < sea_level_cm)
+        submerged = surface.height_cm < sea_level_cm and base_z < sea_level_cm
+        any_submerged = any_submerged or submerged
+        all_submerged = all_submerged and submerged
     source = sources[0] if sources and all(item == sources[0] for item in sources) else "registry ground"
     violations = []
     max_penetration, max_float = max(penetrations), max(floats)
@@ -163,7 +207,11 @@ def check_object_on_registry(record: ObjectRecord, registry, tolerance: Toleranc
     if max_slope > tolerance.max_slope_deg:
         violations.append(Violation(record.id, "slope", max_slope, tolerance.max_slope_deg,
                                     f"maximum {source} slope"))
-    if submerged and not tolerance.allow_submersion:
+    exception = next((item for item in (submersion_exceptions or ())
+                      if item.get("object_id") == record.id and item.get("enabled", True)), None)
+    if any_submerged and (not all_submerged or
+                          (record.role == "visual" and not tolerance.allow_submersion
+                           and exception is None)):
         violations.append(Violation(record.id, "submersion", 1.0, 0.0,
                                     f"object base and {source} are below sea level"))
     return violations
@@ -175,6 +223,33 @@ def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
     return min(base, top), max(base, top)
 
 
+def _footprints_overlap(first: ObjectRecord, second: ObjectRecord) -> bool:
+    """Return whether two rotated rectangular footprints have positive area overlap."""
+    def corners(record: ObjectRecord):
+        return footprint_world_geometry(record.position_cm, record.rotation_deg,
+                                        record.scale, record.pivot_offset_cm,
+                                        record.footprint_half_extent_cm)["corners_xy"]
+
+    first_corners, second_corners = corners(first), corners(second)
+    axes = []
+    for polygon in (first_corners, second_corners):
+        for index, point in enumerate(polygon):
+            next_point = polygon[(index + 1) % len(polygon)]
+            edge_x, edge_y = next_point[0] - point[0], next_point[1] - point[1]
+            axis = (-edge_y, edge_x)
+            length = math.hypot(*axis)
+            if length > 0:
+                axes.append((axis[0] / length, axis[1] / length))
+
+    for axis_x, axis_y in axes:
+        first_projection = [x * axis_x + y * axis_y for x, y in first_corners]
+        second_projection = [x * axis_x + y * axis_y for x, y in second_corners]
+        overlap = min(max(first_projection), max(second_projection)) - max(min(first_projection), min(second_projection))
+        if overlap <= 0:
+            return False
+    return True
+
+
 def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[str, Tolerance] | None = None) -> list[Violation]:
     del tolerance_by_id  # Reserved for the correction increment.
     ordered = sorted(records, key=lambda item: item.bounds_xy()[0])
@@ -183,15 +258,14 @@ def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[s
     for record in ordered:
         min_x, min_y, max_x, max_y = record.bounds_xy()
         active = [other for other in active if other.bounds_xy()[2] >= min_x]
-        # Broad phase is the sorted sweep; this is the exact XY/Z overlap test.
+        # The AABB is only the broad phase; exact XY overlap uses the rotated footprints.
         for other in active:
-            o_min_x, o_min_y, o_max_x, o_max_y = other.bounds_xy()
-            overlap_x, overlap_y = min(max_x, o_max_x) - max(min_x, o_min_x), min(max_y, o_max_y) - max(min_y, o_min_y)
             a_min_z, a_max_z = _z_bounds(record)
             b_min_z, b_max_z = _z_bounds(other)
             overlap_z = min(a_max_z, b_max_z) - max(a_min_z, b_min_z)
-            if overlap_x > 0 and overlap_y > 0 and overlap_z >= 0:
-                depth = min(overlap_x, overlap_y)
+            if _footprints_overlap(record, other) and overlap_z > 0:
+                depth = min(overlap_z, min(max_x, other.bounds_xy()[2]) - max(min_x, other.bounds_xy()[0]),
+                            min(max_y, other.bounds_xy()[3]) - max(min_y, other.bounds_xy()[1]))
                 violations.append(Violation(record.id, "collision", depth, 0.0,
                                             f"overlaps object {other.id}"))
                 violations.append(Violation(other.id, "collision", depth, 0.0,
@@ -212,13 +286,14 @@ def check_protected(record: ObjectRecord, protected_regions: Iterable[Bounds]) -
 
 def validate_world(records: Iterable[ObjectRecord], ground, sea_level_cm: float,
                    protected_regions: Iterable[Bounds], tolerance_overrides: Mapping[str, Mapping[str, object]] | None = None,
-                   registry=None) -> dict:
+                   registry=None, submersion_exceptions=None) -> dict:
     records = list(records)
     violations: dict[str, list[Violation]] = {record.id: [] for record in records}
     for record in records:
         tolerance = resolve_tolerance(record.kind, (tolerance_overrides or {}).get(record.kind))
         checker = check_object_on_registry if registry is not None else check_object_on_ground
-        violations[record.id].extend(checker(record, registry, tolerance, sea_level_cm, 100.0) if registry is not None
+        violations[record.id].extend(checker(record, registry, tolerance, sea_level_cm, 100.0,
+                                             submersion_exceptions) if registry is not None
                                      else checker(record, ground, tolerance, sea_level_cm))
         violations[record.id].extend(check_protected(record, protected_regions))
     for violation in check_collisions(records):

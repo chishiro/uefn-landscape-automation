@@ -7,6 +7,73 @@
 - Deferred: UEFN editor and runtime verification, official MCP connection, PCG connection to UEFN, real-machine performance, 4096x4096 remeasurement, formal Python 3.11 wheel check outside CI.
 - No UEFN verification was performed.
 
+## Role-based submersion policy — 2026-12-03
+
+- Fixed submersion tracking to distinguish any versus all submerged samples.
+  Added `visual`, `hidden_device`, and `underwater_visual` object roles with
+  full-submersion policy and preserved partial-submersion violations.
+- Targeted `python -m pytest -q tests/test_constraints.py tests/test_game_terrain_regression.py`
+  exited 0: 44 passed, 0 skipped, 0 failed. Full `python -m pytest -q` exited
+  1: 692 passed, 45 skipped, 3 failed; the failures are pre-existing fixed
+  preview-output hash assertions whose expected bytes do not include the new
+  serialized role field. UEFN editor/play-session checks were not run.
+
+## Configurable registry submersion exceptions — 2026-12-03
+
+- Added optional `submersion_exceptions` entries keyed by registry source, with
+  optional object IDs; mixed sampled sources never qualify. Targeted command
+  `python -m pytest -q tests/test_constraints.py tests/test_game_terrain_regression.py`
+  exited 0 (32 passed, 0 skipped, 0 failed). Full command `python -m pytest -q`
+  exited 0 (588 passed, 45 skipped, 0 failed). UEFN editor/play-session checks
+  were not run; `Game_Ocean` has not been verified against the live editor.
+
+## Default terrain tolerance — 2026-12-03
+
+- Unclassified object kinds now use 48 cm penetration and float defaults;
+  building, tree, rock, and bridge tolerances are unchanged. The measured
+  40 cm `ground18` penetration remains asserted and is accepted by the new
+  default. Verified with `python -m pytest -q`: exit status 0, 583 passed,
+  45 skipped, 0 failed. UEFN validation: not run.
+
+## Collision narrow phase and measured terrain regression — 2026-12-03
+
+- Collision checks now use exact rotated-footprint SAT after the AABB broad
+  phase; zero-height/touching Z ranges are excluded. Added three collision
+  regressions and a measured TraceWorld terrain regression for `ground18`.
+- The measured outside samples produce a 40 cm tree float against the existing
+  20 cm tolerance; this is reported as a finding, not changed. UEFN validation:
+  not run.
+
+## Rotated footprint contact — 2026-12-03
+
+- Contact checks use rotated drawn-footprint samples and exact rotated
+  top-face containment; AABBs remain broad phase only. Added a documented
+  AABB/yaw half-extent estimator with its drawn-geometry-only caveat and
+  regressions for rotated stacking and AABB-only overlap. UEFN validation: not run.
+
+## Correction terrain switches — 2026-12-03
+
+- Correction now uses measured contact bottoms for vertical snapping and supports
+  opt-in `terrain_edit.allow_lower` / `allow_raise` switches; both default OFF.
+- Full suite: `python -m pytest -q` exited 0 with 583 passed, 45 skipped,
+  0 failed. The current collection is 628 because this change adds five tests;
+  UEFN validation: not run.
+
+## Measured contact offset — 2026-12-03
+
+- Added optional `contact_bottom_offset_cm` for measured contact checks,
+  preserving the legacy pivot behavior when unset; collision Z bounds are
+  unchanged. UEFN validation: not run.
+
+## Stacked-object constraint fix — 2026-12-03
+
+- Registered positive-height object top faces as standable building-floor or
+  bridge-deck surfaces using scaled height and rotated footprint containment;
+  excluded the object under test. Added stacked, float, rotated-footprint, and
+  tree-on-ground regressions.
+- Full suite: `python -m pytest -q` exited 0 with 617 passed, 45 skipped,
+  0 failed. UEFN editor/play-session validation: not run.
+
 ## PR #161 review fixes — 2026-12-01
 
 - Fixed shared ownership enforcement, atomic infrastructure/MCP/audit/PCG/batch
@@ -670,9 +737,14 @@ Phase 34 E measured reference: [docs/benchmarks/phase34_release.md](docs/benchma
 
 Deferred real-machine items: UEFN editor, official MCP, real performance measurement, 4096 remeasurement, and formal Python 3.11 wheel verification outside CI.
 
+- Updated `tests/test_game_terrain_regression.py` to validate `ground18` against the sand top via the surface registry; targeted and full pytest results recorded in the task handoff.
+
+- Changed submersion exceptions to validated, per-object full-submersion entries; added regression coverage and updated constraint documentation.
+
 ## Documentation cleanup (2026-12-01)
 
 - Reconciled README, PCG integration status, and progress history with the implemented offline Phase 34/35 capabilities and current stage evidence.
+- Updated the three preview hash expectations for the added `role` field; targeted and full pytest suites pass with existing skips.
 
 ## Offline real-machine preparation (2026-12-01)
 

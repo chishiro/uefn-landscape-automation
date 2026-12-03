@@ -32,4 +32,4 @@ def test_default_preview_output_hash_is_unchanged(tmp_path):
     output = tmp_path / "preview.html"
     build_world(_config(), build)
     build_preview_html(build, output, 16, diff_overlay=None)
-    assert hashlib.sha256(output.read_bytes()).hexdigest() == "2c4b0b276e4154702bb8c065bf095b21417270ee8ddc79954e9e8d0acbab23e7"
+    assert hashlib.sha256(output.read_bytes()).hexdigest() == "1a30447526a7b44e81de1d0ccdef0cdbd9a71e7201e9f181f652773b6f4cf961"
