@@ -43,8 +43,10 @@ def build_preview_html(build_dir, output_path, max_grid=256, overwrite=False, di
     transform = sidecar.get("config", {}).get("transform", {})
     spacing = [float(transform.get("unit_cm", 100.0)), float(transform.get("unit_cm", 100.0))]
     object_keys = ("id", "kind", "position_cm", "rotation_deg", "scale", "pivot_offset_cm",
-                   "footprint_half_extent_cm", "fixed", "depends_on", "protected", "height_cm")
-    objects = [{key: item.get(key) for key in object_keys} for item in objects_data.get("objects", [])]
+                   "footprint_half_extent_cm", "fixed", "depends_on", "protected", "height_cm",
+                   "contact_bottom_offset_cm", "role")
+    objects = [{key: item[key] for key in object_keys if key in item}
+               for item in objects_data.get("objects", [])]
     payload = {"heights_cm": heights, "original_dimensions": [len(samples[0]), len(samples)],
                "decimation_mapping": {"rows": rows, "columns": columns},
                "grid_spacing_cm": spacing, "objects": objects,

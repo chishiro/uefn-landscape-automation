@@ -72,4 +72,4 @@ def test_preview_diff_and_default_hash(tmp_path):
     default = tmp_path / "default.html"
     result = _run("preview-3d", "--build-dir", build, "--output", default, "--max-grid", 16)
     assert result.returncode == 0
-    assert hashlib.sha256(default.read_bytes()).hexdigest() == "2c4b0b276e4154702bb8c065bf095b21417270ee8ddc79954e9e8d0acbab23e7"
+    assert hashlib.sha256(default.read_bytes()).hexdigest() == "1a30447526a7b44e81de1d0ccdef0cdbd9a71e7201e9f181f652773b6f4cf961"

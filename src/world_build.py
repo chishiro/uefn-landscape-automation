@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from constraints import resolve_tolerance, validate_world
+from constraints import resolve_tolerance, validate_submersion_exceptions, validate_world
 from correction import correct_world
 from heightmap_png import write_grayscale8, write_heightmap, write_rgb
 from hydrology import fill_depressions, flow_direction, flow_accumulation, extract_rivers, lake_mask, carve_rivers, water_surfaces
@@ -143,7 +143,7 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
     protected = tuple(_bounds(item) for item in config.get("protected_regions", []))
     bounds = tuple(config.get("bounds_xy", [frame.origin_xy_cm[0], frame.origin_xy_cm[1], frame.origin_xy_cm[0] + (config["width"] - 1) * frame.unit_cm, frame.origin_xy_cm[1] + (config["height"] - 1) * frame.unit_cm]))
     objects, placement = place_objects(ground, config.get("placements", []), config["seed"], bounds, sea_level_cm, protected, frame=frame, registry=registry)
-    registry.sources.append(ObjectSurfaceSource(objects, surface_kind=SurfaceKind.BUILDING_FLOOR))
+    registry.sources.append(ObjectSurfaceSource(objects, surface_kind=None))
     settlements_report = None
     if "settlements" in config:
         settlement_items = []
@@ -163,12 +163,19 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
                               "requested": sum(item["requested"] for item in settlement_items),
                               "placed": sum(item["placed"] for item in settlement_items)}
     tolerance_overrides = config.get("tolerance_overrides", {})
-    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
+    submersion_exceptions = validate_submersion_exceptions(config.get("submersion_exceptions", []))
+    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides,
+                            registry=registry, submersion_exceptions=submersion_exceptions)
     corrected = correct_world(objects, samples, transform, frame, sea_level_cm,
                               {record.id: resolve_tolerance(record.kind, tolerance_overrides.get(record.kind)) for record in objects},
-                              protected, bool(config.get("allow_flatten", False)), registry=registry)
+                              protected, bool(config.get("allow_flatten", False)), registry=registry,
+                              allow_lower=(bool(config["terrain_edit"].get("allow_lower", False))
+                                           if "terrain_edit" in config else None),
+                              allow_raise=(bool(config["terrain_edit"].get("allow_raise", False))
+                                           if "terrain_edit" in config else False))
     final_objects = corrected.get("records", objects)
-    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
+    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides,
+                           registry=registry, submersion_exceptions=submersion_exceptions)
     world = WorldRecord(frame, final_objects)
     write_heightmap(output / "heightmap.png", samples)
     if isinstance(stats, dict):

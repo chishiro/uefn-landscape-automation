@@ -67,5 +67,5 @@ def test_default_preview_hash_uses_existing_invariance_fixture(tmp_path):
                              '--output', str(output), '--max-grid', '16'], cwd=ROOT,
                             capture_output=True, text=True)
     assert result.returncode == 0
-    expected = '2c4b0b276e4154702bb8c065bf095b21417270ee8ddc79954e9e8d0acbab23e7'
+    expected = '1a30447526a7b44e81de1d0ccdef0cdbd9a71e7201e9f181f652773b6f4cf961'
     assert hashlib.sha256(output.read_bytes()).hexdigest() == expected

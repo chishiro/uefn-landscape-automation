@@ -104,6 +104,32 @@ def footprint_world_geometry(position_cm, rotation_deg, scale, pivot_offset_cm,
             "corners_xy": corners, "aabb_xy": (min(xs), min(ys), max(xs), max(ys))}
 
 
+def estimate_footprint_half_extent_from_aabb(aabb_half_x_cm: float,
+                                             aabb_half_y_cm: float,
+                                             yaw_deg: float,
+                                             determinant_epsilon: float = 1e-9) -> tuple[float, float]:
+    """Estimate drawn local half extents from an actor AABB and yaw.
+
+    This is valid only when the supplied AABB comes from the drawn footprint
+    geometry alone.  It must not be used to recover a footprint from an AABB
+    that also includes collision, attachments, or other actor bounds.
+    """
+    aabb_half_x_cm, aabb_half_y_cm = float(aabb_half_x_cm), float(aabb_half_y_cm)
+    if not all(math.isfinite(value) and value >= 0
+               for value in (aabb_half_x_cm, aabb_half_y_cm)):
+        raise ValueError("AABB half extents must be finite and non-negative")
+    angle = math.radians(float(yaw_deg))
+    c, s = abs(math.cos(angle)), abs(math.sin(angle))
+    determinant = c * c - s * s
+    if abs(determinant) < determinant_epsilon:
+        raise ValueError("yaw is degenerate for AABB footprint recovery")
+    a = (c * aabb_half_x_cm - s * aabb_half_y_cm) / determinant
+    b = (-s * aabb_half_x_cm + c * aabb_half_y_cm) / determinant
+    if a < -determinant_epsilon or b < -determinant_epsilon:
+        raise ValueError("AABB half extents are inconsistent with yaw")
+    return max(0.0, a), max(0.0, b)
+
+
 @dataclass(frozen=True)
 class ObjectRecord:
     id: str
@@ -117,6 +143,8 @@ class ObjectRecord:
     depends_on: tuple[str, ...] = ()
     protected: bool = False
     height_cm: float = 0.0
+    contact_bottom_offset_cm: float | None = None
+    role: str = "visual"
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not self.id or not _ID_RE.fullmatch(self.id):
@@ -145,6 +173,13 @@ class ObjectRecord:
         if not math.isfinite(float(self.height_cm)) or float(self.height_cm) < 0:
             raise ValueError("height_cm must be finite and non-negative")
         object.__setattr__(self, "height_cm", float(self.height_cm))
+        if self.contact_bottom_offset_cm is not None:
+            offset = float(self.contact_bottom_offset_cm)
+            if not math.isfinite(offset):
+                raise ValueError("contact_bottom_offset_cm must be finite")
+            object.__setattr__(self, "contact_bottom_offset_cm", offset)
+        if self.role not in {"visual", "hidden_device", "underwater_visual"}:
+            raise ValueError("role must be visual, hidden_device, or underwater_visual")
         dependencies = tuple(self.depends_on)
         if any(not isinstance(value, str) or not value or not _ID_RE.fullmatch(value) for value in dependencies):
             raise ValueError("depends_on must contain valid object IDs")
@@ -193,6 +228,9 @@ class WorldRecord:
                 "footprint_half_extent_cm": list(record.footprint_half_extent_cm),
                 "fixed": record.fixed, "depends_on": list(record.depends_on), "protected": record.protected,
                 "height_cm": record.height_cm,
+                "role": record.role,
+                **({"contact_bottom_offset_cm": record.contact_bottom_offset_cm}
+                   if record.contact_bottom_offset_cm is not None else {}),
             } for record in self.objects],
         }
 
