@@ -102,8 +102,12 @@ class SurfaceRegistry:
         surfaces.sort(key=lambda s: s.height_cm, reverse=direction == "down")
         return surfaces[:limit] if limit is not None else surfaces
 
-    def nearest_standable(self, x_cm, y_cm, reference_height_cm, kinds=None):
+    def nearest_standable(self, x_cm, y_cm, reference_height_cm, kinds=None, terrain_min_z_cm=None):
         surfaces = self.query(x_cm, y_cm, kinds=kinds, standable_only=True)
+        if terrain_min_z_cm is not None:
+            surfaces = [surface for surface in surfaces if surface.height_cm >= terrain_min_z_cm
+                        or surface.kind not in (SurfaceKind.GROUND, SurfaceKind.CAVE_FLOOR,
+                                                SurfaceKind.BUILDING_FLOOR, SurfaceKind.BRIDGE_DECK)]
         if not surfaces:
             raise SurfaceNotFound("No matching standable surface at the requested position")
         return min(surfaces, key=lambda s: abs(s.height_cm - reference_height_cm))

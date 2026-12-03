@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-from constraints import resolve_tolerance, validate_world
+from constraints import resolve_tolerance, validate_terrain_min_z_cm, validate_world
 from correction import correct_world
 from heightmap_png import write_grayscale8, write_heightmap, write_rgb
 from hydrology import fill_depressions, flow_direction, flow_accumulation, extract_rivers, lake_mask, carve_rivers, water_surfaces
@@ -55,6 +55,7 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
             raise ValueError(f"world config missing {key}")
     if not isinstance(config["placements"], list) if "placements" in config else False:
         raise ValueError("placements must be an array")
+    terrain_min_z_cm = validate_terrain_min_z_cm(config.get("terrain_min_z_cm"))
     transform = config["transform"]
     if not isinstance(transform, dict):
         raise ValueError("transform must be an object")
@@ -163,12 +164,14 @@ def build_world(config: dict, output_dir: str | Path, *, stats=None, backend="py
                               "requested": sum(item["requested"] for item in settlement_items),
                               "placed": sum(item["placed"] for item in settlement_items)}
     tolerance_overrides = config.get("tolerance_overrides", {})
-    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
+    before = validate_world(objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry,
+                            terrain_min_z_cm=terrain_min_z_cm)
     corrected = correct_world(objects, samples, transform, frame, sea_level_cm,
                               {record.id: resolve_tolerance(record.kind, tolerance_overrides.get(record.kind)) for record in objects},
                               protected, bool(config.get("allow_flatten", False)), registry=registry)
     final_objects = corrected.get("records", objects)
-    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry)
+    after = validate_world(final_objects, ground, sea_level_cm, protected, tolerance_overrides, registry=registry,
+                           terrain_min_z_cm=terrain_min_z_cm)
     world = WorldRecord(frame, final_objects)
     write_heightmap(output / "heightmap.png", samples)
     if isinstance(stats, dict):

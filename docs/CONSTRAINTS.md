@@ -44,3 +44,8 @@ allowed; tree, rock, and other footprints never raise samples. Slope,
 submersion, protected-region, and other remaining violations are unresolved and
 remain failures. UEFN output and editor behavior have not been verified;
 generated data remains for human inspection before any manual import.
+
+The optional per-world `terrain_min_z_cm` key must be a finite number and is
+island-specific. When set, geometry below this value is treated as hidden and
+is not terrain: standable ground-like surfaces below it are ignored by registry
+checks and never count as terrain support. When omitted, existing behavior is unchanged.
