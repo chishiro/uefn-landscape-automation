@@ -1,8 +1,11 @@
 import pytest
 
 from constraints import (Tolerance, check_collisions, check_object_on_ground,
-                         check_object_on_registry, check_protected, validate_submersion_exceptions,
-                         validate_world)
+                         check_object_on_registry, check_protected, validate_terrain_min_z_cm,
+                         validate_submersion_exceptions, validate_world)
+from surface_registry import RegisteredSurface, SurfaceRegistry
+from surface_query import HeightmapGround
+from world_model import Bounds, Frame, ObjectRecord, SurfaceKind
 from surface_registry import (HeightmapGroundSource, RegisteredSurface, SurfaceRegistry,
                                build_surface_registry)
 from surface_query import HeightmapGround, Surface
@@ -254,6 +257,33 @@ def test_registry_check_does_not_use_building_roof_as_ground():
     assert check_object_on_registry(obj("below-roof", z=0), registry, Tolerance(), 0, 100) == []
 
 
+def _single_surface_registry(kind, height):
+    source = type("Source", (), {"name": "test", "surfaces_at":
+        lambda self, x, y: [RegisteredSurface(kind, height, (0, 0, 1), None, True, "test")]})()
+    return SurfaceRegistry([source])
+
+
+def test_terrain_min_z_unset_keeps_existing_registry_result():
+    registry = _single_surface_registry(SurfaceKind.GROUND, -100)
+    assert check_object_on_registry(obj("grounded", z=-100), registry, Tolerance(), -1000, 100) == []
+
+
+def test_ground_surface_below_terrain_min_z_is_ignored():
+    registry = _single_surface_registry(SurfaceKind.GROUND, -100)
+    assert any(v.kind == "float" for v in check_object_on_registry(
+        obj("grounded", z=-100), registry, Tolerance(), -1000, 100, terrain_min_z_cm=0))
+
+
+def test_ground_surface_at_or_above_terrain_min_z_is_used():
+    registry = _single_surface_registry(SurfaceKind.GROUND, 0)
+    assert check_object_on_registry(obj("grounded", z=0), registry, Tolerance(), 0, 100,
+                                    terrain_min_z_cm=0) == []
+
+
+@pytest.mark.parametrize("value", ["0", float("nan"), float("inf"), float("-inf"), True])
+def test_invalid_terrain_min_z_raises_value_error(value):
+    with pytest.raises(ValueError, match="terrain_min_z_cm.*finite number"):
+        validate_terrain_min_z_cm(value)
 def test_stacked_box_uses_other_object_top_face():
     base = obj("base", z=0, height_cm=100)
     top = obj("top", z=100, height_cm=50)

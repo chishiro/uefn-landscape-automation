@@ -56,7 +56,13 @@ TOLERANCES_BY_KIND = {
     "bridge": Tolerance(20, 500, 0.0, 15, True, True),
 }
 
-
+def validate_terrain_min_z_cm(value):
+    """Validate an optional per-world minimum terrain height in centimetres."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError("terrain_min_z_cm must be a finite number")
+    return float(value)
 def _contact_base_z(record: ObjectRecord) -> float:
     offset = (record.contact_bottom_offset_cm
               if record.contact_bottom_offset_cm is not None
@@ -162,10 +168,13 @@ def check_object_on_ground(record: ObjectRecord, ground, tolerance: Tolerance,
 
 
 def check_object_on_registry(record: ObjectRecord, registry, tolerance: Tolerance,
-                             sea_level_cm: float, step_cm: float,
+                             sea_level_cm: float, step_cm: float, terrain_min_z_cm=None,
                              submersion_exceptions=None) -> list[Violation]:
     """Check contact against the nearest standable ground-like registry surface."""
+    if submersion_exceptions is None and isinstance(terrain_min_z_cm, list):
+        submersion_exceptions, terrain_min_z_cm = terrain_min_z_cm, None
     base_z = _contact_base_z(record)
+    terrain_min_z_cm = validate_terrain_min_z_cm(terrain_min_z_cm)
     penetrations, floats, slopes = [], [], []
     any_submerged = False
     all_submerged = True
@@ -175,7 +184,7 @@ def check_object_on_registry(record: ObjectRecord, registry, tolerance: Toleranc
             surface = registry.nearest_standable(
                 x, y, base_z, kinds=(SurfaceKind.GROUND, SurfaceKind.CAVE_FLOOR,
                                      SurfaceKind.BUILDING_FLOOR, SurfaceKind.BRIDGE_DECK),
-                exclude_object_id=record.id)
+                terrain_min_z_cm=terrain_min_z_cm, exclude_object_id=record.id)
         except SurfaceNotFound:
             return [Violation(record.id, "float", 0.0, tolerance.max_float_cm,
                               "no ground-kind standable surface under footprint")]
@@ -286,14 +295,15 @@ def check_protected(record: ObjectRecord, protected_regions: Iterable[Bounds]) -
 
 def validate_world(records: Iterable[ObjectRecord], ground, sea_level_cm: float,
                    protected_regions: Iterable[Bounds], tolerance_overrides: Mapping[str, Mapping[str, object]] | None = None,
-                   registry=None, submersion_exceptions=None) -> dict:
+                   registry=None, terrain_min_z_cm=None, submersion_exceptions=None) -> dict:
     records = list(records)
+    terrain_min_z_cm = validate_terrain_min_z_cm(terrain_min_z_cm)
     violations: dict[str, list[Violation]] = {record.id: [] for record in records}
     for record in records:
         tolerance = resolve_tolerance(record.kind, (tolerance_overrides or {}).get(record.kind))
         checker = check_object_on_registry if registry is not None else check_object_on_ground
         violations[record.id].extend(checker(record, registry, tolerance, sea_level_cm, 100.0,
-                                             submersion_exceptions) if registry is not None
+                                             terrain_min_z_cm, submersion_exceptions) if registry is not None
                                      else checker(record, ground, tolerance, sea_level_cm))
         violations[record.id].extend(check_protected(record, protected_regions))
     for violation in check_collisions(records):
