@@ -52,3 +52,66 @@ def test_correct_world_passes_clean_and_lists_fixed_failure():
     assert clean["passed"] is True
     bad = correct_world([obj("fixed", z=-50, fixed=True)], [[32768] * 5 for _ in range(5)], TRANSFORM, Frame((0, 0)), 0, {}, [])
     assert bad["passed"] is False and bad["unresolved"] == ["fixed"]
+
+
+def _sand_top(height=-76):
+    from surface_query import Surface
+    from world_model import SurfaceKind
+    return type("Sand", (), {"query_at": lambda self, x, y:
+        [Surface(SurfaceKind.GROUND, height, (0, 0, 1), None, True)]})()
+
+
+def test_snap_uses_contact_bottom_offset():
+    record = obj(z=-112, contact_bottom_offset_cm=36)
+    result = snap_to_ground(record, _sand_top(), Tolerance())
+    assert result.action == "none"
+    assert result.record.position_cm[2] == -112
+
+
+def test_snap_without_contact_offset_keeps_pivot_behavior():
+    record = obj(z=-112)
+    result = snap_to_ground(record, _sand_top(), Tolerance())
+    assert result.action == "moved"
+    assert result.record.position_cm[2] == -76
+
+
+def _mixed_terrain():
+    return HeightmapGround([[32768, 32768 - 100, 32768],
+                            [32768, 32768 - 100, 32768],
+                            [32768, 32768 - 100, 32768]], TRANSFORM, Frame((0, 0)))
+
+
+def _terrain_object():
+    return ObjectRecord("terrain", "building", (100, 100, -50), (0, 0, 0), (1, 1, 1),
+                        footprint_half_extent_cm=(100, 100))
+
+
+def test_terrain_raise_defaults_off_and_preserves_samples():
+    terrain = _mixed_terrain()
+    before = [row[:] for row in terrain.samples]
+    result = correct_object(_terrain_object(), terrain, Tolerance(max_slope_deg=1), 0, [],
+                            True, allow_lower=False)
+    assert result.action == "unresolved"
+    assert "terrain raising not allowed" in result.detail
+    assert terrain.samples == before
+
+
+def test_terrain_raise_switch_changes_only_raise_direction():
+    terrain = _mixed_terrain()
+    result = correct_object(_terrain_object(), terrain, Tolerance(max_slope_deg=1), 0, [],
+                            True, allow_lower=False, allow_raise=True)
+    assert result.action == "unresolved"
+    assert any(terrain.samples[row][column] > before
+               for row in range(3) for column, before in [(1, 32718)])
+    assert all(terrain.samples[row][column] == 32768
+               for row in range(3) for column in (0, 2))
+
+
+def test_terrain_raise_is_not_enabled_by_allow_lower():
+    terrain = _mixed_terrain()
+    before = [row[:] for row in terrain.samples]
+    result = correct_object(_terrain_object(), terrain, Tolerance(max_slope_deg=1), 0, [],
+                            True, allow_lower=True)
+    assert result.action == "unresolved"
+    assert "terrain raising not allowed" in result.detail
+    assert terrain.samples == before
