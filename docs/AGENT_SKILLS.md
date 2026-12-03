@@ -13,12 +13,12 @@ A build directory is the directory containing `heightmap.png` and
 The CLI query interface reads the build locally and prints one JSON result:
 
 ```shell
-python -m landscape_tool query --build-dir BUILD --op get_height --x-cm X --y-cm Y
-python -m landscape_tool query --build-dir BUILD --op get_slope --x-cm X --y-cm Y
-python -m landscape_tool query --build-dir BUILD --op get_normal --x-cm X --y-cm Y
-python -m landscape_tool query --build-dir BUILD --op find_nearest_object --x-cm X --y-cm Y
-python -m landscape_tool query --build-dir BUILD --op get_objects_in_bounds --bounds MINX,MINY,MAXX,MAXY --limit 100
-python -m landscape_tool query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY
+python src/landscape_tool.py query --build-dir BUILD --op get_height --x-cm X --y-cm Y
+python src/landscape_tool.py query --build-dir BUILD --op get_slope --x-cm X --y-cm Y
+python src/landscape_tool.py query --build-dir BUILD --op get_normal --x-cm X --y-cm Y
+python src/landscape_tool.py query --build-dir BUILD --op find_nearest_object --x-cm X --y-cm Y
+python src/landscape_tool.py query --build-dir BUILD --op get_objects_in_bounds --bounds MINX,MINY,MAXX,MAXY --limit 100
+python src/landscape_tool.py query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY
 ```
 
 The Python API in `src/agent_api.py` additionally exposes `load_world`,
@@ -34,7 +34,7 @@ Add `--compact` to a `query` command when the same information should be
 serialized without JSON whitespace:
 
 ```shell
-python -m landscape_tool query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY --compact
+python src/landscape_tool.py query --build-dir BUILD --op get_region_summary --bounds MINX,MINY,MAXX,MAXY --compact
 ```
 
 Compact mode does not change the data. `get_objects_in_bounds` applies its
@@ -47,7 +47,7 @@ human-readable summary. Treat a nonzero command status or a report with
 `passed: false` as a failure. A world-edit document can be checked offline:
 
 ```shell
-python -m landscape_tool validate-world-edit --edited EDITED_JSON --build-dir BUILD
+python src/landscape_tool.py validate-world-edit --edited EDITED_JSON --build-dir BUILD
 ```
 
 The validation result reports `passed`, object counts, and (when a build is

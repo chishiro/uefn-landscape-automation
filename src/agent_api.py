@@ -4,7 +4,7 @@ import math
 from collections import OrderedDict
 from pathlib import Path
 from heightmap_png import read_heightmap
-from world_model import Bounds, Frame, WorldRecord
+from world_model import Bounds, WorldRecord
 from surface_query import HeightmapGround
 from constraints import check_collisions, check_object_on_ground, TOLERANCES_BY_KIND, validate_world
 from coords import sample_to_cm

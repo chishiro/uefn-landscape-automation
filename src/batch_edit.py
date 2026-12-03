@@ -15,7 +15,7 @@ from constraints import TOLERANCES_BY_KIND
 from constraints import validate_world
 from features import Feature,FeatureSet
 from world_model import Bounds,ObjectRecord,WorldRecord
-from feature_regen import regenerate_full, regenerate_local, _edit_bounds
+from feature_regen import regenerate_local, _edit_bounds
 
 _PENDING_RECOVERY = set()
 _DERIVED_CANDIDATES = ("water_mask.png", "biomes.png", "caves.json", "caves.obj",
@@ -283,9 +283,12 @@ def execute_batch(build_dir,request,dry_run=False):
         h["entries"]=h["entries"][:h["cursor"]]+[entry];h["cursor"]=len(h["entries"]);changed["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,changed);r=_result(nrev,request,ao,af);r["repaired_objects"]=sorted(set(repaired));r["repositioned_objects"]=sorted(set(repaired));r["changed_cells"]=len(changed_cells);r["written_cells"]=len(changed_cells);r["visited_cells"]=visited_cells;r["terrain_effect"]="applied" if (feature_changed or af or terrain_seen) else "none";r["regenerated_cells"]=regenerated_cells;r["regeneration"]=regeneration;r["terrain_revision"]=nrev;r["elapsed_ms"]=round((time.perf_counter()-start)*1000,3);r["recovered"]=recovered;return r
     except OSError as e:return _failure("io_error",rev,message=str(e),rejected=False)
     except Exception as e:return _failure("constraint_violation",rev,message=str(e))
-def _action(build_dir,redo=False):
+def _action(build_dir,redo=False,expected_revision=None):
     root=Path(build_dir);recovered=_recover(root);h=_hist(root);c=h["cursor"]
+    current_revision = json.loads((root/"revision.json").read_text()).get("revision",0) if (root/"revision.json").exists() else 0
+    if expected_revision is not None and expected_revision != current_revision:
+        return _failure("revision_conflict", current_revision, message="expected revision does not match current revision")
     if (not redo and c==0) or (redo and c==len(h["entries"])):return {"status":"nothing_to_redo" if redo else "nothing_to_undo","revision":json.loads((root/"revision.json").read_text()).get("revision",0) if (root/"revision.json").exists() else 0,"recovered":recovered}
     e=h["entries"][c if redo else c-1];files={n:_history_bytes(v["after" if redo else "before"]) for n,v in e["files"].items()};h["cursor"]=c+1 if redo else c-1;files["history.json"]=(json.dumps(h,indent=2)+"\n").encode();_atomic(root,files);return {"status":"redone" if redo else "undone","revision":e["revision_after" if redo else "revision_before"],"recovered":recovered}
-def undo_batch(build_dir):return _action(build_dir)
-def redo_batch(build_dir):return _action(build_dir,True)
+def undo_batch(build_dir, expected_revision=None):return _action(build_dir, expected_revision=expected_revision)
+def redo_batch(build_dir, expected_revision=None):return _action(build_dir,True,expected_revision)

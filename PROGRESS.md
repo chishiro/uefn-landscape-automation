@@ -1,5 +1,12 @@
 # Progress log
 
+## Offline v0.1.0 development complete — 2026-12-01
+
+- Finished Phases 23 to 35, release safety review fixes, and the offline tools doctor, validate-config, and report commands.
+- Final full suite: 628 tests, 0 failures, 0 errors, 45 skipped.
+- Deferred: UEFN editor and runtime verification, official MCP connection, PCG connection to UEFN, real-machine performance, 4096x4096 remeasurement, formal Python 3.11 wheel check outside CI.
+- No UEFN verification was performed.
+
 ## Role-based submersion policy — 2026-12-03
 
 - Fixed submersion tracking to distinguish any versus all submerged samples.
@@ -739,3 +746,35 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Reconciled README, PCG integration status, and progress history with the implemented offline Phase 34/35 capabilities and current stage evidence.
 - Updated the three preview hash expectations for the added `role` field; targeted and full pytest suites pass with existing skips.
 
+## Offline real-machine preparation (2026-12-01)
+
+- Prepared a manual checklist for package import, landscape transform/orientation, water, grounding, collision, protection, PCG, infrastructure, and 3D preview. Every item is **not verified in UEFN**.
+- Added the offline MCP adapter contract and simulator coverage. There is no real MCP connection.
+- Added offline export static-check categories and focused tests; these checks do not verify editor behavior.
+- Added the measured-local performance procedure and standard-library environment record. No real-machine performance measurement was performed.
+- Added Python 3.11 wheel-check commands and command-reference coverage; formal wheel verification remains deferred.
+- Verification: targeted preparation tests passed (5); full suite passed (573), with 45 skipped and 0 failures/errors.
+- Deferred: human UEFN import/editor/runtime inspection, official MCP connection, real-machine performance run, 4096x4096 remeasurement, and formal wheel smoke execution.
+
+## Refactor and safety review (2026-12-01)
+
+## Refactor pass 2 (2026-12-01)
+
+- Removed 14 lines of unused imports from 14 source files: `agent_api.Frame`, `batch_edit.regenerate_full`, `batch_terrain.Bounds`, `correction.check_object_on_registry`, `edit_writeback.asdict`, `feature_history.FEATURE_SCHEMA_VERSION`, `feature_regen.FeatureSet`, `feature_writeback.read_heightmap`, `perf_budget.Sequence`, `preview3d.math`, `settlements.Bounds`, `terrain_suitability.slope_grid_deg`, `uefn_static.sample_to_cm`, and `world_pipeline.read_heightmap`.
+- Items merged: none. Dead public code removed: none. Test files and review tests unchanged.
+- Verification counts: baseline 575 passed, 45 skipped, 0 failures/errors; final 575 passed, 45 skipped, 0 failures/errors. No tests were deleted.
+
+- Merged audit number/vector/JSON validation into `src/validation.py`; retained `world_audit` private wrappers for compatibility. Removed unused ownership-classifier imports from asset replacement, infrastructure, incremental PCG, and PCG planning routes.
+- Dead code removed: unused `classify_ownership` imports in `asset_replacement.py`, `infra_plan.py`, `incremental_pcg.py`, and `pcg_plan.py`.
+- Safety gap found and fixed: Agent undo/redo now checks the supplied current revision before atomic history writes; added `tests/test_refactor_safety.py` regression coverage. No other gaps found in revision checks, atomic batch writes, fixed/protected handling, ownership rejection, or CLI/Agent verdict parity.
+- Verification: full suite collected 620 tests, with 45 skipped; final failures/errors and exact result are recorded in the task handoff.
+
+
+## Offline tools — 2026-12-01
+
+- Added `doctor`, `validate-config`, and `report` commands with standard-library implementations and CLI coverage.
+- Added `tests/test_doctor.py`, `tests/test_validate_config.py`, and `tests/test_run_report.py`; packaging coverage confirms the two new modules are listed once.
+- Verification: targeted tests `9 passed`; full JUnit suite `628 tests`, `0 failures`, `0 errors`, `45 skipped`, exit code `0`.
+- Deferred: UEFN editor/runtime, official MCP, network, and real-machine verification remain outside this offline task.
+
+- Documentation synced with source at 8a2aa0e (2026-12-01): 2 documents changed; JUnit totals: 628 tests, 0 failures, 0 errors, 45 skipped.

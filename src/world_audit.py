@@ -1,29 +1,22 @@
 """Compact, deterministic audits for offline authoring diffs."""
 from __future__ import annotations
 import math
-import json
 from pathlib import Path
 from infra_plan import diff_plans
 from pcg_bridge import OwnershipTag, classify_ownership, plan_overwrite_allowed
 from ownership import normalize_ownership
 from heightmap_png import read_heightmap
 from world_model import WorldRecord
+from validation import finite_number, finite_vector, json_object
 
 def _compare_number(value, name):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{name} must be a finite number")
-    return value
+    return finite_number(value, name)
 
 def _compare_vector(value, n, name):
-    if not isinstance(value, (list, tuple)) or len(value) != n:
-        raise ValueError(f"{name} must have {n} values")
-    return tuple(_compare_number(x, name) for x in value)
+    return finite_vector(value, n, name)
 
 def _compare_json(path):
-    value = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"{path.name} must be a JSON object")
-    return value
+    return json_object(path)
 
 def _compare_regions(config):
     regions = []

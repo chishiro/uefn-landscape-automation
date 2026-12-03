@@ -7,7 +7,7 @@ from pathlib import Path
 
 from asset_catalog import AssetCatalog, AssetEntry, CollisionShape, PlacementRule
 from gameplay_checks import check_spawn_points, slope_grid_deg, walkable_mask
-from heightmap_png import read_heightmap, read_heightmap_with_depth
+from heightmap_png import read_heightmap_with_depth
 from infra_plan import Segment, plan_infrastructure
 from pcg_bridge import BridgeRegion, snapshot_from_grids
 from pcg_plan import PlanRequest, plan
@@ -73,7 +73,9 @@ def run_pipeline(config: dict, output_dir: str) -> dict:
     world_config.setdefault("placements", [])
     report = {"steps": {}}
     build_report = build_world(world_config, output, backend=config.get("backend", "python"))
-    report["steps"]["build"] = _status("build", count=1, passed=build_report.get("passed"))
+    build_passed = build_report.get("passed", True)
+    report["steps"]["build"] = _status("build", "ok" if build_passed else "fail", count=1,
+                                         reason=None if build_passed else "world build failed", passed=build_passed)
     state_path = output / "terrain_state.json"
     if not state_path.is_file():
         raise ValueError("world output missing terrain_state.json")

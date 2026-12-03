@@ -105,3 +105,8 @@ This operation **lowers** pre-existing water terrain; it does *not* expand the i
 - **Unexpected dark/flat output:** check whether you set the intended sea sample and pixel scales; look at `report.json` and difference preview.
 - **Wrong pixel format:** export again as **non-interlaced, 16-bit, grayscale** PNG. A visually grayscale RGB PNG is not equivalent.
 - **Output exists:** choose a new `--output-dir`, or explicitly use `--force` after review. The original `--input` cannot be overwritten.
+
+## Validate without generating
+
+Use python src/landscape_tool.py validate-config --config examples/demo_config.json to check all available configuration rules without writing terrain output.
+

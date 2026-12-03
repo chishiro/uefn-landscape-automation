@@ -7,12 +7,13 @@ import math
 import os
 from pathlib import Path
 import tempfile
+import re
 
-from coords import sample_to_cm
 from heightmap_png import read_heightmap_with_depth, _chunks
 from world_model import WorldRecord
 
 REQUIRED = ("heightmap.png", "objects.json", "report.json", "UEFN_IMPORT.md")
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
 
 
 def landscape_settings(sample_dims, transform, unit):
@@ -119,7 +120,13 @@ def validate_package_static(package_dir):
         _finding(findings, "error", "heightmap_16bit_grayscale", str(exc))
     try:
         objects_data = json.loads((package / "objects.json").read_text(encoding="utf-8"))
-        ids = {item.get("id") for item in objects_data.get("objects", [])}
+        object_items = objects_data.get("objects", [])
+        ids = {item.get("id") for item in object_items}
+        if len(ids) != len(object_items):
+            _finding(findings, "error", "sidecar_consistency", "object IDs must be unique")
+        for item in object_items:
+            if not isinstance(item.get("id"), str) or not _SAFE_NAME.fullmatch(item["id"]):
+                _finding(findings, "error", "allowed_name", f"invalid object name: {item.get('id')!r}")
         for item in objects_data.get("objects", []):
             for dependency in item.get("depends_on", []):
                 if dependency not in ids:
@@ -138,6 +145,14 @@ def validate_package_static(package_dir):
                     _finding(findings, "error", "object_extent", f"object outside heightmap extent: {record.id}")
     except (OSError, ValueError, TypeError, KeyError) as exc:
         _finding(findings, "error", "objects_world_record", str(exc))
+    sidecar = package / "sidecar.json"
+    if sidecar.exists():
+        try:
+            sidecar_data = json.loads(sidecar.read_text(encoding="utf-8"))
+            if not isinstance(sidecar_data, dict) or not isinstance(sidecar_data.get("config", {}), dict):
+                _finding(findings, "error", "sidecar_consistency", "sidecar config must be an object")
+        except (OSError, ValueError, UnicodeError) as exc:
+            _finding(findings, "error", "sidecar_consistency", str(exc))
     for path in sorted(package.rglob("*.obj")):
         _obj_findings(path, findings)
     settings_path = package / "landscape_settings.json"
@@ -153,7 +168,13 @@ def validate_package_static(package_dir):
                 _finding(findings, "error", "landscape_settings", "landscape_settings.json does not match manifest")
         except (OSError, ValueError, AttributeError) as exc:
             _finding(findings, "error", "landscape_settings", str(exc))
-    return {"findings": findings}
+    checks = {}
+    for check in ("required_files", "dimensions", "coordinate_bounds", "allowed_names", "sidecar_records"):
+        checks[check] = {"status": "fail" if any(f["check"] in {
+            "required_file", "heightmap_dimensions", "object_extent", "objects_world_record",
+            "sidecar_consistency", "allowed_name"
+        } for f in findings) else "pass", "reason": "see findings" if findings else "ok"}
+    return {"findings": findings, "checks": checks}
 
 
 def write_landscape_settings(package_dir):

@@ -1,7 +1,7 @@
 """Reference and bounded regeneration for feature-layer terrain."""
 from __future__ import annotations
 import math
-from features import FeatureSet, apply_features
+from features import apply_features
 from world_model import Frame
 from batch_terrain import apply_terrain_edit
 
