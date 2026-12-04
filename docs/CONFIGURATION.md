@@ -25,6 +25,9 @@ Pass the path to `--config`. See `examples/demo_config.json` for a complete exec
 | `operation.edge_target_sample` | A target ceiling for editable water pixels on the outermost image border. Only lowers; will never raise an already lower source sample. Must be below the sea level. |
 | `protected_regions` | Optional array of shapes to preserve bit-exactly (see below). |
 | `orientation_checks` | Optional control points to independently verify row orientation against measured world Z values (see below). |
+| `terrain_min_z_cm` | Optional finite per-world Z value in centimetres. When set, geometry below this value is treated as hidden and is not terrain support during registry-based world checks. |
+| `submersion_exceptions` | Optional per-object full-submersion exceptions; each entry has `object_id`, optional `reason`, and optional `enabled` (default `true`). |
+| `contact_judgement` | Optional switchable contact policy. `contact_judgement.methods.aabb.enabled` and `contact_judgement.methods.render.enabled` both default to `true`; they may not both be disabled. |
 | `validation.require_all_edges_below_sea` | `true` by default; if enabled, fail when even one border pixel is at/above the sea sample. No automatic rewriting of land/protected borders to force a pass. |
 
 ### Mapping sample values to world height
@@ -105,6 +108,27 @@ This operation **lowers** pre-existing water terrain; it does *not* expand the i
 - **Unexpected dark/flat output:** check whether you set the intended sea sample and pixel scales; look at `report.json` and difference preview.
 - **Wrong pixel format:** export again as **non-interlaced, 16-bit, grayscale** PNG. A visually grayscale RGB PNG is not equivalent.
 - **Output exists:** choose a new `--output-dir`, or explicitly use `--force` after review. The original `--input` cannot be overwritten.
+
+## Contact judgement and submersion exceptions
+
+Contact judgement has independent `aabb` and `render` methods under
+`contact_judgement.methods`. Both switches default to enabled, and disabling
+both raises `ValueError`. The AABB method uses bounds minimum Z, with the
+enabled CrowdVolume actor-origin override. The render method uses a visible
+bottom Z measurement loaded from `render_measurements_path`, which may be a
+JSON or CSV file. The tool does not analyze PNG pixels: a person or agent reads
+the visible bottom from a rendered PNG and records the measurement in that
+file. Synthetic samples are in [examples/contact_judgement](../examples/contact_judgement/).
+
+Full-submersion exceptions are explicit per-object records. An enabled entry
+suppresses only the full-submersion violation for its `object_id`; partial
+submersion remains a violation. For example:
+
+```json
+"submersion_exceptions": [
+  {"object_id": "reef-rock-01", "reason": "intentionally submerged", "enabled": true}
+]
+```
 
 ## Validate without generating
 

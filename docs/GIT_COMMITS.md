@@ -68,11 +68,12 @@ git commit -m "chore: add BSD-2-Clause license and CI"
 
 ```bash
 # Inspect exact tracked paths first.
-git ls-files assets/input docs src/generate_landscape_v5.py
+git ls-files assets/input docs src
 
 # Do not run until you have a safe, private copy of the removed data.
 # git rm --cached assets/input/base_heightmap_505.png
-# git rm src/generate_landscape_v5.py docs/SF_Island_Layout_V5.md docs/SF_Ocean_Tuning_V5.md
+# Remove only explicitly reviewed obsolete project-specific files, if present;
+# do not assume any path exists in the repository being migrated.
 # git commit -m "refactor: remove project-specific legacy generator and assets from public tree"
 ```
 

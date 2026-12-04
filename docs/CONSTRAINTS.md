@@ -40,7 +40,7 @@ an explicit per-object override for full submersion. For example:
 
 ```json
 "submersion_exceptions": [
-  {"object_id": "reef-rock-01", "reason": "intentionally submerged"}
+  {"object_id": "reef-rock-01", "reason": "intentionally submerged", "enabled": true}
 ]
 ```
 
