@@ -807,3 +807,15 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Relative-link check: 79 Markdown files checked, 0 missing links. Removed-path grep for `src/generate_landscape_v5.py`: no matches in in-scope README/docs.
 - Verification: `python -m pytest -p no:cacheprovider tests/test_agent_docs.py tests/test_stage_labels.py tests/test_readme.py tests/test_pcg_docs.py tests/test_phase225_docs.py` — exit code 0; 7 passed, 0 failed, 0 skipped.
 - No UEFN editor writes, git writes, benchmark-number changes, whole-document deletions, or patch-file edits. Whole-document deletion recommendation: none.
+
+## Task handoff — contact judgement verification (2026-12-04)
+
+- Changed: Added the visual-check notes for `Game_Ground_10`, `Game_Ground_12`, and `Game_Ground_20` in `docs/CONTACT_JUDGEMENT_2026-12-04.md`; recorded `Game_Ground_05` as class `EXCEPTION` with the reason that its complex shape is buried deeper than the tolerance and was approved by the user as an exception after visual check.
+- Build result: `python -m pytest -p no:cacheprovider` — exit 1; 648 passed, 45 skipped, 1 failed, 0 errors. The failure is `tests/test_packaging.py::test_all_src_modules_are_packaged` because `eye_level_contact` and `silhouette_carving` are not listed in `pyproject.toml` `tool.setuptools.py-modules`.
+- Untested: UEFN editor validation; the island-specific exception config location is outside this repository and was not available here; render method not validated.
+
+## Task handoff — obsolete contact experiments and foliage measurement (2026-12-04)
+
+- Changed: Deleted `src/eye_level_contact.py`, `src/silhouette_carving.py`, `tests/test_eye_level_contact.py`, and `tests/test_silhouette_carving.py`. No `pyproject.toml` change was needed; no reference to either module was found there. Updated `Game_Ground_10`, `Game_Ground_12`, and `Game_Ground_20` from AABB `PENETRATION` to special-measurement `CONTACT` using base `-60.000 cm`, support top `-36.000 cm`, and difference `-24.000 cm`; kept `Game_Ground_05` unchanged. Recounted totals to CONTACT 97, PENETRATION 37, FLOAT 0, NO_GROUND 0, Exceptions 13.
+- Build result: `python -m pytest -p no:cacheprovider` — exit 0; 644 passed, 45 skipped, 0 failed (88.92s).
+- Untested: UEFN editor/import/runtime validation; no UEFN editor writes, play sessions, commits, pushes, or git-history changes.
