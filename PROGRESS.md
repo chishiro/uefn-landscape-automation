@@ -791,3 +791,10 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Changed: Config loading now uses the shared contact-judgement validator; both `aabb.enabled` and `render.enabled` cannot be false. Added loader tests for both-off failure and one-enabled success. Updated the methods note with defaults, combined verdict, both-off error, and image-estimate limitation.
 - Build result: `python -m pytest -p no:cacheprovider` — exit 0; 644 passed, 45 skipped, 0 failed.
 - Untested: UEFN editor/import/runtime validation; no editor writes, level save, git writes, or patch-file edits.
+
+## Task handoff — contact judgement PNG measurement samples (2026-12-04)
+
+- Changed: Updated only the methods section of `docs/CONTACT_JUDGEMENT_2026-12-04.md` with the human/agent PNG transcription method, evidence-only `image_path`, and low side-view measurement settings (resolution 1024, FOV 40, shadows off; estimates). Expanded `examples/contact_judgement/README.md` and added the requested invalid, CrowdVolume-variant, CSV, and DISAGREE samples. No UEFN editor writes, git writes, or patch-file edits.
+- Read-only sample check: Python 3.11.8; `sample_aabb_only.json`, `sample_both.json`, `sample_render_only.json`, and `sample_crowdvolume_override.json` loaded through `load_config` and `validate_contact_judgement`; both CrowdVolume variants validated. `sample_both_off_invalid.json` raised the expected `ValueError`. JSON and CSV measurement files each loaded 2 labels: `SampleDock_A` and `SampleRock_B`.
+- Config tests: `python -m pytest -p no:cacheprovider tests/test_config_roundtrip.py tests/test_validate_config.py tests/test_landscape_tool.py` — exit code 0; 26 passed, 0 failed, 0 skipped, in 3.11s.
+- Untested: UEFN editor/import/runtime validation; render estimates remain human/agent readings from PNGs and the tool does not analyze PNG pixels.
