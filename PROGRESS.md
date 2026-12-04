@@ -798,3 +798,12 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Read-only sample check: Python 3.11.8; `sample_aabb_only.json`, `sample_both.json`, `sample_render_only.json`, and `sample_crowdvolume_override.json` loaded through `load_config` and `validate_contact_judgement`; both CrowdVolume variants validated. `sample_both_off_invalid.json` raised the expected `ValueError`. JSON and CSV measurement files each loaded 2 labels: `SampleDock_A` and `SampleRock_B`.
 - Config tests: `python -m pytest -p no:cacheprovider tests/test_config_roundtrip.py tests/test_validate_config.py tests/test_landscape_tool.py` — exit code 0; 26 passed, 0 failed, 0 skipped, in 3.11s.
 - Untested: UEFN editor/import/runtime validation; render estimates remain human/agent readings from PNGs and the tool does not analyze PNG pixels.
+
+## Task handoff — documentation review (2026-12-04)
+
+- Reviewed README.md and 78 in-scope docs Markdown files with grep/read-only checks against `src`, examples, and tests. Excluded and did not touch `docs/CONTACT_JUDGEMENT_2026-12-04.md`, `phase24-desert-cliffs.patch`, and `world-audit-phase34-addon.patch`.
+- Changed `docs/CONFIGURATION.md` to document `contact_judgement.methods.aabb/render` defaults and both-off validation, human/agent PNG transcription into JSON/CSV measurements, the sample folder, `submersion_exceptions`, and per-world `terrain_min_z_cm`.
+- Changed `docs/CONSTRAINTS.md` to show the implemented `enabled` submersion-exception field. Removed the nonexistent legacy generator entry from `docs/INDEX.md` and stale path-specific migration references from `docs/GIT_COMMITS.md`.
+- Relative-link check: 79 Markdown files checked, 0 missing links. Removed-path grep for `src/generate_landscape_v5.py`: no matches in in-scope README/docs.
+- Verification: `python -m pytest -p no:cacheprovider tests/test_agent_docs.py tests/test_stage_labels.py tests/test_readme.py tests/test_pcg_docs.py tests/test_phase225_docs.py` — exit code 0; 7 passed, 0 failed, 0 skipped.
+- No UEFN editor writes, git writes, benchmark-number changes, whole-document deletions, or patch-file edits. Whole-document deletion recommendation: none.

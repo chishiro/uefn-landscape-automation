@@ -38,4 +38,3 @@ running inside UEFN.
 | `src/uefn_export.py` | Package creation and hash verification | implemented; UEFN unverified |
 | `src/world_build.py` | End-to-end offline world build | implemented; UEFN unverified |
 | `src/world_model.py` | Serializable spatial records | implemented; UEFN unverified |
-| `src/generate_landscape_v5.py` | Legacy seabed generation entry point | approximate; UEFN unverified |
