@@ -778,3 +778,16 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Deferred: UEFN editor/runtime, official MCP, network, and real-machine verification remain outside this offline task.
 
 - Documentation synced with source at 8a2aa0e (2026-12-01): 2 documents changed; JUnit totals: 628 tests, 0 failures, 0 errors, 45 skipped.
+
+## Task handoff — contact judgement dual method (2026-12-04)
+
+- Changed: Added validated `contact_judgement` method switches, pure AABB/render contact verdicts, JSON/CSV render measurement loading, CrowdVolume AABB override switch, demo config defaults, focused tests, and the dated contact-judgement methods note. No UEFN editor writes, level save, git writes, or patch-file edits.
+- Build result: `python -m pytest -p no:cacheprovider` — exit 0; 644 passed, 45 skipped, 0 failed (582.53s).
+- Demo load: read-only `load_config('examples/demo_config.json')` succeeded; both `aabb.enabled` and `render.enabled` loaded as `true`.
+- Untested: UEFN editor/import/runtime validation; render values remain image estimates.
+
+## Task handoff — contact judgement dual method completion (2026-12-04)
+
+- Changed: Config loading now uses the shared contact-judgement validator; both `aabb.enabled` and `render.enabled` cannot be false. Added loader tests for both-off failure and one-enabled success. Updated the methods note with defaults, combined verdict, both-off error, and image-estimate limitation.
+- Build result: `python -m pytest -p no:cacheprovider` — exit 0; 644 passed, 45 skipped, 0 failed.
+- Untested: UEFN editor/import/runtime validation; no editor writes, level save, git writes, or patch-file edits.

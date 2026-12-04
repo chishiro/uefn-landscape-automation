@@ -2,6 +2,7 @@ import pytest
 
 from constraints import (Tolerance, check_collisions, check_object_on_ground,
                          check_object_on_registry, check_protected, validate_terrain_min_z_cm,
+                         judge_contact, load_render_measurements,
                          validate_submersion_exceptions, validate_world)
 from surface_registry import RegisteredSurface, SurfaceRegistry
 from surface_query import HeightmapGround
@@ -228,6 +229,44 @@ def test_validate_world_summary():
     assert report["total_objects_checked"] == 1 and report["passed"] is False
     clean = validate_world([obj(z=0)], ground(), -1000, [])
     assert clean["passed"] is True
+
+
+@pytest.mark.parametrize("config, expected", [
+    ({"methods": {"aabb": {"enabled": True}, "render": {"enabled": False}}}, "CONTACT"),
+    ({"methods": {"aabb": {"enabled": False}, "render": {"enabled": True}}}, "PENETRATION"),
+])
+def test_contact_judgement_single_method(config, expected):
+    result = judge_contact({"label": "crate", "aabb_base_z_cm": 0, "render_base_z_cm": -100}, 0, config)
+    assert result["combined"]["verdict"] == expected
+
+
+def test_contact_judgement_both_agree_and_disagree():
+    actor = {"label": "crate", "aabb_base_z_cm": 0, "render_base_z_cm": 0}
+    assert judge_contact(actor, 0)["combined"]["verdict"] == "CONTACT"
+    actor["render_base_z_cm"] = -51
+    result = judge_contact(actor, 0)
+    assert result["combined"]["verdict"] == "DISAGREE"
+    assert result["aabb"]["verdict"] == "CONTACT" and result["render"]["verdict"] == "PENETRATION"
+
+
+def test_contact_judgement_render_missing_is_not_measured():
+    result = judge_contact({"label": "missing", "aabb_base_z_cm": 0}, 0)
+    assert result["render"]["verdict"] == "NOT_MEASURED"
+    assert result["combined"]["verdict"] == "CONTACT"
+
+
+def test_contact_judgement_crowd_volume_override_switch():
+    actor = {"label": "Game_CrowdVolume_South", "aabb_base_z_cm": -100, "origin_z_cm": 0}
+    assert judge_contact(actor, 0)["aabb"]["verdict"] == "CONTACT"
+    config = {"methods": {"aabb": {"crowd_volume_override": {"enabled": False}}, "render": {"enabled": False}}}
+    assert judge_contact(actor, 0, config)["aabb"]["verdict"] == "PENETRATION"
+
+
+def test_load_render_measurements_json_and_missing(tmp_path):
+    path = tmp_path / "measurements.json"
+    path.write_text('{"crate": {"visible_bottom_z_cm": -12, "notes": "estimated"}}', encoding="utf-8")
+    assert load_render_measurements(path)["crate"]["visible_bottom_z_cm"] == -12
+    assert load_render_measurements(tmp_path / "missing.json") == {}
 
 
 def test_registry_check_uses_ground_kind_nearest_to_base_not_surface_zero():
