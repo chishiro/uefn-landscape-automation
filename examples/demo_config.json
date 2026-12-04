@@ -40,6 +40,20 @@
     }
   ],
   "orientation_checks": [],
+  "contact_judgement": {
+    "render_measurements_path": "",
+    "methods": {
+      "aabb": {
+        "enabled": true,
+        "base_rule": "bounds minimum Z",
+        "crowd_volume_override": {"enabled": true, "base_rule": "actor origin Z"}
+      },
+      "render": {
+        "enabled": true,
+        "base_rule": "visible bottom Z"
+      }
+    }
+  },
   "validation": {
     "require_all_edges_below_sea": true
   }

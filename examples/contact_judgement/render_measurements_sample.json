@@ -1,0 +1,4 @@
+{
+  "SampleDock_A": {"visible_bottom_z_cm": 123.4, "notes": "Sample data only; made-up measurement."},
+  "SampleRock_B": {"visible_bottom_z_cm": -45.6, "notes": "Sample data only; made-up measurement."}
+}

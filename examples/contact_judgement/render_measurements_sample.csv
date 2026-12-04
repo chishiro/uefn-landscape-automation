@@ -1,0 +1,3 @@
+label,visible_bottom_z_cm,notes,image_path
+SampleDock_A,123.4,"Sample data only; made-up measurement.",renders/sample_dock_a.png
+SampleRock_B,-45.6,"Sample data only; made-up measurement.",renders/sample_rock_b.png

@@ -1,11 +1,128 @@
 """Detection-only spatial constraints for the shared offline world model."""
 
 from dataclasses import dataclass
+import csv
+import json
 import math
+from pathlib import Path
 from typing import Iterable, Mapping
 
 from surface_query import SurfaceNotFound
 from world_model import Bounds, ObjectRecord, SurfaceKind, footprint_world_geometry
+
+
+CONTACT_VERDICTS = ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND", "DISAGREE", "NOT_MEASURED")
+
+
+def validate_contact_judgement(value) -> dict:
+    """Validate and normalize the switchable contact-judgement policy."""
+    value = {} if value is None else value
+    if not isinstance(value, dict):
+        raise ValueError("contact_judgement must be an object")
+    methods = value.get("methods", {})
+    if not isinstance(methods, dict):
+        raise ValueError("contact_judgement.methods must be an object")
+    aabb = methods.get("aabb", {})
+    render = methods.get("render", {})
+    if (isinstance(aabb, dict) and aabb.get("enabled", True) is False
+            and isinstance(render, dict) and render.get("enabled", True) is False):
+        raise ValueError(
+            "contact_judgement.methods cannot disable both aabb.enabled and render.enabled"
+        )
+    normalized = {
+        "render_measurements_path": value.get("render_measurements_path", ""),
+        "methods": {
+            "aabb": {"enabled": True, "base_rule": "bounds minimum Z",
+                     "crowd_volume_override": {"enabled": True, "base_rule": "actor origin Z"}},
+            "render": {"enabled": True, "base_rule": "visible bottom Z",
+                       "render_measurements_path": ""},
+        }
+    }
+    for method in ("aabb", "render"):
+        supplied = methods.get(method, {})
+        if not isinstance(supplied, dict):
+            raise ValueError(f"contact_judgement.methods.{method} must be an object")
+        enabled = supplied.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError(f"contact_judgement.methods.{method}.enabled must be a boolean")
+        normalized["methods"][method]["enabled"] = enabled
+        if method == "aabb":
+            override = supplied.get("crowd_volume_override", {})
+            if not isinstance(override, dict) or not isinstance(override.get("enabled", True), bool):
+                raise ValueError("contact_judgement.methods.aabb.crowd_volume_override.enabled must be a boolean")
+            normalized["methods"][method]["crowd_volume_override"]["enabled"] = override.get("enabled", True)
+        else:
+            path = value.get("render_measurements_path", supplied.get("render_measurements_path", ""))
+            if not isinstance(path, str):
+                raise ValueError("contact_judgement.methods.render.render_measurements_path must be a string")
+            normalized["methods"][method]["render_measurements_path"] = path
+    return normalized
+
+
+def load_render_measurements(path: str | Path | None) -> dict[str, dict]:
+    """Load label-keyed visible-bottom measurements from JSON or CSV."""
+    if not path:
+        return {}
+    source = Path(path)
+    if not source.exists():
+        return {}
+    if source.suffix.lower() == ".csv":
+        rows = csv.DictReader(source.open(newline="", encoding="utf-8"))
+        data = list(rows)
+    else:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        data = payload.items() if isinstance(payload, dict) else payload
+        if isinstance(payload, dict):
+            data = [{"label": label, **value} for label, value in data]
+    result = {}
+    for row in data:
+        if not isinstance(row, dict) or not row.get("label") or row.get("visible_bottom_z_cm") in (None, ""):
+            continue
+        try:
+            result[str(row["label"])] = {"visible_bottom_z_cm": float(row["visible_bottom_z_cm"]),
+                                           **({k: row[k] for k in ("notes", "image_path") if row.get(k)})}
+        except (TypeError, ValueError):
+            continue
+    return result
+
+
+def judge_contact(actor: Mapping, support_top_z_cm: float | None, config=None,
+                  render_measurements: Mapping[str, Mapping] | None = None) -> dict:
+    """Return independent AABB/render verdicts and their deterministic combination."""
+    policy = validate_contact_judgement(config)
+    methods = policy["methods"]
+    label = str(actor.get("label", actor.get("id", "")))
+    aabb_base = actor.get("aabb_base_z_cm", actor.get("base_z_cm"))
+    if methods["aabb"]["crowd_volume_override"]["enabled"] and "CrowdVolume" in label:
+        aabb_base = actor.get("origin_z_cm", aabb_base)
+    measurements = render_measurements or {}
+    render = measurements.get(label)
+    render_base = actor.get("render_base_z_cm") if render is None else render.get("visible_bottom_z_cm")
+
+    def one(base):
+        if base is None or support_top_z_cm is None:
+            return {"verdict": "NO_GROUND" if base is not None and support_top_z_cm is None else "NOT_MEASURED",
+                    "base_z_cm": base, "difference_cm": None}
+        difference = float(base) - float(support_top_z_cm)
+        verdict = "CONTACT" if -50 <= difference <= 50 else ("PENETRATION" if difference < -50 else "FLOAT")
+        return {"verdict": verdict, "base_z_cm": float(base), "difference_cm": difference}
+
+    result = {}
+    if methods["aabb"]["enabled"]:
+        result["aabb"] = one(aabb_base)
+    if methods["render"]["enabled"]:
+        result["render"] = one(render_base)
+        if render is not None:
+            result["render"]["measurement"] = dict(render)
+    available = [item["verdict"] for item in result.values() if item["verdict"] not in ("NOT_MEASURED", "NO_GROUND")]
+    if not available:
+        combined = "NO_GROUND" if any(item["verdict"] == "NO_GROUND" for item in result.values()) else "NOT_MEASURED"
+    elif len(available) == 1 or len(set(available)) == 1:
+        combined = available[0]
+    else:
+        combined = "DISAGREE"
+    result["combined"] = {"verdict": combined}
+    return result
 
 
 def validate_submersion_exceptions(value) -> list[dict]:

@@ -21,7 +21,7 @@ from shore_distance import euclidean_distance_to_land_scipy
 from backend import select_backend
 from terrain_generator import TERRAIN_DEFAULTS, generate_heightmap
 from world_model import Frame, WorldRecord
-from constraints import TOLERANCES_BY_KIND
+from constraints import TOLERANCES_BY_KIND, validate_contact_judgement
 from incremental import apply_update, plan_dict, plan_update
 from coords import sample_to_cm
 from height_edits import apply_height_edits
@@ -127,6 +127,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
     validation = _object(raw.get("validation", {}), "validation")
     if not isinstance(validation.get("require_all_edges_below_sea", True), bool):
         raise ValueError("validation.require_all_edges_below_sea must be bool")
+    validate_contact_judgement(raw.get("contact_judgement"))
     return raw
 
 

@@ -184,6 +184,24 @@ def test_invalid_radius_and_schema_fail(tmp_path):
         load_config(f)
 
 
+def test_load_config_rejects_contact_judgement_with_both_methods_disabled(tmp_path):
+    cfg = config_for()
+    cfg["contact_judgement"]["methods"]["aabb"]["enabled"] = False
+    cfg["contact_judgement"]["methods"]["render"]["enabled"] = False
+    path = tmp_path / "both-off.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"contact_judgement\.methods.*aabb\.enabled.*render\.enabled"):
+        load_config(path)
+
+
+def test_load_config_accepts_contact_judgement_with_one_method_enabled(tmp_path):
+    cfg = config_for()
+    cfg["contact_judgement"]["methods"]["aabb"]["enabled"] = False
+    path = tmp_path / "render-only.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    assert load_config(path)["contact_judgement"]["methods"]["render"]["enabled"] is True
+
+
 def test_ambiguous_orientation_is_not_claimed_verified():
     source = [[32768] * 5 for _ in range(5)]
     cfg = config_for(size=5)
