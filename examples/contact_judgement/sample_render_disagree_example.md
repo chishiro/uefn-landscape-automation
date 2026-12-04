@@ -10,3 +10,7 @@ and difference. Then review the transcribed PNG estimate and its optional
 notes/image evidence. The PNG is not analyzed by the tool, and the estimate
 should be re-read or corrected by a person or agent if the disagreement needs
 resolution.
+
+If visual review accepts the apparent burial or disagreement, record it as a
+visual-check-accepted exception in the evidence or notes. Do not change a
+measurement value merely to remove `DISAGREE`.

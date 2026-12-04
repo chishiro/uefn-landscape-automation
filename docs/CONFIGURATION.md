@@ -114,11 +114,22 @@ This operation **lowers** pre-existing water terrain; it does *not* expand the i
 Contact judgement has independent `aabb` and `render` methods under
 `contact_judgement.methods`. Both switches default to enabled, and disabling
 both raises `ValueError`. The AABB method uses bounds minimum Z, with the
-enabled CrowdVolume actor-origin override. The render method uses a visible
-bottom Z measurement loaded from `render_measurements_path`, which may be a
-JSON or CSV file. The tool does not analyze PNG pixels: a person or agent reads
-the visible bottom from a rendered PNG and records the measurement in that
-file. Synthetic samples are in [examples/contact_judgement](../examples/contact_judgement/).
+enabled CrowdVolume actor-origin override for labels containing `CrowdVolume`.
+The render method uses a visible bottom Z measurement loaded from
+`render_measurements_path`, which may be a JSON or CSV file. The tool does not
+analyze PNG pixels: a person or agent reads the visible bottom from a rendered
+PNG and records the measurement in that file. Synthetic samples are in
+[examples/contact_judgement](../examples/contact_judgement/).
+
+For `Apollo_BigBush` foliage, use the special measurement rule when the AABB
+bottom overstates the footprint: set the base to the lowest observed foliage Z
+minus 60 cm, using horizontal traces from the sides at Z minus 40 cm and Z
+minus 60 cm. This replaces the base measurement only; it does not change the
+support-selection rule and is not a submersion exception. When AABB and render
+results disagree, or a measured object appears deeply buried but visual review
+shows acceptable contact, a visual-check-accepted exception may be recorded in
+the evidence/notes. Do not alter the numeric measurement solely to make the
+result pass.
 
 Full-submersion exceptions are explicit per-object records. An enabled entry
 suppresses only the full-submersion violation for its `object_id`; partial
