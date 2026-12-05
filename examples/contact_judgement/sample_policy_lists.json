@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "Synthetic contact policy example",
+  "landscape": {"row_zero_world_y": "min", "transform": {"origin_xy_cm": [0, 0], "location_z_cm": 0, "scale_xyz_cm": [100, 100, 100]}},
+  "ocean": {"sea_level_sample": 0, "land_threshold_offset_samples": 0},
+  "operation": {"type": "deepen_seabed", "shore_start_m": 1, "shore_full_depth_m": 2, "shore_extra_samples": 1, "boundary_start_m": 1, "boundary_end_m": 2, "boundary_extra_samples": 1, "edge_target_sample": -1},
+  "protected_regions": [], "orientation_checks": [],
+  "contact_judgement": {
+    "exceptions": [{"label": "ExampleRock", "reason": "approved visual exception"}],
+    "special_measurements": [{"label": "ExampleBush", "base_z_cm": -60, "method": "lowest observed foliage minus 60 cm"}],
+    "excluded_labels": [{"label": "ExampleSystemActor", "reason": "not a physical object"}]
+  },
+  "validation": {"require_all_edges_below_sea": true}
+}

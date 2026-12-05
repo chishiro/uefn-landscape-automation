@@ -145,3 +145,5 @@ submersion remains a violation. For example:
 
 Use python src/landscape_tool.py validate-config --config examples/demo_config.json to check all available configuration rules without writing terrain output.
 
+Contact judgement also accepts optional `exceptions` (`label`, `reason`, `enabled`), `special_measurements` (`label`, finite `base_z_cm`, `method`, `enabled`), and `excluded_labels` (`label`, `reason`, `enabled`) lists. Enabled exceptions report `EXCEPTION` while preserving computed values and ordinary totals exclude them; special measurements replace only the selected AABB base; enabled exclusions are not judged and report `EXCLUDED`. Labels are unique within each list and unknown keys, missing labels/reasons, and non-finite bases are rejected with indexed errors.
+

@@ -1,9 +1,13 @@
+import math
+
 import pytest
 
-from constraints import (Tolerance, check_collisions, check_object_on_ground,
+from constraints import (CONTACT_VERDICTS, Tolerance, build_contact_report, check_collisions, check_object_on_ground,
                          check_object_on_registry, check_protected, validate_terrain_min_z_cm,
-                         judge_contact, load_render_measurements,
+                         judge_contact, load_render_measurements, summarize_contact_verdicts,
+                         validate_contact_judgement,
                          validate_submersion_exceptions, validate_world)
+from constraints import obb_overlap_xy_sat, sat_candidate_surfaces
 from surface_registry import RegisteredSurface, SurfaceRegistry
 from surface_query import HeightmapGround
 from world_model import Bounds, Frame, ObjectRecord, SurfaceKind
@@ -86,6 +90,13 @@ def test_collisions():
     first, second = obj(height_cm=100), obj("b", x=250, height_cm=100)
     assert any(v.kind == "collision" and v.measured > 0 for v in check_collisions([first, second]))
     assert check_collisions([obj(height_cm=100), obj("b", x=400, height_cm=100)]) == []
+
+
+def test_zero_half_extent_footprint_does_not_overlap():
+    degenerate = obj("degenerate", extent=(0, 50))
+    regular = obj("regular")
+    assert obb_overlap_xy_sat(degenerate, regular) is False
+    assert check_collisions([degenerate, regular]) == []
 
 
 def test_collision_bounds_include_rotation_scale_and_pivot():
@@ -240,6 +251,51 @@ def test_contact_judgement_single_method(config, expected):
     assert result["combined"]["verdict"] == expected
 
 
+def test_summarize_contact_verdicts_empty():
+    summary = summarize_contact_verdicts([])
+    assert summary["total_judged_items"] == 0
+    assert all(summary[verdict] == 0 for verdict in CONTACT_VERDICTS)
+
+
+def test_summarize_contact_verdicts_mix_of_all_verdicts():
+    results = [{"combined": {"verdict": verdict}} for verdict in CONTACT_VERDICTS]
+    summary = summarize_contact_verdicts(results)
+    assert all(summary[verdict] == 1 for verdict in CONTACT_VERDICTS)
+    assert summary["total_judged_items"] == len(CONTACT_VERDICTS)
+
+
+def test_summarize_contact_verdicts_keeps_exception_and_excluded_out_of_main_totals():
+    results = ([{"combined": {"verdict": verdict}} for verdict in ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND")]
+               + [{"combined": {"verdict": "EXCEPTION"}}, {"combined": {"verdict": "EXCLUDED"}}])
+    summary = summarize_contact_verdicts(results)
+    assert sum(summary[verdict] for verdict in ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND")) == 4
+    assert summary["EXCEPTION"] == 1 and summary["EXCLUDED"] == 1
+    assert summary["total_judged_items"] == 6
+
+
+def test_build_contact_report_empty():
+    report = build_contact_report([])
+    assert report["schema_version"] == 1
+    assert report["per_label"] == []
+    assert report["total_judged_items"] == 0
+
+
+def test_build_contact_report_mixed_sorted_per_label():
+    results = [{"label": "zeta", "combined": {"verdict": "CONTACT"}},
+               {"label": "alpha", "combined": {"verdict": "FLOAT"}}]
+    report = build_contact_report(results)
+    assert report["per_label"] == [{"label": "alpha", "verdict": "FLOAT"},
+                                    {"label": "zeta", "verdict": "CONTACT"}]
+
+
+def test_build_contact_report_exception_and_excluded_are_listed_but_not_main_totals():
+    results = [{"label": verdict.lower(), "combined": {"verdict": verdict}}
+               for verdict in ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND", "EXCEPTION", "EXCLUDED")]
+    report = build_contact_report(results)
+    assert sum(report[verdict] for verdict in ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND")) == 4
+    assert {entry["verdict"] for entry in report["per_label"]} == {"CONTACT", "PENETRATION", "FLOAT", "NO_GROUND", "EXCEPTION", "EXCLUDED"}
+
+
 def test_contact_judgement_both_agree_and_disagree():
     actor = {"label": "crate", "aabb_base_z_cm": 0, "render_base_z_cm": 0}
     assert judge_contact(actor, 0)["combined"]["verdict"] == "CONTACT"
@@ -260,6 +316,25 @@ def test_contact_judgement_crowd_volume_override_switch():
     assert judge_contact(actor, 0)["aabb"]["verdict"] == "CONTACT"
     config = {"methods": {"aabb": {"crowd_volume_override": {"enabled": False}}, "render": {"enabled": False}}}
     assert judge_contact(actor, 0, config)["aabb"]["verdict"] == "PENETRATION"
+
+def test_contact_policy_lists_end_to_end():
+    config = {"exceptions": [{"label": "rock", "reason": "visual"}],
+              "special_measurements": [{"label": "bush", "base_z_cm": -40, "method": "trace"}],
+              "excluded_labels": [{"label": "system", "reason": "engine"}]}
+    assert judge_contact({"label": "rock", "aabb_base_z_cm": -100}, 0, config)["combined"]["verdict"] == "EXCEPTION"
+    special = judge_contact({"label": "bush", "aabb_base_z_cm": -100}, 0, config)
+    assert special["aabb"]["base_z_cm"] == -40 and special["combined"]["verdict"] == "CONTACT"
+    assert judge_contact({"label": "system", "aabb_base_z_cm": 0}, 0, config)["combined"]["verdict"] == "EXCLUDED"
+
+@pytest.mark.parametrize("fragment", [
+    {"exceptions": [{"label": "x", "reason": "r", "extra": 1}]},
+    {"excluded_labels": [{"label": "x"}]},
+    {"special_measurements": [{"label": "x", "base_z_cm": float("nan"), "method": "m"}]},
+    {"exceptions": [{"label": "x", "reason": "r"}, {"label": "x", "reason": "r2"}]},
+])
+def test_contact_policy_lists_reject_invalid(fragment):
+    with pytest.raises(ValueError, match=r"contact_judgement\.(exceptions|excluded_labels|special_measurements)\["):
+        validate_contact_judgement(fragment)
 
 
 def test_load_render_measurements_json_and_missing(tmp_path):
@@ -369,6 +444,78 @@ def test_aabb_only_overlap_is_not_contact_with_rotated_drawn_footprint():
     top = obj("top", z=100, height_cm=50, x=200, y=275, extent=(5, 5))
     registry = build_surface_registry(ground(), Frame((0, 0)), objects=[base, top])
     assert any(v.kind == "float" for v in check_object_on_registry(top, registry, Tolerance(), 0, 100))
+
+
+def test_sat_touching_edges_do_not_overlap():
+    assert not obb_overlap_xy_sat(obj("a", x=0, y=0, extent=(10, 10)),
+                                  obj("b", x=20, y=0, extent=(10, 10)))
+
+
+def test_sat_rejects_corner_only_aabb_and_accepts_true_overlap():
+    footprint = obj("foot", x=0, y=0, extent=(10, 10), rotation_deg=(0, 0, 45))
+    corner_only = obj("corner", x=14, y=14, extent=(5, 5), rotation_deg=(0, 0, -45))
+    true_overlap = obj("overlap", x=8, y=8, extent=(5, 5), rotation_deg=(0, 0, -45))
+    assert footprint.bounds_xy()[0] < corner_only.bounds_xy()[2]
+    assert not obb_overlap_xy_sat(footprint, corner_only)
+    assert obb_overlap_xy_sat(footprint, true_overlap)
+
+
+def _rectangle_from_diagnostic(identifier, points):
+    center = tuple(sum(point[index] for point in points) / 4 for index in (0, 1))
+    edge_x = points[1][0] - points[0][0], points[1][1] - points[0][1]
+    edge_y = points[2][0] - points[1][0], points[2][1] - points[1][1]
+    half_extent = (math.hypot(*edge_x) / 2, math.hypot(*edge_y) / 2)
+    angle = math.degrees(math.atan2(edge_x[1], edge_x[0]))
+    return ObjectRecord(identifier, "building", (*center, 0), (0, 0, angle), (1, 1, 1),
+                        footprint_half_extent_cm=half_extent, height_cm=100)
+
+
+def test_sat_pair_72_from_false_positive_diagnostic_is_not_overlapping():
+    # Exact reference corners for pair 72 from the diagnostic generated before the fix.
+    first = _rectangle_from_diagnostic("a72", [
+        (-30.79094877859954, -1.5693151935287064),
+        (-18.216016418204863, -11.816433118272055),
+        (-5.0330888241925855, 4.361230106076651),
+        (-17.608021184587262, 14.60834803082),
+    ])
+    second = _rectangle_from_diagnostic("b72", [
+        (-5.250460817773838, 15.39796232437424),
+        (-2.413762944142082, 12.322815594758081),
+        (10.646332002349109, 24.370222376145954),
+        (7.809634128717352, 27.44536910576211),
+    ])
+    assert not obb_overlap_xy_sat(first, second)
+
+
+def test_sat_true_overlap_rotated_pair_is_overlapping():
+    first = obj("first", extent=(10, 4), rotation_deg=(0, 0, 27))
+    second = obj("second", x=208, y=201, extent=(7, 3), rotation_deg=(0, 0, -19))
+    assert obb_overlap_xy_sat(first, second)
+
+
+def test_sat_accepts_fully_contained_rectangle():
+    outer = obj("outer", extent=(100, 60), rotation_deg=(0, 0, 25))
+    inner = obj("inner", x=203, y=196, extent=(10, 8), rotation_deg=(0, 0, 25))
+    assert sat_candidate_surfaces(inner, [outer]) == [outer]
+
+
+def test_zero_size_query_at_candidate_centre_is_kept():
+    query = obj("query", extent=(0, 0))
+    candidate = obj("candidate", extent=(10, 10))
+    assert sat_candidate_surfaces(query, [candidate]) == [candidate]
+
+
+def test_zero_size_query_outside_candidate_is_dropped():
+    query = obj("query", x=211, extent=(0, 0))
+    candidate = obj("candidate", extent=(10, 10))
+    assert sat_candidate_surfaces(query, [candidate]) == []
+
+
+def test_positive_area_query_keeps_true_overlap_and_drops_separated_candidate():
+    query = obj("query", extent=(10, 10))
+    overlap = obj("overlap", x=208, y=201, extent=(7, 3), rotation_deg=(0, 0, -19))
+    separated = obj("separated", x=400, extent=(5, 5))
+    assert sat_candidate_surfaces(query, [overlap, separated]) == [overlap]
 
 
 def test_tree_continues_to_use_ground_surface():

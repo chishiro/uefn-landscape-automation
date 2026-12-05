@@ -4,6 +4,7 @@ assets/private/
 private/
 outputs/
 generated/
+configs/local/
 *.umap
 *.uasset
 *.uefnproject

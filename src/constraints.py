@@ -11,7 +11,37 @@ from surface_query import SurfaceNotFound
 from world_model import Bounds, ObjectRecord, SurfaceKind, footprint_world_geometry
 
 
-CONTACT_VERDICTS = ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND", "DISAGREE", "NOT_MEASURED")
+CONTACT_VERDICTS = ("CONTACT", "PENETRATION", "FLOAT", "NO_GROUND", "DISAGREE", "NOT_MEASURED", "EXCEPTION", "EXCLUDED")
+
+
+def summarize_contact_verdicts(results: Iterable[Mapping]) -> dict[str, int]:
+    """Count combined contact verdicts, keeping policy exclusions separate."""
+    counts = {verdict: 0 for verdict in CONTACT_VERDICTS}
+    for result in results:
+        try:
+            verdict = result["combined"]["verdict"]
+        except (KeyError, TypeError):
+            raise ValueError("contact judgement result must contain combined.verdict") from None
+        if verdict not in counts:
+            raise ValueError(f"unknown contact verdict: {verdict}")
+        counts[verdict] += 1
+    counts["total_judged_items"] = sum(counts.values())
+    return counts
+
+
+def build_contact_report(results: list[Mapping]) -> dict:
+    """Build summary counts and a stable per-label contact verdict listing."""
+    summary = summarize_contact_verdicts(results)
+    per_label = []
+    for result in results:
+        try:
+            label = result["label"]
+            verdict = result["combined"]["verdict"]
+        except (KeyError, TypeError):
+            raise ValueError("contact judgement result must contain label and combined.verdict") from None
+        per_label.append({"label": label, "verdict": verdict})
+    per_label.sort(key=lambda entry: entry["label"])
+    return {"schema_version": 1, **summary, "per_label": per_label}
 
 
 def validate_contact_judgement(value) -> dict:
@@ -38,6 +68,47 @@ def validate_contact_judgement(value) -> dict:
                        "render_measurements_path": ""},
         }
     }
+    list_specs = {
+        "exceptions": ({"label", "reason", "enabled"}, {"label", "reason"}),
+        "special_measurements": ({"label", "base_z_cm", "method", "enabled"}, {"label", "base_z_cm", "method"}),
+        "excluded_labels": ({"label", "reason", "enabled"}, {"label", "reason"}),
+    }
+    for list_name, (allowed, required) in list_specs.items():
+        entries = value.get(list_name, [])
+        if not isinstance(entries, list):
+            raise ValueError(f"contact_judgement.{list_name} must be an array")
+        seen = set()
+        normalized_entries = []
+        for index, entry in enumerate(entries):
+            prefix = f"contact_judgement.{list_name}[{index}]"
+            if not isinstance(entry, dict):
+                raise ValueError(f"{prefix} must be an object")
+            unknown = set(entry) - allowed
+            if unknown:
+                raise ValueError(f"{prefix} has unknown key(s): {', '.join(sorted(unknown))}")
+            if "label" not in entry or not isinstance(entry["label"], str) or not entry["label"].strip():
+                raise ValueError(f"{prefix}.label is required and must be a non-empty string")
+            if "reason" in required and (not isinstance(entry.get("reason"), str) or not entry["reason"].strip()):
+                raise ValueError(f"{prefix}.reason is required and must be a non-empty string")
+            if "method" in required and (not isinstance(entry.get("method"), str) or not entry["method"].strip()):
+                raise ValueError(f"{prefix}.method is required and must be a non-empty string")
+            label = entry["label"]
+            if label in seen:
+                raise ValueError(f"duplicate label in contact_judgement.{list_name}[{index}]: {label}")
+            enabled = entry.get("enabled", True)
+            if not isinstance(enabled, bool):
+                raise ValueError(f"{prefix}.enabled must be a boolean")
+            item = {"label": label, "enabled": enabled}
+            if list_name == "special_measurements":
+                base = entry["base_z_cm"]
+                if "base_z_cm" not in entry or isinstance(base, bool) or not isinstance(base, (int, float)) or not math.isfinite(base):
+                    raise ValueError(f"{prefix}.base_z_cm must be a finite number")
+                item.update({"base_z_cm": float(base), "method": entry["method"]})
+            else:
+                item["reason"] = entry["reason"]
+            seen.add(label)
+            normalized_entries.append(item)
+        normalized[list_name] = normalized_entries
     for method in ("aabb", "render"):
         supplied = methods.get(method, {})
         if not isinstance(supplied, dict):
@@ -92,7 +163,17 @@ def judge_contact(actor: Mapping, support_top_z_cm: float | None, config=None,
     policy = validate_contact_judgement(config)
     methods = policy["methods"]
     label = str(actor.get("label", actor.get("id", "")))
+    excluded = next((item for item in policy["excluded_labels"]
+                     if item["label"] == label and item["enabled"]), None)
+    if excluded:
+        return {"combined": {"verdict": "EXCLUDED", "reason": excluded["reason"]}}
+    exception = next((item for item in policy["exceptions"]
+                      if item["label"] == label and item["enabled"]), None)
+    special = next((item for item in policy["special_measurements"]
+                    if item["label"] == label and item["enabled"]), None)
     aabb_base = actor.get("aabb_base_z_cm", actor.get("base_z_cm"))
+    if special:
+        aabb_base = special["base_z_cm"]
     if methods["aabb"]["crowd_volume_override"]["enabled"] and "CrowdVolume" in label:
         aabb_base = actor.get("origin_z_cm", aabb_base)
     measurements = render_measurements or {}
@@ -121,7 +202,9 @@ def judge_contact(actor: Mapping, support_top_z_cm: float | None, config=None,
         combined = available[0]
     else:
         combined = "DISAGREE"
-    result["combined"] = {"verdict": combined}
+    result["combined"] = {"verdict": "EXCEPTION" if exception else combined}
+    if exception:
+        result["combined"].update({"computed_verdict": combined, "reason": exception["reason"]})
     return result
 
 
@@ -352,11 +435,30 @@ def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
 def _footprints_overlap(first: ObjectRecord, second: ObjectRecord) -> bool:
     """Return whether two rotated rectangular footprints have positive area overlap."""
     def corners(record: ObjectRecord):
-        return footprint_world_geometry(record.position_cm, record.rotation_deg,
-                                        record.scale, record.pivot_offset_cm,
-                                        record.footprint_half_extent_cm)["corners_xy"]
+        raw = footprint_world_geometry(record.position_cm, record.rotation_deg,
+                                       record.scale, record.pivot_offset_cm,
+                                       record.footprint_half_extent_cm)["corners_xy"]
+        points = sorted(set(raw))
+
+        def cross(a, b, point):
+            return ((b[0] - a[0]) * (point[1] - a[1])
+                    - (b[1] - a[1]) * (point[0] - a[0]))
+
+        lower = []
+        for point in points:
+            while len(lower) >= 2 and cross(lower[-2], lower[-1], point) <= 0:
+                lower.pop()
+            lower.append(point)
+        upper = []
+        for point in reversed(points):
+            while len(upper) >= 2 and cross(upper[-2], upper[-1], point) <= 0:
+                upper.pop()
+            upper.append(point)
+        return tuple(lower[:-1] + upper[:-1])
 
     first_corners, second_corners = corners(first), corners(second)
+    if len(first_corners) < 3 or len(second_corners) < 3:
+        return False
     axes = []
     for polygon in (first_corners, second_corners):
         for index, point in enumerate(polygon):
@@ -374,6 +476,39 @@ def _footprints_overlap(first: ObjectRecord, second: ObjectRecord) -> bool:
         if overlap <= 0:
             return False
     return True
+
+
+def obb_overlap_xy_sat(first: ObjectRecord, second: ObjectRecord) -> bool:
+    """Return true only when two rotated XY rectangles overlap in positive area."""
+    return _footprints_overlap(first, second)
+
+
+def sat_candidate_surfaces(footprint: ObjectRecord,
+                           candidates: Iterable[ObjectRecord]) -> list[ObjectRecord]:
+    """Keep only support candidates whose rotated footprints overlap ``footprint``."""
+    query_hx, query_hy = footprint.footprint_half_extent_cm
+    if query_hx == 0 or query_hy == 0:
+        geometry = footprint_world_geometry(footprint.position_cm, footprint.rotation_deg,
+                                            footprint.scale, footprint.pivot_offset_cm,
+                                            footprint.footprint_half_extent_cm)
+        query_x, query_y = geometry["center_cm"][:2]
+
+        def contains_point(candidate: ObjectRecord) -> bool:
+            candidate_geometry = footprint_world_geometry(
+                candidate.position_cm, candidate.rotation_deg, candidate.scale,
+                candidate.pivot_offset_cm, candidate.footprint_half_extent_cm)
+            dx, dy = query_x - candidate_geometry["center_cm"][0], query_y - candidate_geometry["center_cm"][1]
+            angle = -math.radians(candidate.rotation_deg[2])
+            local_x = dx * math.cos(angle) - dy * math.sin(angle)
+            local_y = dx * math.sin(angle) + dy * math.cos(angle)
+            half_x = candidate.footprint_half_extent_cm[0] * candidate.scale[0]
+            half_y = candidate.footprint_half_extent_cm[1] * candidate.scale[1]
+            return abs(local_x) <= half_x + 1e-9 and abs(local_y) <= half_y + 1e-9
+
+        return [candidate for candidate in candidates
+                if candidate.id != footprint.id and contains_point(candidate)]
+    return [candidate for candidate in candidates
+            if candidate.id != footprint.id and obb_overlap_xy_sat(footprint, candidate)]
 
 
 def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[str, Tolerance] | None = None) -> list[Violation]:
