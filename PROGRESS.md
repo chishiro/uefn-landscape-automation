@@ -1,5 +1,18 @@
 # Progress log
 
+## Zero-size query support fix — 2026-12-05
+
+- Commit `25647a5` / PR #178 added zero-size query point containment in
+  `sat_candidate_surfaces`; merged to main at `d0792f5`. Positive-area queries
+  still use `obb_overlap_xy_sat`. No production call site invokes the support
+  filter, so it remains off in production.
+- Full pytest JUnit XML reports 713 tests, 0 failures, 0 errors, 45 skipped,
+  exit code 0, in 607.15 seconds. Source: the JUnit XML report; the console
+  summary line was not emitted. `pyproject.toml` sets `addopts` to `-q`; the
+  cause of the missing summary line is not fully explained.
+- Not verified: production `surface_registry` support for zero-size queries,
+  island judgement recomputation, and UEFN editor validation.
+
 ## Offline v0.1.0 development complete — 2026-12-01
 
 - Finished Phases 23 to 35, release safety review fixes, and the offline tools doctor, validate-config, and report commands.
