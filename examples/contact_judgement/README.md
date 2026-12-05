@@ -56,3 +56,5 @@ the notes/evidence rather than changing the measurement sample's numeric value.
   interpreted when AABB and render classifications differ.
 
 The samples are examples only. They are not island-specific judgement results, and their measurement labels and values are made up.
+
+Per-label policy lists are optional: `exceptions` entries are `{label, reason, enabled}` and report `EXCEPTION` while preserving the computed value; `special_measurements` entries are `{label, base_z_cm, method, enabled}` and replace only that label's AABB base; `excluded_labels` entries are `{label, reason, enabled}` and report `EXCLUDED` without judging. Labels are unique within each list, reasons and labels are required, and unknown keys or non-finite bases are rejected.

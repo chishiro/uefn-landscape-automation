@@ -1,0 +1,12 @@
+{
+  "seed": 20261205,
+  "samples": 1000,
+  "area_threshold_cm2": 1e-06,
+  "near_touch_axis_overlap_threshold_cm": 1e-09,
+  "classification_counts": {
+    "numerical_near_touch": 0,
+    "corner_ordering_mismatch": 0,
+    "real_disagreement": 0
+  },
+  "pairs": []
+}
