@@ -100,7 +100,7 @@ def validate_contact_judgement(value) -> dict:
                 raise ValueError(f"{prefix}.enabled must be a boolean")
             item = {"label": label, "enabled": enabled}
             if list_name == "special_measurements":
-                base = entry["base_z_cm"]
+                base = entry.get("base_z_cm")
                 if "base_z_cm" not in entry or isinstance(base, bool) or not isinstance(base, (int, float)) or not math.isfinite(base):
                     raise ValueError(f"{prefix}.base_z_cm must be a finite number")
                 item.update({"base_z_cm": float(base), "method": entry["method"]})
@@ -160,7 +160,7 @@ def load_render_measurements(path: str | Path | None) -> dict[str, dict]:
 def judge_contact(actor: Mapping, support_top_z_cm: float | None, config=None,
                   render_measurements: Mapping[str, Mapping] | None = None) -> dict:
     """Return independent AABB/render verdicts and their deterministic combination."""
-    policy = validate_contact_judgement(config)
+    policy = _normalized_contact_policy(config)
     methods = policy["methods"]
     label = str(actor.get("label", actor.get("id", "")))
     excluded = next((item for item in policy["excluded_labels"]
@@ -206,6 +206,19 @@ def judge_contact(actor: Mapping, support_top_z_cm: float | None, config=None,
     if exception:
         result["combined"].update({"computed_verdict": combined, "reason": exception["reason"]})
     return result
+
+_CONTACT_POLICY_CACHE = {}
+
+def _normalized_contact_policy(config):
+    if config is None:
+        return validate_contact_judgement(None)
+    key = id(config)
+    cached = _CONTACT_POLICY_CACHE.get(key)
+    if cached is not None and cached[0] is config:
+        return cached[1]
+    policy = validate_contact_judgement(config)
+    _CONTACT_POLICY_CACHE[key] = (config, policy)
+    return policy
 
 
 def validate_submersion_exceptions(value) -> list[dict]:
@@ -273,7 +286,12 @@ def resolve_tolerance(kind: str, overrides: Mapping[str, object] | None = None) 
     base = TOLERANCES_BY_KIND.get(kind, Tolerance())
     values = {name: getattr(base, name) for name in Tolerance.__dataclass_fields__}
     if overrides:
-        values.update({name: value for name, value in overrides.items() if name in values})
+        for name, value in overrides.items():
+            if name not in values:
+                continue
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                raise ValueError(f"tolerance override {name} must be a finite number")
+            values[name] = value
     return Tolerance(**values)
 
 
@@ -432,7 +450,7 @@ def _z_bounds(record: ObjectRecord) -> tuple[float, float]:
     return min(base, top), max(base, top)
 
 
-def _footprints_overlap(first: ObjectRecord, second: ObjectRecord) -> bool:
+def _footprints_overlap(first: ObjectRecord, second: ObjectRecord, geometry_cache=None) -> bool:
     """Return whether two rotated rectangular footprints have positive area overlap."""
     def corners(record: ObjectRecord):
         raw = footprint_world_geometry(record.position_cm, record.rotation_deg,
@@ -456,7 +474,10 @@ def _footprints_overlap(first: ObjectRecord, second: ObjectRecord) -> bool:
             upper.append(point)
         return tuple(lower[:-1] + upper[:-1])
 
-    first_corners, second_corners = corners(first), corners(second)
+    if geometry_cache is None:
+        geometry_cache = {}
+    first_corners = geometry_cache.setdefault(first.id, corners(first))
+    second_corners = geometry_cache.setdefault(second.id, corners(second))
     if len(first_corners) < 3 or len(second_corners) < 3:
         return False
     axes = []
@@ -516,6 +537,7 @@ def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[s
     ordered = sorted(records, key=lambda item: item.bounds_xy()[0])
     active: list[ObjectRecord] = []
     violations: list[Violation] = []
+    geometry_cache = {}
     for record in ordered:
         min_x, min_y, max_x, max_y = record.bounds_xy()
         active = [other for other in active if other.bounds_xy()[2] >= min_x]
@@ -524,7 +546,7 @@ def check_collisions(records: Iterable[ObjectRecord], tolerance_by_id: Mapping[s
             a_min_z, a_max_z = _z_bounds(record)
             b_min_z, b_max_z = _z_bounds(other)
             overlap_z = min(a_max_z, b_max_z) - max(a_min_z, b_min_z)
-            if _footprints_overlap(record, other) and overlap_z > 0:
+            if _footprints_overlap(record, other, geometry_cache) and overlap_z > 0:
                 depth = min(overlap_z, min(max_x, other.bounds_xy()[2]) - max(min_x, other.bounds_xy()[0]),
                             min(max_y, other.bounds_xy()[3]) - max(min_y, other.bounds_xy()[1]))
                 violations.append(Violation(record.id, "collision", depth, 0.0,

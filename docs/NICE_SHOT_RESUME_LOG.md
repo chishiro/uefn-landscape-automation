@@ -103,3 +103,52 @@ Build result
 Untested
 
 - UEFN editor/runtime behavior was not tested; island judgement was not recomputed.
+
+## 2026-12-06 — refactor review fixes and efficiency
+
+Changed
+
+- Replaced the legacy `make_v5` FIFO distance traversal with heap Dijkstra; preserved `sea_sample` and `source_min` logic.
+- Added structured missing-key validation for `special_measurements.base_z_cm`, finite non-boolean tolerance override validation, contact-policy caching, and collision footprint caching.
+- Added `benchmarks/bench_baseline_landscape.py`, baseline arrays, measured timing records, and regression tests.
+
+Build result
+
+- Baseline harness completed before and after on deterministic 512×512 input. Full-suite verification was started with JUnit output, but the initial unmodified invocation had a collection error because `scripts` was not importable; the corrected `PYTHONPATH=.` run exceeded the foreground tool window and requires background completion.
+
+Untested
+
+- UEFN editor/runtime behavior, real island data, and editor import remain untested. Randomized SAT equality and final full-suite counts remain pending background completion.
+
+## 2026-12-06 — goal continuation
+
+Changed
+
+- Added the repository root to `tests/conftest.py` so `scripts.make_demo_heightmap` is importable during pytest collection.
+- Hoisted `make_v5` Dijkstra neighbour definitions and heap operations while retaining the Euclidean diagonal cost `sqrt(2)`.
+- Verified cached versus uncached SAT footprint overlap on 2,000 fixed-seed randomized pairs with 0 mismatches.
+
+Build result
+
+- Initial corrected full suite: 717 tests, 0 failures, 0 errors, 45 skipped; exit status was successful.
+- Landscape benchmark distance median: 1.980809 seconds before and 0.441620 seconds after, measured over 3 runs on the deterministic 512x512 harness. The post-change run includes the corrected `math.inf` initialization and exact `sqrt(2)` diagonal cost.
+
+Untested
+
+- Final post-change full suite: 717 tests, 0 failures, 0 errors, 45 skipped; pytest completed at 100% with exit status 0.
+- UEFN editor/runtime behavior, real island data, and editor import remain untested.
+
+## 2026-12-06 — make_v5 regression tests
+
+Changed
+
+- Added `tests/test_generate_landscape_v5.py` with 5×5 unit-distance, diagonal sqrt(2), and fixed-seed 32×32 independent-Dijkstra regression tests.
+
+Build result
+
+- Targeted command `python -m pytest -q tests/test_generate_landscape_v5.py` exited `0`: 3 passed, 0 failed; reference comparison mismatches: 0.
+- Full command `python -m pytest -q --junitxml scratchpad/junit-final.xml` exited `0`; XML counts: 720 tests, 0 failures, 0 errors, 45 skipped.
+
+Untested
+
+- UEFN editor/runtime behavior, real island data, and editor import remain untested.

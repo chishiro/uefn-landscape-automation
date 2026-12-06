@@ -5,7 +5,7 @@ import pytest
 from constraints import (CONTACT_VERDICTS, Tolerance, build_contact_report, check_collisions, check_object_on_ground,
                          check_object_on_registry, check_protected, validate_terrain_min_z_cm,
                          judge_contact, load_render_measurements, summarize_contact_verdicts,
-                         validate_contact_judgement,
+                         resolve_tolerance, validate_contact_judgement,
                          validate_submersion_exceptions, validate_world)
 from constraints import obb_overlap_xy_sat, sat_candidate_surfaces
 from surface_registry import RegisteredSurface, SurfaceRegistry
@@ -335,6 +335,18 @@ def test_contact_policy_lists_end_to_end():
 def test_contact_policy_lists_reject_invalid(fragment):
     with pytest.raises(ValueError, match=r"contact_judgement\.(exceptions|excluded_labels|special_measurements)\["):
         validate_contact_judgement(fragment)
+
+def test_contact_policy_missing_special_base_is_structured_error():
+    with pytest.raises(ValueError, match=r"contact_judgement\.special_measurements\[0\]\.base_z_cm"):
+        validate_contact_judgement({"special_measurements": [{"label": "x", "method": "trace"}]})
+
+@pytest.mark.parametrize("override", [{"max_float_cm": True}, {"max_float_cm": float("nan")}])
+def test_tolerance_override_rejects_bool_and_nonfinite(override):
+    with pytest.raises(ValueError, match="tolerance override"):
+        resolve_tolerance("building", override)
+
+def test_tolerance_override_accepts_finite_number():
+    assert resolve_tolerance("building", {"max_float_cm": 12.5}).max_float_cm == 12.5
 
 
 def test_load_render_measurements_json_and_missing(tmp_path):
