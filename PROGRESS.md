@@ -832,3 +832,7 @@ Deferred real-machine items: UEFN editor, official MCP, real performance measure
 - Changed: Deleted `src/eye_level_contact.py`, `src/silhouette_carving.py`, `tests/test_eye_level_contact.py`, and `tests/test_silhouette_carving.py`. No `pyproject.toml` change was needed; no reference to either module was found there. Updated `Game_Ground_10`, `Game_Ground_12`, and `Game_Ground_20` from AABB `PENETRATION` to special-measurement `CONTACT` using base `-60.000 cm`, support top `-36.000 cm`, and difference `-24.000 cm`; kept `Game_Ground_05` unchanged. Recounted totals to CONTACT 97, PENETRATION 37, FLOAT 0, NO_GROUND 0, Exceptions 13.
 - Build result: `python -m pytest -p no:cacheprovider` — exit 0; 644 passed, 45 skipped, 0 failed (88.92s).
 - Untested: UEFN editor/import/runtime validation; no UEFN editor writes, play sessions, commits, pushes, or git-history changes.
+
+## Support filter status — 2026-12-06
+
+- The support filter remains off in production. `sat_candidate_surfaces` has no production caller outside its definition in `src/constraints.py:507`; the only other references are the focused tests in `tests/test_constraints.py:10,511,517,523,530`. Island validation with SAT is not performed.
